@@ -9,7 +9,7 @@ describe("parseBlocks", () => {
   it("groups headings, paragraphs, lists, quotes and code", () => {
     const blocks = parseBlocks("# Title\n\nOne\nline\n\n- a\n- b\n\n1. x\n\n> quote\n\n```\ncode\n```")
     expect(blocks.map((b) => b.kind)).toEqual(["heading", "paragraph", "list", "list", "quote", "code"])
-    expect(blocks[1]).toEqual({ kind: "paragraph", text: "One line" })
+    expect(blocks[1]).toEqual({ kind: "paragraph", text: "One\nline" })
     expect(blocks[2]).toEqual({ kind: "list", ordered: false, items: ["a", "b"] })
   })
 })
@@ -33,6 +33,17 @@ describe("renderMarkdown", () => {
   it("drops unsafe link protocols", () => {
     const out = html("[click](javascript:alert(1))")
     expect(out).not.toContain("href")
+  })
+
+  it("joins a paragraph's lines by default, as standard Markdown does", () => {
+    expect(html("One\nline")).toBe("<p class=\"my-3 leading-7 first:mt-0 last:mb-0\">One line</p>")
+  })
+
+  it("keeps single line breaks with breaks (notes, ideas, chat)", () => {
+    const out = renderToStaticMarkup(createElement(Fragment, null, renderMarkdown("Milk\nBread **fresh**\nEggs\n\n> one\n> two", { breaks: true })))
+    expect(out).toContain("Milk<br/>Bread <strong>fresh</strong><br/>Eggs")
+    expect(out).toContain("one<br/>two")
+    expect(renderToStaticMarkup(createElement(Markdown, { source: "a\nb", breaks: true }))).toContain("a<br/>b")
   })
 
   it("starts headings at h2 because the page owns the h1", () => {

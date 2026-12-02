@@ -122,3 +122,24 @@ export function continueList(value: string, caret: number): { value: string; car
   const insert = `\n${indent}${nextBullet}`
   return { value: value.slice(0, caret) + insert + value.slice(caret), caret: caret + insert.length }
 }
+
+/**
+ * The checklist button: the caret's line becomes "- [ ] …" (a bullet becomes
+ * a task), or stops being a task if it already was one. Keeps the caret on
+ * the same text.
+ */
+export function toggleChecklistLine(value: string, caret: number): { value: string; caret: number } {
+  const start = value.lastIndexOf("\n", caret - 1) + 1
+  const endAt = value.indexOf("\n", caret)
+  const end = endAt === -1 ? value.length : endAt
+  const line = value.slice(start, end)
+  const task = TASK.exec(line)
+  let next: string
+  if (task) next = `${task[1]!.replace(/[-*+]\s+$/, "")}${task[4]!}`
+  else {
+    const bullet = /^(\s*)[-*+]\s+(.*)$/.exec(line)
+    next = bullet ? `${bullet[1]}- [ ] ${bullet[2]}` : `- [ ] ${line}`
+  }
+  const shift = next.length - line.length
+  return { value: value.slice(0, start) + next + value.slice(end), caret: Math.max(start, caret + shift) }
+}

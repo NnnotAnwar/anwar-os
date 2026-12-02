@@ -1,10 +1,11 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState, useTransition, type KeyboardEvent } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition, type KeyboardEvent } from "react"
+import { flushSync } from "react-dom"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { ArrowLeft, Pin, PinOff, TextBold, TextItalic, Trash2 } from "@/components/icons"
+import { ArrowLeft, ListChecks, Pin, PinOff, TextBold, TextItalic, Trash2 } from "@/components/icons"
 import { NAV_BACK } from "@/components/motion"
 import { pendingRemovals } from "@/components/list/pending"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -13,7 +14,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { amendQueued, onItemSynced, queueCapture } from "@/lib/offline/client"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
-import { continueList, countWords, taskProgress, toggleTask, wrapSelection } from "../lib/checklist"
+import { continueList, countWords, taskProgress, toggleChecklistLine, toggleTask, wrapSelection } from "../lib/checklist"
 import { createNote, deleteNotes, pinNotes, saveNote } from "../server-actions"
 import { NotePreview } from "./note-preview"
 import { NotePublishing, type Publishing } from "./note-publishing"
@@ -59,6 +60,8 @@ const AUTOSAVE_MS = 800
  * Offline, a new note waits on this device (the offline outbox) under an id
  * made here, and later edits update that waiting copy. Once it syncs, the
  * note has that same id on the server, so the editor carries on as usual.
+ * An existing note edited offline works the same way: its latest text waits
+ * in the outbox as a "note-edit" and is saved when the connection is back.
  */
 export function NoteEditor(props: Props) {
   const router = useRouter()
@@ -91,6 +94,10 @@ export function NoteEditor(props: Props) {
   const newId = useRef<string | null>(null)
   /** The new note is waiting in the outbox. */
   const queued = useRef(false)
+  /** An existing note's offline edit waiting in the outbox: that item's id. */
+  const editItem = useRef<string | null>(null)
+  /** Set while a save is being kept on the device (an amend that found the item gone queues a new one). */
+  const queuedOnce = useRef(false)
 
   /** The queued note reached the server: from now on it's an ordinary note with this id. */
   const adopt = useCallback((noteId: string) => {
@@ -129,7 +136,30 @@ export function NoteEditor(props: Props) {
       setStatus(upToDate ? { kind: "local" } : { kind: "dirty" })
       return true
     }
+    /** An existing note's text kept on the device; false: the waiting edit was already sent, save normally. */
+    const keepEditOnDevice = async (noteId: string) => {
+      const payload = { noteId, ...snapshot }
+      try {
+        if (editItem.current && !(await amendQueued(editItem.current, payload))) editItem.current = null
+        if (!editItem.current) {
+          if (navigator.onLine && queuedOnce.current) return false
+          editItem.current = (await queueCapture("note-edit", payload)).id
+        }
+      } catch (error) {
+        setStatus({ kind: "error", message: error instanceof Error ? error.message : "The note couldn't be kept offline." })
+        return true
+      }
+      queuedOnce.current = true
+      saved.current = snapshot
+      const upToDate = latest.current.title === snapshot.title && latest.current.body === snapshot.body
+      setStatus(upToDate ? { kind: "local" } : { kind: "dirty" })
+      return true
+    }
     const run = async () => {
+      if (idRef.current && (editItem.current || !navigator.onLine)) {
+        queuedOnce.current = false
+        if (await keepEditOnDevice(idRef.current)) return
+      }
       if (!idRef.current) {
         const noteId = (newId.current ??= crypto.randomUUID())
         if (queued.current || !navigator.onLine) {
@@ -144,8 +174,12 @@ export function NoteEditor(props: Props) {
           ? await saveNote({ id: idRef.current, ...snapshot })
           : await createNote({ id: newId.current!, ...snapshot })
       } catch (error) {
-        // Didn't get through (offline, or a deploy changed the action): a new note waits on the device.
+        // Didn't get through (offline, or a deploy changed the action): the text waits on the device.
         if (!idRef.current && (await keepOnDevice(newId.current!))) return
+        if (idRef.current) {
+          queuedOnce.current = false
+          if (await keepEditOnDevice(idRef.current)) return
+        }
         console.warn("note save failed", error)
         setStatus({ kind: "error", message: "Changes weren't saved. Check your connection; they retry on the next edit." })
         return
@@ -174,20 +208,27 @@ export function NoteEditor(props: Props) {
   // it was on its way (the outbox may have sent an earlier version).
   const outbox = useOutbox()
   const synced = useCallback(
-    (noteId: string) => {
-      if (!queued.current || noteId !== newId.current) return
-      adopt(noteId)
+    (itemId: string) => {
+      if (itemId === editItem.current) {
+        // The offline edit is on the server: saved, and anything typed since goes now.
+        editItem.current = null
+        setStatus({ kind: "saved", at: new Date().toISOString() })
+        if (latest.current.title !== saved.current.title || latest.current.body !== saved.current.body) void persist()
+        return
+      }
+      if (!queued.current || itemId !== newId.current) return
+      adopt(itemId)
       saved.current = { title: "", body: "" }
       void persist()
     },
     [adopt, persist],
   )
-  useEffect(() => onItemSynced((noteId) => synced(noteId)), [synced])
+  useEffect(() => onItemSynced((itemId) => synced(itemId)), [synced])
   useEffect(() => {
-    const noteId = newId.current
-    if (!queued.current || !noteId || !outbox.ready) return
-    const item = outbox.items.find((i) => i.id === noteId)
-    if (!item) synced(noteId)
+    if (!outbox.ready) return
+    for (const itemId of [queued.current ? newId.current : null, editItem.current]) {
+      if (itemId && !outbox.items.some((i) => i.id === itemId)) synced(itemId)
+    }
   }, [outbox, synced])
 
   function edit(next: { title?: string; body?: string }) {
@@ -235,9 +276,34 @@ export function NoteEditor(props: Props) {
     }
   }
 
-  function switchView(next: "write" | "preview") {
-    setView(next)
-    if (next === "write") requestAnimationFrame(() => textarea.current?.focus())
+  /**
+   * Writing starts inside the tap itself: the textarea renders synchronously
+   * (flushSync) and gets focus in the same event, the only way iOS opens the
+   * keyboard. The caret goes where the preview was tapped, else to the end.
+   */
+  function switchView(next: "write" | "preview", caret?: number) {
+    if (next === "preview") return setView("preview")
+    flushSync(() => setView("write"))
+    const el = textarea.current
+    if (!el) return
+    el.focus({ preventScroll: caret === undefined })
+    const at = Math.min(caret ?? el.value.length, el.value.length)
+    el.setSelectionRange(at, at)
+  }
+
+  // Safari before 26 has no field-sizing: grow the textarea with its text by hand.
+  useLayoutEffect(() => {
+    const el = textarea.current
+    if (!el || view !== "write" || CSS.supports("field-sizing", "content")) return
+    el.style.height = "auto"
+    el.style.height = `${el.scrollHeight}px`
+  }, [body, view])
+
+  function checklist() {
+    const el = textarea.current
+    if (!el) return
+    const next = toggleChecklistLine(body, el.selectionStart)
+    replaceBody(next.value, next.caret)
   }
 
   // ⌘S saves right away; ⌘E flips between writing and preview.
@@ -312,7 +378,8 @@ export function NoteEditor(props: Props) {
 
   return (
     <article className="mx-auto grid w-full max-w-3xl gap-4">
-      <div className="flex min-h-9 items-center gap-2">
+      {/* On a phone the save status gets its own line under the buttons, so a long one never pushes them off screen. */}
+      <div className="flex min-h-9 flex-wrap items-center gap-x-2 gap-y-1">
         <Link
           href="/app/notes"
           transitionTypes={NAV_BACK}
@@ -405,12 +472,21 @@ export function NoteEditor(props: Props) {
 
         {view === "write" ? (
           <>
-            <div className="flex items-center gap-1 text-muted-foreground" role="toolbar" aria-label="Formatting">
+            <div
+              className="flex items-center gap-1 text-muted-foreground"
+              role="toolbar"
+              aria-label="Formatting"
+              // Keep the text focused (and the phone's keyboard open) while a button is pressed.
+              onMouseDown={(e) => e.preventDefault()}
+            >
               <Button variant="ghost" size="icon" aria-label="Bold (⌘B)" title="Bold (⌘B)" onClick={() => format("**")} className="pointer-coarse:size-10">
                 <TextBold />
               </Button>
               <Button variant="ghost" size="icon" aria-label="Italic (⌘I)" title="Italic (⌘I)" onClick={() => format("_")} className="pointer-coarse:size-10">
                 <TextItalic />
+              </Button>
+              <Button variant="ghost" size="icon" aria-label="Checklist item" title="Checklist item" onClick={checklist} className="pointer-coarse:size-10">
+                <ListChecks />
               </Button>
               <p className="text-caption ml-2 hidden text-muted-foreground pointer-fine:block">
                 Markdown works. <Kbd>- [ ]</Kbd> makes a checklist, <Kbd>⌘E</Kbd> previews.
@@ -433,7 +509,7 @@ export function NoteEditor(props: Props) {
           <NotePreview
             body={body}
             onToggle={(line) => edit({ body: toggleTask(body, line) })}
-            onEdit={() => switchView("write")}
+            onEdit={(caret) => switchView("write", caret)}
           />
         )}
       </div>
@@ -488,7 +564,11 @@ function SaveStatus({ status, timezone, locale }: { status: Status; timezone: st
     <p
       role="status"
       aria-live="polite"
-      className={cn("text-caption truncate text-muted-foreground max-sm:hidden", status.kind === "error" && "text-destructive max-sm:block", status.kind === "local" && "max-sm:block")}
+      className={cn(
+        "text-caption min-w-0 truncate text-muted-foreground max-sm:order-last max-sm:hidden max-sm:basis-full",
+        status.kind === "error" && "text-destructive max-sm:block max-sm:whitespace-normal",
+        status.kind === "local" && "max-sm:block",
+      )}
     >
       {text}
     </p>

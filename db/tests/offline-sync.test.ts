@@ -119,6 +119,27 @@ describe("offline sync: each kind saves exactly once", () => {
     ])
   })
 
+  it("note edit: an existing note's offline text lands on it; a deleted note refuses", async () => {
+    const created = item({ title: `Edited offline ${run}`, body: "First" })
+    await send(alice, "note", created)
+    const editBody = item({ noteId: created.id, title: `Edited offline ${run}`, body: "First\nsecond line, typed on the train" })
+    const first = await send(alice, "note-edit", editBody)
+    const again = await send(alice, "note-edit", editBody)
+    expect(first.status).toBe(200)
+    expect(again.status).toBe(200)
+    expect(await admin`select body from notes_notes where id = ${created.id}`).toEqual([{ body: "First\nsecond line, typed on the train" }])
+    // Bob's session can't send Alice's edit, nor edit her note under his own name.
+    expect((await send(bob, "note-edit", editBody)).status).toBe(409)
+    const bobs = await send(bob, "note-edit", item({ noteId: created.id, title: "x", body: "hijacked" }, { userId: bob }))
+    expect(bobs.status).toBe(422)
+    expect(await admin`select body from notes_notes where id = ${created.id}`).toEqual([{ body: "First\nsecond line, typed on the train" }])
+
+    await admin`delete from notes_notes where id = ${created.id}`
+    const gone = await send(alice, "note-edit", item({ noteId: created.id, title: "x", body: "y" }))
+    expect(gone.status).toBe(422)
+    expect(gone.json.message).toMatch(/deleted/)
+  })
+
   it("quick expense, with 'yesterday' counted from the day it was captured", async () => {
     const capturedAt = daysAgo(3)
     const body = item({ text: `250 coffee ${run} yesterday` }, { capturedAt })

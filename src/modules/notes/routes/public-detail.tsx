@@ -75,7 +75,7 @@ async function Article({ params }: Pick<Props, "params">) {
 
         <section className="glass rounded-xl p-4 text-[15px] md:p-8" aria-label="Article">
           {note.body.trim() ? (
-            <Markdown source={note.body} outline className="max-w-prose" />
+            <Markdown source={note.body} outline breaks className="max-w-prose" />
           ) : (
             <p className="text-meta text-muted-foreground">This note is just a title for now.</p>
           )}

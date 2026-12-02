@@ -8,15 +8,21 @@ import type { ReactNode } from "react"
  * **bold**, *italic*, [links](https://…), bare https:// links and images:
  * a line of only ![alt](https://…) is a figure (the alt text is its caption),
  * and two or more of them in a row become a screenshot gallery.
+ *
+ * `breaks`: a single line break inside a paragraph stays a line break (notes,
+ * ideas, chat: written like messages). Without it lines join into one flowing
+ * paragraph, as in standard Markdown (case studies).
  */
 export function Markdown({
   source,
   className,
   outline,
   images = true,
+  breaks = false,
 }: {
   source: string
   className?: string
+  breaks?: boolean
   /**
    * false: image lines become plain links instead of <img>. For text the owner
    * didn't write (the assistant's replies): an image loads with no click, so a
@@ -30,13 +36,13 @@ export function Markdown({
    */
   outline?: boolean
 }) {
-  const options = outline ? outlineOptions(source) : undefined
-  return <div className={className}>{renderMarkdown(source, images ? options : { ...(options ?? baseOptions), images: false })}</div>
+  const options = { ...(outline ? outlineOptions(source) : baseOptions), images, breaks }
+  return <div className={className}>{renderMarkdown(source, options)}</div>
 }
 
 export type OutlineItem = { id: string; text: string; level: 2 | 3 | 4 }
 
-type RenderOptions = { shift: number; ids: Map<number, string>; images?: boolean }
+type RenderOptions = { shift: number; ids: Map<number, string>; images?: boolean; breaks?: boolean }
 const baseOptions: RenderOptions = { shift: 0, ids: new Map() }
 
 /** "What I built" → "what-i-built"; duplicates get -2, -3. Diacritics fold (Směny → smeny). */
@@ -99,7 +105,8 @@ export function parseBlocks(source: string): Block[] {
   let paragraph: string[] = []
 
   const flush = () => {
-    if (paragraph.length) blocks.push({ kind: "paragraph", text: paragraph.join(" ") })
+    // Lines keep their breaks here; renderMarkdown shows them or joins them (`breaks`).
+    if (paragraph.length) blocks.push({ kind: "paragraph", text: paragraph.join("\n") })
     paragraph = []
   }
 
@@ -148,7 +155,7 @@ export function parseBlocks(source: string): Block[] {
     if (quote) {
       flush()
       const last = blocks.at(-1)
-      if (last?.kind === "quote") last.text += ` ${quote[1]}`
+      if (last?.kind === "quote") last.text += `\n${quote[1]}`
       else blocks.push({ kind: "quote", text: quote[1]! })
       continue
     }
@@ -188,9 +195,16 @@ export function renderInline(text: string, keyPrefix = "i"): ReactNode[] {
   const out: ReactNode[] = []
   let last = 0
   let n = 0
+  /** Plain text; a line break in it (kept by `breaks`) becomes <br>. */
+  const pushText = (s: string) => {
+    s.split("\n").forEach((line, j) => {
+      if (j > 0) out.push(<br key={`${keyPrefix}-br-${n++}`} />)
+      if (line) out.push(line)
+    })
+  }
   for (const match of text.matchAll(INLINE)) {
     const at = match.index
-    if (at > last) out.push(text.slice(last, at))
+    if (at > last) pushText(text.slice(last, at))
     const key = `${keyPrefix}-${n++}`
     const [whole, code, imageAlt, imageUrl, bold, linkText, linkUrl, bare, italic, italicUnderscore] = match
     if (imageUrl !== undefined) {
@@ -241,7 +255,7 @@ export function renderInline(text: string, keyPrefix = "i"): ReactNode[] {
     }
     last = at + whole.length
   }
-  if (last < text.length) out.push(text.slice(last))
+  if (last < text.length) pushText(text.slice(last))
   return out
 }
 
@@ -251,7 +265,9 @@ function externalProps(href: string) {
   return href.startsWith("/") || href.startsWith("mailto:") ? {} : { rel: "noreferrer", target: "_blank" }
 }
 
-export function renderMarkdown(source: string, options?: RenderOptions): ReactNode[] {
+export function renderMarkdown(source: string, options?: Partial<RenderOptions>): ReactNode[] {
+  // Without `breaks`, a paragraph's lines flow together (standard Markdown).
+  const lines = (text: string) => (options?.breaks ? text : text.replace(/\n/g, " "))
   return parseBlocks(source).map((block, i) => {
     const key = `b${i}`
     switch (block.kind) {
@@ -263,7 +279,7 @@ export function renderMarkdown(source: string, options?: RenderOptions): ReactNo
         return (
           <Tag
             key={key}
-            id={options?.ids.get(i)}
+            id={options?.ids?.get(i)}
             className={`mt-8 mb-2 scroll-mt-24 font-semibold tracking-tight first:mt-0 ${size}`}
           >
             {renderInline(block.text, key)}
@@ -273,7 +289,7 @@ export function renderMarkdown(source: string, options?: RenderOptions): ReactNo
       case "paragraph":
         return (
           <p key={key} className="my-3 leading-7 first:mt-0 last:mb-0">
-            {renderInline(block.text, key)}
+            {renderInline(lines(block.text), key)}
           </p>
         )
       case "list": {
@@ -292,7 +308,7 @@ export function renderMarkdown(source: string, options?: RenderOptions): ReactNo
       case "quote":
         return (
           <blockquote key={key} className="my-4 border-l-2 border-primary pl-4 text-muted-foreground">
-            {renderInline(block.text, key)}
+            {renderInline(lines(block.text), key)}
           </blockquote>
         )
       case "images":

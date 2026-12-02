@@ -26,7 +26,7 @@ function cdata(text: string) {
 
 /** The note as HTML for readers, with same-site links and images made absolute. */
 export function noteHtml(body: string, origin: string) {
-  return renderMarkdown(body).replace(/(href|src)="\/(?!\/)/g, `$1="${origin}/`)
+  return renderMarkdown(body, { breaks: true }).replace(/(href|src)="\/(?!\/)/g, `$1="${origin}/`)
 }
 
 type FeedInput = { notes: PublicNote[]; site: URL }

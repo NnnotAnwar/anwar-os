@@ -1,6 +1,6 @@
 import type { OutboxItem, OutboxKind } from "./outbox"
 
-export const kindLabels: Record<OutboxKind, string> = { inbox: "Inbox", task: "Task", note: "Note", expense: "Expense" }
+export const kindLabels: Record<OutboxKind, string> = { inbox: "Inbox", task: "Task", note: "Note", "note-edit": "Note edit", expense: "Expense" }
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "")
 
@@ -9,6 +9,7 @@ export function describeItem(item: Pick<OutboxItem, "kind" | "payload">): string
   const p = item.payload
   switch (item.kind) {
     case "note":
+    case "note-edit":
       return str(p.title) || str(p.body).split("\n")[0] || "Untitled note"
     case "inbox":
       return str(p.text).split("\n")[0] || str(p.url) || "Captured item"

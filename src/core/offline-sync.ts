@@ -38,6 +38,9 @@ const envelope = z.object({
 
 type Context = { id: string; today: string }
 
+/** A refusal with a message for the owner (the item can't ever sync). */
+class SyncRefusal extends Error {}
+
 type Handler = (payload: Record<string, unknown>, ctx: Context) => Promise<unknown>
 
 /** What each kind's payload may carry; the module's own input schema does the rest. */
@@ -53,6 +56,18 @@ const handlers: Record<OutboxKind, Handler> = {
   note: (payload, { id }) => {
     const input = z.object({ title: z.string(), body: z.string() }).parse(payload)
     return runModuleAction("notes", "create", { ...input, id })
+  },
+  // An existing note edited offline: its latest text (the editor amends one
+  // item per offline stretch). The item's own id is only the outbox's; the
+  // note is `noteId`. Last write wins, as with the editor's autosave.
+  "note-edit": async (payload) => {
+    const input = z.object({ noteId: z.uuid(), title: z.string(), body: z.string() }).parse(payload)
+    try {
+      return await runModuleAction("notes", "update", { id: input.noteId, title: input.title, body: input.body })
+    } catch (error) {
+      if (error instanceof Error && error.message === "Note not found") throw new SyncRefusal("That note was deleted, so the offline edit has nowhere to go.")
+      throw error
+    }
   },
   expense: async (payload, { id, today }) => {
     const input = z.object({ text: z.string(), accountId: z.uuid().nullish() }).parse(payload)
@@ -70,7 +85,7 @@ const json = (body: unknown, status = 200) =>
 
 /** A message the user can act on, when the module refused the input. */
 function refusal(error: unknown): string | null {
-  if (error instanceof InboxInputError || error instanceof TaskInputError || error instanceof BudgetInputError) return error.message
+  if (error instanceof InboxInputError || error instanceof TaskInputError || error instanceof BudgetInputError || error instanceof SyncRefusal) return error.message
   if (error instanceof z.ZodError || (error && typeof error === "object" && "issues" in error && Array.isArray(error.issues))) {
     const issues = (error as { issues: { message?: string }[] }).issues
     return issues[0]?.message || "Check what you wrote and try again."

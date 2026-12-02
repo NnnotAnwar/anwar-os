@@ -16,7 +16,7 @@ export function IdeaCard({ idea, compact }: { idea: PublicIdea; compact?: boolea
       </div>
       <h3 className="text-card-title text-pretty">{idea.title}</h3>
       {idea.body.trim() &&
-        (compact ? null : <Markdown source={idea.body} className="text-meta text-muted-foreground [&_p]:leading-6" />)}
+        (compact ? null : <Markdown source={idea.body} breaks className="text-meta text-muted-foreground [&_p]:leading-6" />)}
       {idea.tags.length > 0 && (
         <ul className="flex flex-wrap gap-1.5 pt-1" aria-label="Tags">
           {idea.tags.map((tag) => (

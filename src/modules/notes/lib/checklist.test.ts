@@ -64,3 +64,13 @@ describe("continueList", () => {
     expect(continueList("hello", 5)).toBeNull()
   })
 })
+
+describe("toggleChecklistLine", () => {
+  it("makes the caret's line a task, a bullet a task, and a task plain again", async () => {
+    const { toggleChecklistLine } = await import("./checklist")
+    expect(toggleChecklistLine("milk\nbread", 7)).toEqual({ value: "milk\n- [ ] bread", caret: 13 })
+    expect(toggleChecklistLine("- eggs", 6)).toEqual({ value: "- [ ] eggs", caret: 10 })
+    expect(toggleChecklistLine("a\n- [x] done\nb", 12)).toEqual({ value: "a\ndone\nb", caret: 6 })
+    expect(toggleChecklistLine("", 0)).toEqual({ value: "- [ ] ", caret: 6 })
+  })
+})

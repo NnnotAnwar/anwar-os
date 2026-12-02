@@ -42,8 +42,15 @@ md.renderer.rules.image = (tokens, idx, options, env, self) => {
   return defaultImage(tokens, idx, options, env, self)
 }
 
-export function renderMarkdown(source: string) {
-  return md.render(source)
+/** `breaks`: a single line break stays one (notes, written like messages). */
+export function renderMarkdown(source: string, { breaks = false }: { breaks?: boolean } = {}) {
+  // One shared instance; rendering is synchronous, so the option can't leak into another call.
+  md.set({ breaks })
+  try {
+    return md.render(source)
+  } finally {
+    md.set({ breaks: false })
+  }
 }
 
 /** Plain text for previews and search snippets: markup stripped, whitespace collapsed. */

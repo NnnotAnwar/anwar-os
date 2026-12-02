@@ -16,7 +16,8 @@ export function NotePreview({
 }: {
   body: string
   onToggle: (line: number) => void
-  onEdit: () => void
+  /** Start writing, with the caret at `caret` (where the text was tapped) when it's known. */
+  onEdit: (caret?: number) => void
 }) {
   const parts = segments(body)
   return (
@@ -25,13 +26,13 @@ export function NotePreview({
       onClick={(e) => {
         if ((e.target as HTMLElement).closest("a, button, input, label")) return
         if (window.getSelection()?.toString()) return
-        onEdit()
+        onEdit(caretAt(e.currentTarget, e.clientX, e.clientY, body))
       }}
     >
       {parts.length === 0 && <p className="text-muted-foreground/60">Nothing here yet. Tap to write.</p>}
       {parts.map((part, i) =>
         part.kind === "text" ? (
-          <div key={i}>{renderMarkdown(part.text)}</div>
+          <div key={i}>{renderMarkdown(part.text, { breaks: true })}</div>
         ) : (
           <ul key={i} className="my-3 grid gap-0.5" aria-label="Checklist">
             {part.tasks.map((task) => (
@@ -67,4 +68,33 @@ export function NotePreview({
       )}
     </div>
   )
+}
+
+/**
+ * Where in the source a tap on the rendered note lands: the tapped text node
+ * and offset (the browser's caret-from-point), found in the body by its text
+ * (the same text earlier in the note counts, so the right copy is picked).
+ * Undefined when it can't tell (a tap below the text, formatting marks).
+ */
+function caretAt(root: HTMLElement, x: number, y: number, body: string): number | undefined {
+  const doc = document as Document & {
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null
+    caretRangeFromPoint?: (x: number, y: number) => Range | null
+  }
+  const position = doc.caretPositionFromPoint?.(x, y)
+  const range = position ? null : doc.caretRangeFromPoint?.(x, y)
+  const node = position?.offsetNode ?? range?.startContainer
+  const offset = position?.offset ?? range?.startOffset ?? 0
+  if (!node || node.nodeType !== Node.TEXT_NODE || !root.contains(node)) return undefined
+  const text = node.textContent ?? ""
+  if (!text.trim()) return undefined
+  let copiesBefore = 0
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  for (let n = walker.nextNode(); n && n !== node; n = walker.nextNode()) if (n.textContent === text) copiesBefore++
+  let at = -1
+  for (let i = 0; i <= copiesBefore; i++) {
+    at = body.indexOf(text, at + 1)
+    if (at === -1) return undefined
+  }
+  return at + offset
 }

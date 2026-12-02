@@ -17,7 +17,7 @@ export const OUTBOX_DB = "anwar-os-offline"
 export const OUTBOX_DB_VERSION = 1
 export const OUTBOX_STORE = "outbox"
 
-export const outboxKinds = ["inbox", "task", "note", "expense"] as const
+export const outboxKinds = ["inbox", "task", "note", "note-edit", "expense"] as const
 export type OutboxKind = (typeof outboxKinds)[number]
 
 export function isOutboxKind(value: unknown): value is OutboxKind {
