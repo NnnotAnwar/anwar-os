@@ -138,7 +138,7 @@ export function MonthView({
                         <CategoryDot key={o.key} category={o.category} className="size-1.5" />
                       ))}
                       {tasks.slice(0, Math.max(0, 4 - events.length)).map((t) => (
-                        <TaskMark key={t.id} done={t.done} className="size-1.5 border" />
+                        <TaskMark key={t.id} done={t.done} overdue={Boolean(t.overdueSince)} className="size-1.5 border" />
                       ))}
                     </span>
                   )}
@@ -175,7 +175,7 @@ export function MonthView({
                             (!inMonth || t.done) && "opacity-60",
                           )}
                         >
-                          <TaskMark done={t.done} className="size-2.5 border" />
+                          <TaskMark done={t.done} overdue={Boolean(t.overdueSince)} className="size-2.5 border" />
                           {t.time && <span className="shrink-0 text-muted-foreground tabular-nums">{t.time}</span>}
                           <span className={cn("truncate", t.done && "line-through")}>{t.title}</span>
                         </button>

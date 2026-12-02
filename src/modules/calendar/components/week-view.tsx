@@ -257,7 +257,7 @@ export function WeekView({
                       t.done && "opacity-60",
                     )}
                   >
-                    <TaskMark done={t.done} className="size-2.5 border" />
+                    <TaskMark done={t.done} overdue={Boolean(t.overdueSince)} className="size-2.5 border" />
                     <span className={cn("truncate", t.done && "line-through")}>{t.time ? `${t.time} ${t.title}` : t.title}</span>
                   </button>
                 </li>

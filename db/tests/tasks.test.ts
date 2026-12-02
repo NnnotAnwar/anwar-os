@@ -139,3 +139,21 @@ describe("tasks_tasks", () => {
     expect(task).toEqual({ list_id: null })
   })
 })
+
+describe("task views: an overdue task is never out of sight", () => {
+  it("shows open overdue tasks in Today and at the top of Upcoming, however old", async () => {
+    const { actions } = await import("@/modules/tasks/actions")
+    const { actAs, loadViewer } = await import("@/core/auth")
+    const viewer = (await loadViewer(alice))!
+    const mark = `view-${run}`
+    const old = `Overdue a month ${mark}`
+    const recent = `Overdue yesterday ${mark}`
+    await as(alice, (sql) => sql`
+      insert into tasks_tasks (title, due_date) values
+        (${old}, current_date - 30), (${recent}, current_date - 1), (${`Undated ${mark}`}, null)`)
+    const titles = async (view: "today" | "upcoming") =>
+      (await actAs(viewer, () => actions.view.handler({ view, listId: null }))).tasks.map((t) => t.title).filter((t) => t.endsWith(mark))
+    expect(await titles("today")).toEqual([old, recent])
+    expect(await titles("upcoming")).toEqual([old, recent, `Undated ${mark}`])
+  })
+})

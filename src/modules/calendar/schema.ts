@@ -217,6 +217,8 @@ export type DayTask = {
   time: string | null
   done: boolean
   highPriority: boolean
+  /** An open task past its date, shown on today: the date it was due ("2026-11-12"). */
+  overdueSince?: string
 }
 
 export type EventDetail = EventFields & { id: string; recurrenceText: string | null }

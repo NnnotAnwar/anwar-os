@@ -1,5 +1,5 @@
 import "server-only"
-import { and, asc, desc, eq, gt, gte, ilike, isNotNull, isNull, lte, or, sql, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, gte, ilike, isNotNull, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
@@ -127,7 +127,7 @@ async function insertTask(tx: Tx, input: z.infer<typeof createTaskInput>, id?: s
 export const actions = {
   view: defineAction({
     description:
-      "Load one view of the user's tasks: today (overdue and due today), upcoming (everything else still open: the next 7 days, later dates, then tasks with no date), lists (open tasks in one list, or in no list when listId is null) or done (recently completed). Also returns the user's lists with open counts.",
+      "Load one view of the user's tasks: today (overdue and due today), upcoming (every open task not due today: overdue ones first, the next 7 days, later dates, then tasks with no date), lists (open tasks in one list, or in no list when listId is null) or done (recently completed). Also returns the user's lists with open counts.",
     kind: "read",
     input: listTasksInput,
     handler: async ({ view, listId }): Promise<TasksData> => {
@@ -142,9 +142,10 @@ export const actions = {
             where = and(open, lte(t.dueDate, todayIso))
             break
           case "upcoming":
-            // Dated after today (nulls sort last in byDue), then tasks with no date:
-            // an undated task always has a place to show up.
-            where = and(open, or(gt(t.dueDate, todayIso), isNull(t.dueDate)))
+            // Every open task except today's: overdue ones (an old task you didn't
+            // do never drops out of sight), the days ahead, then undated ones
+            // (nulls sort last in byDue).
+            where = and(open, or(ne(t.dueDate, todayIso), isNull(t.dueDate)))
             break
           case "lists":
             where = and(open, listId ? eq(t.listId, listId) : isNull(t.listId))

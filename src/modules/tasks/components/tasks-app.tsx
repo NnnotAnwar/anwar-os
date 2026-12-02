@@ -61,10 +61,12 @@ function sectionsFor(view: TaskView, tasks: Task[], today: string, locale: strin
         const heading = dayHeading(iso, today, locale)
         return { key: iso, title: heading.title, meta: heading.meta, tasks: tasks.filter((t) => t.dueDate === iso), empty: "Nothing planned" }
       })
-      // Past the week, and with no date at all: every open task has a place here.
+      // Overdue, past the week, and with no date at all: every open task has a place here.
+      const overdue = tasks.filter((t) => t.dueDate !== null && t.dueDate < today)
       const later = tasks.filter((t) => t.dueDate !== null && t.dueDate > horizon)
       const undated = tasks.filter((t) => t.dueDate === null)
       return [
+        ...(overdue.length ? [{ key: "overdue", title: "Overdue", tone: "warning", tasks: overdue, showDue: true } as Section] : []),
         ...days,
         ...(later.length ? [{ key: "later", title: "Later", tasks: later, showDue: true }] : []),
         ...(undated.length ? [{ key: "no-date", title: "No date", meta: "Whenever you get to them", tasks: undated }] : []),

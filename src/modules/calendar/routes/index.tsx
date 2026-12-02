@@ -15,14 +15,30 @@ import type { DayTask } from "../schema"
 type TaskRow = { id: string; title: string; dueDate: string | null; dueTime: string | null; doneAt: string | null; priority: string }
 
 /** Tasks due in the range, through the tasks module; none when it isn't available. */
-async function tasksBetween(from: LocalDate, to: LocalDate): Promise<DayTask[]> {
+const dayTask = (t: TaskRow, date: string): DayTask => ({
+  id: t.id,
+  title: t.title,
+  date,
+  time: t.dueTime,
+  done: t.doneAt !== null,
+  highPriority: t.priority === "high",
+})
+
+/**
+ * The tasks the calendar shows in [from, to]: each on its date, except open
+ * ones already past their date, which move to today (marked overdue, however
+ * old) so a task you didn't do never stays behind on a day you've left.
+ */
+async function tasksBetween(from: LocalDate, to: LocalDate, today: string): Promise<DayTask[]> {
   try {
-    const rows = await runModuleAction<TaskRow[]>("tasks", "between", { from: formatIsoDate(from), to: formatIsoDate(to) })
-    return rows.flatMap((t) =>
-      t.dueDate
-        ? [{ id: t.id, title: t.title, date: t.dueDate, time: t.dueTime, done: t.doneAt !== null, highPriority: t.priority === "high" }]
-        : [],
-    )
+    const showsToday = formatIsoDate(from) <= today && today <= formatIsoDate(to)
+    const [rows, due] = await Promise.all([
+      runModuleAction<TaskRow[]>("tasks", "between", { from: formatIsoDate(from), to: formatIsoDate(to) }),
+      showsToday ? runModuleAction<{ tasks: TaskRow[] }>("tasks", "dueToday", { limit: 100 }) : null,
+    ])
+    const inPlace = rows.flatMap((t) => (t.dueDate && (t.doneAt !== null || t.dueDate >= today) ? [dayTask(t, t.dueDate)] : []))
+    const overdue = (due?.tasks ?? []).flatMap((t) => (t.dueDate && t.dueDate < today ? [{ ...dayTask(t, today), overdueSince: t.dueDate }] : []))
+    return [...overdue, ...inPlace]
   } catch {
     return []
   }
@@ -79,7 +95,7 @@ async function CalendarBody({ searchParams }: Pick<PageProps<"/app/calendar">, "
   const [occurrences, feed, tasks] = await Promise.all([
     actions.range.handler({ from: startOfLocalDay(from, viewer.timezone), to: startOfLocalDay(to, viewer.timezone) }),
     actions.getFeed.handler({}),
-    tasksBetween(from, to),
+    tasksBetween(from, to, formatIsoDate(todayDate)),
   ])
 
   return (
