@@ -82,7 +82,9 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
   `/habits` with one-tap check-offs and habit reminders; calendar reminders with
   snooze; new-feedback and contact-form alerts; `/week` and the Sunday
   review; `/month` and last month's report (with its PDF) on the 1st; the weather in
-  the morning brief; on work days (a Work event in the calendar) the shift's closing
+  the morning brief, and a short AI "Plan for today" under it (2–4 lines Claude writes once
+  a day from the brief's calendar, shifts, tasks, habits, weather and money; switch it off in
+  Settings → Telegram); on work days (a Work event in the calendar) the shift's closing
   checklist at 22:20, ticked off in Telegram and reset each day (`/closing`). Talks to
   the app only through an HMAC-signed internal API.
 - **Expense bot**: type `250 coffee`, pick a category, done. Every expense is a Budget

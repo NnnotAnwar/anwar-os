@@ -942,6 +942,13 @@ One Anthropic API key on **web** switches on two features:
 
 Without the key both are off and say "Add ANTHROPIC_API_KEY on the server".
 
+The key also adds a **Plan for today** to osbot's morning brief: 2–4 lines from the chat
+model at low effort, written at most once a day per owner (cached in `osbot_brief_plans`,
+so /brief and 🔄 Refresh don't call Claude again; about a third of a cent a day). It counts
+toward `ASSISTANT_MONTHLY_LIMIT_USD` (kind `plan` in the usage log) and is left out when
+the key is missing, the budget is used up, or Claude is slow (the brief waits 6 s) or
+failing. Switch: **Settings → Telegram → AI plan in the morning brief**. No extra env.
+
 The assistant also answers in Telegram: `/ask <question>` to osbot (§14). It is the same
 chat engine, tools, confirm cards (as ✅ Confirm / ✖️ Cancel buttons), rate limit and
 monthly budget, in one ongoing conversation that also shows under Assistant in the app;
@@ -997,6 +1004,8 @@ New tables (migration from `db/modules/assistant.sql` + the generated table migr
 `assistant_conversations`, `assistant_messages` (append-only), `assistant_usage` (token log).
 `0072_assistant_telegram` adds `assistant_conversations.telegram` (the conversation `/ask`
 continues; at most one per owner); the `migrate` job applies it on deploy.
+`0075_brief_plan` adds `osbot_brief_plans` (the brief's daily plan, RLS) and
+`osbot_settings.brief_plan` (on by default).
 
 ### Voice messages to osbot (ElevenLabs)
 
