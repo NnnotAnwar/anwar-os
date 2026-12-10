@@ -1,29 +1,22 @@
 import "server-only"
 import { connection } from "next/server"
 import { z } from "zod"
-import { monthlyUsage } from "@/core/ai-usage"
 import { actAs, getViewer, type Viewer } from "@/core/auth"
 import { modulesFor } from "@/core/module"
-import { db } from "@/db"
 import { claudeClient, claudeConfig, describeClaudeError } from "@/lib/claude"
 import { decodeImage, ImageDataError } from "@/lib/image-data"
-import { consumeRateLimit } from "@/lib/rate-limit"
 import { modules } from "@/modules/_registry"
 import { runTurn, type TurnStart } from "./engine"
 import { titleFrom, type Block } from "./lib/history"
 import { contextLine, SYSTEM_PROMPT } from "./lib/prompt"
 import { MAX_IMAGE_BASE64, MAX_MESSAGE_CHARS, type ChatEvent } from "./lib/protocol"
+import { DISABLED_MESSAGE, overMonthlyLimit, rateLimited } from "./limits"
 import { conversationStore, createConversation, getConversation } from "./store"
 import { loadTools } from "./tools"
 
 // POST /api/assistant/chat: one chat turn, streamed back as server-sent events
 // (lib/protocol.ts). Session-authenticated (the page's own cookie), so it runs
 // as the viewer and every tool goes through RLS. The Anthropic key stays here.
-
-const LIMITS = {
-  burst: { window: 10 * 60, max: 30 },
-  day: { window: 24 * 60 * 60, max: 300 },
-}
 
 const body = z
   .object({
@@ -48,7 +41,7 @@ export async function chatPOST(request: Request): Promise<Response> {
   if (!viewer) return json(401, "unauthorized", "Sign in again.")
   if (!modulesFor(modules, viewer.role).some((mod) => mod.id === "assistant")) return json(403, "forbidden", "The assistant isn't available to you.")
   const config = claudeConfig()
-  if (!config.apiKey) return json(503, "ai_disabled", "Add ANTHROPIC_API_KEY on the server to switch the assistant on.")
+  if (!config.apiKey) return json(503, "ai_disabled", DISABLED_MESSAGE)
 
   if (Number(request.headers.get("content-length") ?? 0) > MAX_IMAGE_BASE64 + MAX_MESSAGE_CHARS * 4 + 64_000) {
     return json(413, "too_large", "That message is too large.")
@@ -62,24 +55,15 @@ export async function chatPOST(request: Request): Promise<Response> {
     return json(400, "invalid_json", "Invalid message.")
   }
 
-  for (const [name, rule] of Object.entries(LIMITS)) {
-    const decision = await consumeRateLimit(db, `assistant-${name}:${viewer.id}`, rule)
-    if (!decision.allowed) {
-      const minutes = Math.max(1, Math.ceil((decision.retryAfter ?? 60) / 60))
-      return json(429, "rate_limited", `That's a lot of messages. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`)
-    }
-  }
+  const limited = await rateLimited(viewer)
+  if (limited) return json(429, "rate_limited", limited)
 
   return actAs(viewer, () => startTurn(request, viewer, input, config))
 }
 
 async function startTurn(request: Request, viewer: Viewer, input: z.infer<typeof body>, config: ReturnType<typeof claudeConfig>): Promise<Response> {
-  if (config.monthlyLimitUsd !== null) {
-    const spent = (await monthlyUsage(viewer.timezone)).costMicroUsd / 1e6
-    if (spent >= config.monthlyLimitUsd) {
-      return json(402, "monthly_limit", `This month's assistant budget ($${config.monthlyLimitUsd}) is used up. Raise ASSISTANT_MONTHLY_LIMIT_USD to continue.`)
-    }
-  }
+  const overBudget = await overMonthlyLimit(config, viewer.timezone)
+  if (overBudget) return json(402, "monthly_limit", overBudget)
 
   // The new user message (if any): optional image first, then the time context, then the text.
   let start: TurnStart

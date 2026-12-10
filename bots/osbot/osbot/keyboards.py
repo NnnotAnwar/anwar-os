@@ -100,6 +100,13 @@ class MenuCb(CallbackData, prefix="m"):
     to: str
 
 
+class AskCb(CallbackData, prefix="as"):
+    """Answer the assistant's open confirm cards: y (Confirm) | n (Cancel); `card` is the first card's id."""
+
+    action: str
+    card: str
+
+
 # --- helpers ----------------------------------------------------------------------
 
 
@@ -287,3 +294,22 @@ def error_keyboard(error_id: str, url: str | None, status: str = "open") -> Inli
     else:
         action = _button("✓ Resolve", ErrorCb(id=error_id, status="resolved"))
     return _rows([url_button("↗ Open", url), action])
+
+
+# --- the AI assistant -------------------------------------------------------------------
+
+
+def ask_prompt_reply() -> ForceReply:
+    return ForceReply(force_reply=True, input_field_placeholder=texts.ASK_PLACEHOLDER)
+
+
+def confirm_keyboard(cards: list[dict], url: str | None) -> InlineKeyboardMarkup | None:
+    """✅ Confirm / ✖️ Cancel for every card of the step at once, then the chat in the app."""
+    first = str(cards[0]["id"]) if cards else ""
+    if not first or len(AskCb(action="y", card=first).pack().encode()) > 64:
+        return _rows([url_button("↗ Answer in the app", url)])
+    many = len(cards) > 1
+    return _rows(
+        [_button("✅ Confirm all" if many else "✅ Confirm", AskCb(action="y", card=first)), _button("✖️ Cancel all" if many else "✖️ Cancel", AskCb(action="n", card=first))],
+        [url_button("↗ Open chat", url)],
+    )

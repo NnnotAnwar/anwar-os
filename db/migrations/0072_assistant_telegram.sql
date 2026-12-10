@@ -1,0 +1,2 @@
+ALTER TABLE "assistant_conversations" ADD COLUMN "telegram" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "assistant_conversations_telegram_key" ON "assistant_conversations" USING btree ("owner_id") WHERE "assistant_conversations"."telegram";

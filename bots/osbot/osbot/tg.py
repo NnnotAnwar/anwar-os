@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
+import html
 import logging
+import re
+from collections.abc import AsyncIterator
 from typing import Any
 
 from aiogram.enums import ChatAction
@@ -66,3 +71,41 @@ def accessible(callback: CallbackQuery) -> Message | None:
     if message is None or isinstance(message, InaccessibleMessage):
         return None  # deleted or too old
     return message
+
+
+@contextlib.asynccontextmanager
+async def keep_typing(message: Any, every: float = 4.0) -> AsyncIterator[None]:
+    """Keeps "typing…" up while a long call runs (Telegram clears it after about 5 s)."""
+
+    async def loop() -> None:
+        while True:
+            await asyncio.sleep(every)
+            await typing(message)
+
+    await typing(message)
+    task = asyncio.create_task(loop())
+    try:
+        yield
+    finally:
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
+
+
+_TAGS = re.compile(r"<[^>]+>")
+
+
+def plain(html_text: str) -> str:
+    """HTML as the text Telegram would show, for when it refuses the markup."""
+    return html.unescape(_TAGS.sub("", html_text))
+
+
+async def answer_html(message: Any, text: str, markup: Any = None) -> Any:
+    """Sends HTML into the message's chat; if Telegram can't parse it, the same words as plain text."""
+    try:
+        return await message.answer(text, reply_markup=markup)
+    except TelegramBadRequest as error:
+        if "parse" not in str(error) and "entit" not in str(error):
+            raise
+        log.warning("message refused as HTML; sending it as plain text", exc_info=True)
+        return await message.answer(plain(text), reply_markup=markup, parse_mode=None)

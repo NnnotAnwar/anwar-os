@@ -152,3 +152,20 @@ async def test_a_wrong_secret_is_refused(fake_web):
         with pytest.raises(ApiError) as caught:
             await api.today()
     assert caught.value.status == 401
+
+
+async def test_assistant_endpoints(fake_web):
+    server, calls, replies = fake_web
+    reply = {"status": "done", "text": "Hi", "cards": [], "results": [], "notices": [], "url": "https://os.example/app/assistant/c1"}
+    replies["/api/internal/osbot/assistant"] = (200, reply)
+    replies["/api/internal/osbot/assistant/new"] = (200, {"ended": "c1"})
+    async with OsbotApi(str(server.make_url("")), SECRET) as api:
+        assert await api.assistant("Что на сегодня?") == reply
+        await api.assistant_decide("approve", "toolu_1")
+        assert await api.assistant_new() == "c1"
+    assert all(c["signed"] for c in calls)
+    assert [(c["path"], c["body"]) for c in calls] == [
+        ("/api/internal/osbot/assistant", {"text": "Что на сегодня?"}),
+        ("/api/internal/osbot/assistant", {"decision": "approve", "card": "toolu_1"}),
+        ("/api/internal/osbot/assistant/new", None),
+    ]

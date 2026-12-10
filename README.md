@@ -74,7 +74,9 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
 
 **Telegram bots** (`bots/`, Python + aiogram)
 
-- **osbot**: forward anything to save it as a task, note, link or idea; `/today`;
+- **osbot**: forward anything to save it as a task, note, link or idea; `/ask` the AI
+  assistant (one ongoing chat, shared with the app; every change waits for ✅ Confirm,
+  `/new` starts over); `/today`;
   `/habits` with one-tap check-offs and habit reminders; calendar reminders with
   snooze; new-feedback and contact-form alerts; `/week` and the Sunday
   review; `/month` and last month's report (with its PDF) on the 1st; the weather in

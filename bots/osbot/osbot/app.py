@@ -41,6 +41,7 @@ SHUTDOWN_TIMEOUT_SECONDS = 7
 # The command menu (the "/" button next to the input field), most used first.
 COMMANDS = [
     BotCommand(command="today", description="Today's calendar and due tasks"),
+    BotCommand(command="ask", description="Ask the AI assistant (you confirm every change)"),
     BotCommand(command="brief", description="The morning brief: your day in one card"),
     BotCommand(command="week", description="This week in review"),
     BotCommand(command="month", description="This month's report (or /month last)"),
@@ -52,6 +53,7 @@ COMMANDS = [
     BotCommand(command="link", description="Save a link"),
     BotCommand(command="idea", description="Save an idea"),
     BotCommand(command="save", description="Save to the Inbox"),
+    BotCommand(command="new", description="Start a new conversation with the assistant"),
     BotCommand(command="help", description="What I can do"),
 ]
 
@@ -75,6 +77,8 @@ def build_dispatcher(
     dp["weekly"] = weekly if weekly is not None else WeeklyMemory()
     # The journal's Undo snapshots (journal.py), shared with its evening loop.
     dp["journal"] = journal if journal is not None else JournalMemory()
+    # One assistant turn at a time (handlers/assistant.py).
+    dp["asking"] = asyncio.Lock()
     dp.update.outer_middleware(OwnerOnlyMiddleware(owner_chat_id))
     for router in make_routers():
         dp.include_router(router)

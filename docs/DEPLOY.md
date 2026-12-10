@@ -557,7 +557,8 @@ and can be deleted.
 ## 14. Connect osbot
 
 osbot is your own bot for the platform (`bots/osbot/README.md`): quick capture
-(forward anything → Inbox, task, note, link, idea), `/today`, calendar reminders
+(forward anything → Inbox, task, note, link, idea), `/ask` the AI assistant (§20),
+`/today`, calendar reminders
 ("⏰ Dentist in 30 min · 14:00") and new-feedback alerts. It only ever answers
 your chat. It has no database access: it calls web's internal API
 (`/api/internal/osbot/*`, HMAC-signed, never reachable through Caddy) over the
@@ -940,6 +941,12 @@ One Anthropic API key on **web** switches on two features:
 
 Without the key both are off and say "Add ANTHROPIC_API_KEY on the server".
 
+The assistant also answers in Telegram: `/ask <question>` to osbot (§14). It is the same
+chat engine, tools, confirm cards (as ✅ Confirm / ✖️ Cancel buttons), rate limit and
+monthly budget, in one ongoing conversation that also shows under Assistant in the app;
+`/new` starts a fresh one. Plain messages to osbot stay quick capture. Nothing extra to
+configure: osbot needs only its usual `OSBOT_*` settings, web needs the key.
+
 ### Switch it on
 
 1. In the [Anthropic Console](https://console.anthropic.com): **Settings → Billing**, add
@@ -959,6 +966,10 @@ Without the key both are off and say "Add ANTHROPIC_API_KEY on the server".
    Confirm → the task appears in Tasks. **Settings → AI assistant** shows the models and
    this month's requests, tokens and estimated cost.
 4. Receipts: Budget → 📷 next to Add, or send a receipt photo to the expense bot.
+5. Telegram: send osbot `/ask What's on today?`. "typing…" shows while it works (a turn can
+   take up to 150 s; the bot waits 180 s). `/ask Add a task: test from Telegram` → a card
+   with ✅ Confirm → the task appears. With the key missing the bot answers "The assistant
+   is off"; past `ASSISTANT_MONTHLY_LIMIT_USD`, "This month's assistant budget is used up".
 
 ### Models and cost
 
@@ -971,8 +982,9 @@ Without the key both are off and say "Add ANTHROPIC_API_KEY on the server".
   at `ASSISTANT_MAX_TOKENS` (default 8192), and the system prompt + tool list are cached
   (prompt caching), so follow-up turns mostly pay cache-read prices. A typical turn costs
   around a cent; the Settings line estimates from list prices (the Console has the real bill).
-- Limits per user: 30 chat messages per 10 minutes and 300 per day; 60 receipt photos per
-  hour. Optional hard stop: `ASSISTANT_MONTHLY_LIMIT_USD`.
+- Limits per user: 30 chat messages per 10 minutes and 300 per day (web and Telegram
+  together); 60 receipt photos per hour. Optional hard stop: `ASSISTANT_MONTHLY_LIMIT_USD`
+  (also for `/ask`).
 - Server-side fallback is on (`server-side-fallback-2026-07-01`, `fallbacks: "default"`):
   if a model declines for policy reasons, the API may retry on another model.
 
@@ -982,3 +994,5 @@ chats stay and come back when the key does.
 
 New tables (migration from `db/modules/assistant.sql` + the generated table migration):
 `assistant_conversations`, `assistant_messages` (append-only), `assistant_usage` (token log).
+`0072_assistant_telegram` adds `assistant_conversations.telegram` (the conversation `/ask`
+continues; at most one per owner); the `migrate` job applies it on deploy.

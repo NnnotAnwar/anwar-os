@@ -11,6 +11,8 @@ private bot."
 | `/today` | calendar, due tasks (5 per page, numbered) and new feedback; a number opens the task: ✓ Done, ⏭ Tomorrow, ↗ Open, each with ↩ Undo |
 | `/note`, `/link`, `/idea`, `/task` `<text>` | save straight into that module; without text, asks for it (ForceReply) |
 | `/save <text>` | save to the default destination (Inbox) |
+| `/ask <question>` | the AI assistant (the app's **Assistant**, Claude): reads your tasks, calendar, budget, notes… and answers; without a question, asks for it (ForceReply). "typing…" while it works. A change it wants to make comes as a card (✏️ Create task · Title: …) with ✅ Confirm / ✖️ Cancel and ↗ Open chat; one tap answers every change of that step, then the card shows the outcome (✅ Created task · Buy milk) and the reply follows. One ongoing conversation, also listed in the app; one question at a time. Replies are Claude's light Markdown rendered as Telegram HTML (`markdown.py`). Photos are not sent to it yet |
+| `/new` | the next `/ask` starts a new conversation (the old one stays in the app) |
 | any message, forward or URL | "Save this to…" 📥 Inbox · ✅ Task · 📝 Note · 🔗 Link · 💡 Idea · ✕ Cancel |
 | after saving | ↗ Open and ↩ Undo (for 2 hours; Undo offers the other destinations) |
 | reminders | `⏰ Dentist in 30 min · 14:00` with 💤 10 min / 1 h, ✓ Got it, ↗ Open in calendar |
@@ -88,6 +90,8 @@ any mismatch, then acts as the site owner with row-level security on.
 | `GET documents/reminders/due` | expiry reminder cards due now (10:00 owner time), not sent yet: `{ items: [{ id, name, emoji, kindLabel, dateLabel, daysLeft, stage, late, dueLabel, snoozed, keys, url, renewUrl }] }` |
 | `POST documents/reminders/ack` | `{ keys }` (`<document id>:<expires on>:<90…0 \| expired \| snooze-<date>>`) once sent: idempotent |
 | `POST documents/snooze` | `{ id }`: one more card tomorrow at 10:00; `{ snoozedUntil, label, time }` |
+| `POST assistant` | `{ text }` or `{ decision: approve \| reject, card }`: one assistant turn in the owner's Telegram conversation (`src/modules/assistant/telegram.ts`, up to 150 s; the bot waits 180 s): `{ status, text, cards: [{ id, title, details, destructive }], results, notices, url }`. Refusals: 503 `ai_disabled`, 402 `monthly_limit`, 429 `rate_limited`, 409 `stale` (a card already answered or replaced) |
+| `POST assistant/new` | ends that conversation: `{ ended: id \| null }` |
 | `POST ops-alerts/check`, `POST ops-alerts/ack` | server alerts (`osbot/ops_alerts.py`): what started or stopped being wrong since the owner was last told; `{ items: [{ key, event }] }` once sent |
 
 Loops run once a minute, just after the minute turns: heartbeat, reminders,

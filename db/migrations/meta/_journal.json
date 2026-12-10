@@ -505,6 +505,13 @@
       "when": 1796924642695,
       "tag": "0071_notes_pages_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1796928111315,
+      "tag": "0072_assistant_telegram",
+      "breakpoints": true
     }
   ]
 }

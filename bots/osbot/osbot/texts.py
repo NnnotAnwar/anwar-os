@@ -47,6 +47,10 @@ HELP = (
     "/note, /idea, /link <i>text</i> · save straight there\n"
     "/save <i>text</i> · save to the Inbox\n"
     "<i>Any of these without text asks for it.</i>\n\n"
+    "<b>Ask</b>\n"
+    "/ask <i>question</i> · ask the AI assistant about your tasks, calendar, money and notes, or have it add things; "
+    "every change waits for your ✅ Confirm. Same chat as in the app; /new starts a fresh one. "
+    "Plain messages still go to capture.\n\n"
     "<b>Plan</b>\n"
     "/today · calendar, due tasks and new feedback, with Done and Tomorrow buttons\n"
     "/brief · the morning brief: calendar, tasks, habits, money and payments in one card\n"
@@ -329,3 +333,64 @@ def with_contact_footer(html_text: str, status: str) -> str:
     base = _CONTACT_FOOTER_RE.sub("", html_text)
     footer = CONTACT_FOOTERS.get(status)
     return f"{base}\n\n<i>{esc(footer)}</i>" if footer else base
+
+
+# --- the AI assistant (/ask) ------------------------------------------------------
+
+ASK_PROMPT_TITLE = "🤖 Ask the assistant"
+ASK_PROMPT = f"<b>{ASK_PROMPT_TITLE}</b>\nWhat would you like to know or do?"
+ASK_PLACEHOLDER = "Ask anything…"
+ASK_BUSY = "⏳ Still working on your last question. One at a time, please."
+ASK_EMPTY = "🤷 <b>No answer this time</b>\nTry asking again, perhaps differently."
+ASK_NEW = "🆕 <b>New conversation</b>\nThe last one is still in the app under Assistant. /ask to start."
+ASK_NEW_NONE = "🆕 <b>Ready for a new conversation</b>\n/ask to start."
+ASK_STALE = "This question was already answered or replaced by a newer message."
+ASK_WORKING = "⏳ Working on it…"
+
+
+def is_ask_prompt(text: str | None) -> bool:
+    return (text or "").split("\n", 1)[0].strip() == ASK_PROMPT_TITLE
+
+
+def ask_refusal(code: str, message: str | None) -> str | None:
+    """The assistant's own refusals (the turn never ran), or None for any other error."""
+    if code == "ai_disabled":
+        return "🤖 <b>The assistant is off</b>\nAdd ANTHROPIC_API_KEY on the server to switch it on."
+    if code == "monthly_limit":
+        return f"💸 <b>This month's assistant budget is used up</b>\n{esc(message or '')}".rstrip()
+    if code == "rate_limited":
+        return f"⏳ <b>Slow down a little</b>\n{esc(message or '')}".rstrip()
+    return None
+
+
+def card_text(cards: list[dict[str, Any]]) -> str:
+    """The confirm cards of one step as one message: what will change, field by field."""
+    parts = []
+    for card in cards:
+        icon = "🗑" if card.get("destructive") else "✏️"
+        lines = [f"{icon} <b>{esc(card.get('title') or 'Change')}</b>"]
+        for detail in card.get("details") or []:
+            lines.append(f"{esc(detail.get('label', ''))}: {esc(truncate(str(detail.get('value', '')), 300))}")
+        parts.append("\n".join(lines))
+    head = "Confirm this change?" if len(cards) == 1 else f"Confirm these {len(cards)} changes?"
+    return f"<i>{head}</i>\n\n" + "\n\n".join(parts)
+
+
+def result_lines(results: list[dict[str, Any]]) -> str:
+    """What became of the cards just answered: ✅ Created task · Buy milk / ✖️ Cancelled / ⚠️ the error."""
+    lines = []
+    for result in results:
+        status = result.get("status")
+        summary = esc(truncate(str(result.get("summary") or ""), 200))
+        if status == "approved":
+            label = esc(result.get("label") or "Done")
+            lines.append(f"✅ <b>{label}</b>" + (f" · {summary}" if summary else ""))
+        elif status == "declined":
+            lines.append("✖️ <b>Cancelled</b>")
+        elif status == "error":
+            lines.append("⚠️ <b>Didn't work</b>" + (f" · {summary}" if summary else ""))
+    return "\n".join(lines)
+
+
+def notice_lines(notices: list[dict[str, Any]]) -> str:
+    return "\n".join(("⚠️ " if n.get("tone") == "error" else "") + f"<i>{esc(n.get('text', ''))}</i>" for n in notices)

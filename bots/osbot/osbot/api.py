@@ -21,6 +21,8 @@ log = logging.getLogger(__name__)
 
 PREFIX = "/api/internal/osbot"
 TIMEOUT = aiohttp.ClientTimeout(total=20, connect=5)
+# One assistant turn: the web app stops it after 150 s (TELEGRAM_TURN_TIMEOUT_MS); wait a little longer.
+ASSISTANT_TIMEOUT = aiohttp.ClientTimeout(total=180, connect=5)
 
 
 class ApiError(Exception):
@@ -60,7 +62,9 @@ class OsbotApi:
             self._session = aiohttp.ClientSession(timeout=TIMEOUT)
         return self._session
 
-    async def _request(self, method: str, path: str, *, params: dict[str, Any] | None = None, payload: Any = None) -> Any:
+    async def _request(
+        self, method: str, path: str, *, params: dict[str, Any] | None = None, payload: Any = None, timeout: aiohttp.ClientTimeout | None = None
+    ) -> Any:
         path_and_query = PREFIX + path
         if params:
             path_and_query += "?" + urlencode({k: v for k, v in params.items() if v is not None})
@@ -71,7 +75,8 @@ class OsbotApi:
         # encoded=True: send the path exactly as signed (no re-quoting).
         url = URL(self.base_url + path_and_query, encoded=True)
         try:
-            async with self._client().request(method, url, data=body.encode("utf-8") if body else None, headers=headers) as resp:
+            sent = body.encode("utf-8") if body else None
+            async with self._client().request(method, url, data=sent, headers=headers, timeout=timeout or TIMEOUT) as resp:
                 status = resp.status
                 text = await resp.text()
         except (aiohttp.ClientError, TimeoutError, OSError) as exc:
@@ -103,6 +108,22 @@ class OsbotApi:
     async def undo_capture(self, kind: str, item_id: str) -> None:
         """Deletes what `capture` just created (the Undo button)."""
         await self._request("POST", "/capture/undo", payload={"kind": kind, "id": item_id})
+
+    # --- the AI assistant (/ask) ---------------------------------------------------
+
+    async def assistant(self, text: str) -> dict[str, Any]:
+        """One turn of the owner's Telegram conversation with the assistant:
+        {"status", "text", "cards": [{"id", "title", "details", "destructive"}], "results", "notices", "url"}."""
+        return await self._request("POST", "/assistant", payload={"text": text}, timeout=ASSISTANT_TIMEOUT)
+
+    async def assistant_decide(self, decision: str, card: str) -> dict[str, Any]:
+        """Answers the open confirm cards (decision: approve | reject); `card` is one of their ids. Same answer as `assistant`."""
+        return await self._request("POST", "/assistant", payload={"decision": decision, "card": card}, timeout=ASSISTANT_TIMEOUT)
+
+    async def assistant_new(self) -> str | None:
+        """Ends the Telegram conversation (the next message starts a new one); its id, or None if there was none."""
+        data = await self._request("POST", "/assistant/new")
+        return data.get("ended") if isinstance(data, dict) else None
 
     # --- agenda, tasks and reminders --------------------------------------------
 

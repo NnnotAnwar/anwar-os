@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm"
-import { bigint, check, index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core"
+import { bigint, boolean, check, index, integer, jsonb, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core"
 import { user } from "./auth"
 
 // Module: assistant (the AI chat in /app/assistant, src/modules/assistant) and
@@ -33,12 +33,18 @@ export const assistantConversations = pgTable(
      * { assistantMessageId, calls: [{ id, name, input }], ready: [tool_result blocks of the turn's read calls] }.
      */
     pending: jsonb("pending"),
+    /**
+     * The conversation osbot's /ask continues (at most one per owner). /new in
+     * the bot clears the flag; the chat stays in the web list like any other.
+     */
+    telegram: boolean("telegram").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     unique("assistant_conversations_owner_id_key").on(t.ownerId, t.id),
     index("assistant_conversations_owner_updated_idx").on(t.ownerId, t.updatedAt.desc()),
+    uniqueIndex("assistant_conversations_telegram_key").on(t.ownerId).where(sql`${t.telegram}`),
     check("assistant_conversations_title_length", sql`char_length(${t.title}) between 1 and 120`),
     check("assistant_conversations_model_length", sql`char_length(${t.model}) between 1 and 80`),
   ],
