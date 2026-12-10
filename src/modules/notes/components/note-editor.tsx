@@ -1,21 +1,21 @@
 "use client"
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition, type KeyboardEvent } from "react"
-import { flushSync } from "react-dom"
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, useTransition, type Ref } from "react"
+import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { ArrowLeft, ListChecks, Pin, PinOff, TextBold, TextItalic, Trash2 } from "@/components/icons"
+import { ArrowLeft, Pin, PinOff, Trash2 } from "@/components/icons"
 import { NAV_BACK } from "@/components/motion"
 import { pendingRemovals } from "@/components/list/pending"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Kbd } from "@/components/ui/kbd"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { amendQueued, onItemSynced, queueCapture } from "@/lib/offline/client"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
-import { continueList, countWords, taskProgress, toggleChecklistLine, toggleTask, wrapSelection } from "../lib/checklist"
+import { countWords, taskProgress } from "../lib/checklist"
 import { createNote, deleteNotes, pinNotes, saveNote } from "../server-actions"
+import type { BlockEditorHandle } from "./block-editor"
 import { NotePreview } from "./note-preview"
 import { NotePublishing, type Publishing } from "./note-publishing"
 import { useOutbox } from "@/components/offline/use-outbox"
@@ -49,13 +49,49 @@ type Status =
 
 const AUTOSAVE_MS = 800
 
+// BlockNote is big and browser-only: it loads on its own, with the note shown as text meanwhile.
+// If it can't load (offline, before its code was ever saved on this device), a plain text
+// field takes its place, so writing never depends on it.
+const BlockEditor = dynamic(() => import("./block-editor").catch(() => ({ default: PlainBody })), { ssr: false })
+
+/** The fallback body: Markdown typed as is. */
+function PlainBody({
+  initialBody,
+  onChange,
+  onReady,
+  ref,
+}: {
+  initialBody: string
+  onChange: (body: string) => void
+  onReady?: () => void
+  ref?: Ref<BlockEditorHandle>
+}) {
+  const field = useRef<HTMLTextAreaElement>(null)
+  const ready = useRef(onReady)
+  useEffect(() => ready.current?.(), [])
+  useImperativeHandle(ref, () => ({ focusStart: () => field.current?.focus() }))
+  return (
+    <textarea
+      ref={field}
+      id="note-body"
+      aria-label="Body"
+      defaultValue={initialBody}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder="Write anything. Markdown is fine; “- [ ] ” starts a checklist."
+      className="field-sizing-content min-h-[50vh] w-full resize-none bg-transparent text-base leading-7 outline-none placeholder:text-muted-foreground/60"
+    />
+  )
+}
+
 /**
  * One editor for new and existing notes. Everything autosaves: a new note is
  * created as soon as it has a title, and the URL switches to it in place
  * (history.replaceState) so the editor never remounts mid-sentence.
  *
- * Write / Preview: the preview renders markdown and makes "- [ ]" checklists
- * tappable; tapping anywhere else in it goes back to writing.
+ * The body is a block editor (./block-editor, BlockNote): what you see is
+ * what you get, tap anywhere to write (the keyboard opens on that tap), boxes
+ * tick in place. It still saves Markdown, and blocks you didn't touch are
+ * saved exactly as they were (lib/blocks.ts).
  *
  * Offline, a new note waits on this device (the offline outbox) under an id
  * made here, and later edits update that waiting copy. Once it syncs, the
@@ -74,15 +110,13 @@ export function NoteEditor(props: Props) {
   const [body, setBody] = useState(initial.body)
   const [id, setId] = useState<string | null>(initial.id)
   const [pinned, setPinned] = useState(initial.pinned)
-  const [view, setView] = useState<"write" | "preview">(
-    // Existing notes open read-first, like Notes on iOS; new ones open ready to type.
-    props.mode === "edit" && initial.body.trim() ? "preview" : "write",
-  )
+  /** The block editor has loaded and drawn the note (until then it shows as text). */
+  const [editorReady, setEditorReady] = useState(false)
   const [status, setStatus] = useState<Status>(
     props.mode === "edit" ? { kind: "saved", at: props.initialUpdatedAt } : { kind: "draft" },
   )
   const [, startTransition] = useTransition()
-  const textarea = useRef<HTMLTextAreaElement>(null)
+  const blocks = useRef<BlockEditorHandle>(null)
 
   // Refs mirror state for the save queue, which runs outside React's render cycle.
   const latest = useRef({ title: initial.title, body: initial.body })
@@ -240,88 +274,12 @@ export function NoteEditor(props: Props) {
     timer.current = setTimeout(() => void persist(), AUTOSAVE_MS)
   }
 
-  /** Applies a text change made by a shortcut and keeps the cursor where it belongs. */
-  function replaceBody(value: string, start: number, end = start) {
-    edit({ body: value })
-    requestAnimationFrame(() => {
-      const el = textarea.current
-      if (!el) return
-      el.focus()
-      el.setSelectionRange(start, end)
-    })
-  }
-
-  function format(marker: "**" | "_") {
-    const el = textarea.current
-    if (!el) return
-    const next = wrapSelection(body, el.selectionStart, el.selectionEnd, marker)
-    replaceBody(next.value, next.start, next.end)
-  }
-
-  function onBodyKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
-    const mod = e.metaKey || e.ctrlKey
-    if (mod && !e.shiftKey && e.key.toLowerCase() === "b") {
-      e.preventDefault()
-      format("**")
-    } else if (mod && !e.shiftKey && e.key.toLowerCase() === "i") {
-      e.preventDefault()
-      format("_")
-    } else if (e.key === "Enter" && !mod && !e.shiftKey && !e.nativeEvent.isComposing) {
-      const el = e.currentTarget
-      if (el.selectionStart !== el.selectionEnd) return
-      const next = continueList(body, el.selectionStart)
-      if (!next) return
-      e.preventDefault()
-      replaceBody(next.value, next.caret)
-    }
-  }
-
-  /**
-   * Writing starts inside the tap itself: the textarea renders synchronously
-   * (flushSync) and gets focus in the same event, the only way iOS opens the
-   * keyboard. The caret goes where the preview was tapped, else to the end.
-   */
-  function switchView(next: "write" | "preview", caret?: number) {
-    if (next === "preview") return setView("preview")
-    flushSync(() => setView("write"))
-    const el = textarea.current
-    if (!el) return
-    el.focus({ preventScroll: caret === undefined })
-    const at = Math.min(caret ?? el.value.length, el.value.length)
-    el.setSelectionRange(at, at)
-  }
-
-  // Safari before 26 has no field-sizing: grow the textarea with its text by hand.
-  useLayoutEffect(() => {
-    const el = textarea.current
-    if (!el || view !== "write" || CSS.supports("field-sizing", "content")) return
-    el.style.height = "auto"
-    el.style.height = `${el.scrollHeight}px`
-  }, [body, view])
-
-  function checklist() {
-    const el = textarea.current
-    if (!el) return
-    const next = toggleChecklistLine(body, el.selectionStart)
-    replaceBody(next.value, next.caret)
-  }
-
-  // ⌘S saves right away; ⌘E flips between writing and preview.
+  // ⌘S saves right away.
   useEffect(() => {
     function onKey(e: globalThis.KeyboardEvent) {
-      if (!(e.metaKey || e.ctrlKey)) return
-      const key = e.key.toLowerCase()
-      if (key === "s") {
-        e.preventDefault()
-        void persist()
-      } else if (key === "e" && !e.shiftKey) {
-        e.preventDefault()
-        setView((v) => {
-          const next = v === "write" ? "preview" : "write"
-          if (next === "write") requestAnimationFrame(() => textarea.current?.focus())
-          return next
-        })
-      }
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "s") return
+      e.preventDefault()
+      void persist()
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
@@ -390,23 +348,6 @@ export function NoteEditor(props: Props) {
         </Link>
         <SaveStatus status={status} timezone={props.timezone} locale={props.locale} />
         <div className="ml-auto flex items-center gap-1">
-          <nav aria-label="Mode" className="segmented">
-            {(["write", "preview"] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                aria-pressed={view === v}
-                onClick={() => switchView(v)}
-                title={`${v === "write" ? "Write" : "Preview"} (⌘E)`}
-                className={cn(
-                  "text-small h-7 rounded-lg px-2.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-8",
-                  view === v && "segment-active text-foreground",
-                )}
-              >
-                {v === "write" ? "Write" : "Preview"}
-              </button>
-            ))}
-          </nav>
           {id && (
             <>
               <Tooltip>
@@ -459,7 +400,7 @@ export function NoteEditor(props: Props) {
             // Enter in the title moves on to the body, like every notes app.
             if (e.key === "Enter" && !e.nativeEvent.isComposing) {
               e.preventDefault()
-              switchView("write")
+              blocks.current?.focusStart()
             }
           }}
           placeholder="Title"
@@ -470,48 +411,17 @@ export function NoteEditor(props: Props) {
           className="font-display w-full bg-transparent text-2xl font-semibold tracking-tight outline-none placeholder:text-muted-foreground/60 md:text-3xl"
         />
 
-        {view === "write" ? (
-          <>
-            <div
-              className="flex items-center gap-1 text-muted-foreground"
-              role="toolbar"
-              aria-label="Formatting"
-              // Keep the text focused (and the phone's keyboard open) while a button is pressed.
-              onMouseDown={(e) => e.preventDefault()}
-            >
-              <Button variant="ghost" size="icon" aria-label="Bold (⌘B)" title="Bold (⌘B)" onClick={() => format("**")} className="pointer-coarse:size-10">
-                <TextBold />
-              </Button>
-              <Button variant="ghost" size="icon" aria-label="Italic (⌘I)" title="Italic (⌘I)" onClick={() => format("_")} className="pointer-coarse:size-10">
-                <TextItalic />
-              </Button>
-              <Button variant="ghost" size="icon" aria-label="Checklist item" title="Checklist item" onClick={checklist} className="pointer-coarse:size-10">
-                <ListChecks />
-              </Button>
-              <p className="text-caption ml-2 hidden text-muted-foreground pointer-fine:block">
-                Markdown works. <Kbd>- [ ]</Kbd> makes a checklist, <Kbd>⌘E</Kbd> previews.
-              </p>
-            </div>
-            <label htmlFor="note-body" className="sr-only">
-              Body
-            </label>
-            <textarea
-              ref={textarea}
-              id="note-body"
-              value={body}
-              onChange={(e) => edit({ body: e.target.value })}
-              onKeyDown={onBodyKeyDown}
-              placeholder="Write anything. Markdown is fine; “- [ ] ” starts a checklist."
-              className="field-sizing-content min-h-[50vh] w-full resize-none bg-transparent text-base leading-7 outline-none placeholder:text-muted-foreground/60"
+        <div className="relative min-h-[50vh]">
+          {!editorReady && <NotePreview body={body} />}
+          <div className={cn(!editorReady && "absolute inset-x-0 top-0 opacity-0")}>
+            <BlockEditor
+              ref={blocks}
+              initialBody={initial.body}
+              onChange={(next) => edit({ body: next })}
+              onReady={() => setEditorReady(true)}
             />
-          </>
-        ) : (
-          <NotePreview
-            body={body}
-            onToggle={(line) => edit({ body: toggleTask(body, line) })}
-            onEdit={(caret) => switchView("write", caret)}
-          />
-        )}
+          </div>
+        </div>
       </div>
 
       <footer className="text-caption flex items-center gap-2 border-t border-hairline pt-2 text-muted-foreground tabular-nums">

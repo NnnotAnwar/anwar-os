@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+/* The notes block editor's menus and toolbars (BlockNote's shadcn skin) use Tailwind classes. */
+@source "../../node_modules/@blocknote/shadcn/dist";
 
 @custom-variant dark (&:where(.dark, .dark *));
 @custom-variant reduce-transparency {

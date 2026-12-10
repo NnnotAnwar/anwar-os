@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
  * A deliberately small Markdown renderer for owner-written text (project case
  * studies, idea notes). It builds React elements, never HTML strings, so
  * nothing in the source can inject markup or script. Supported: headings
- * (#, ##, ###), paragraphs, - / 1. lists, > quotes, ``` code blocks, `code`,
+ * (#, ##, ###), paragraphs, - / 1. lists, > quotes, ``` code blocks, --- rules, `code`,
  * **bold**, *italic*, [links](https://…), bare https:// links and images:
  * a line of only ![alt](https://…) is a figure (the alt text is its caption),
  * and two or more of them in a row become a screenshot gallery.
@@ -88,6 +88,7 @@ type Block =
   | { kind: "list"; ordered: boolean; items: string[] }
   | { kind: "quote"; text: string }
   | { kind: "code"; text: string }
+  | { kind: "rule" }
   | { kind: "images"; items: MarkdownImage[] }
 
 export type MarkdownImage = { alt: string; src: string }
@@ -124,6 +125,12 @@ export function parseBlocks(source: string): Block[] {
     }
     if (!trimmed) {
       flush()
+      continue
+    }
+    // ---, *** or ___ on a line of its own (the notes editor's divider).
+    if (/^ {0,3}(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)) {
+      flush()
+      blocks.push({ kind: "rule" })
       continue
     }
     if (IMAGE_LINE.test(trimmed)) {
@@ -311,6 +318,8 @@ export function renderMarkdown(source: string, options?: Partial<RenderOptions>)
             {renderInline(lines(block.text), key)}
           </blockquote>
         )
+      case "rule":
+        return <hr key={key} className="my-6 border-hairline" />
       case "images":
         if (options?.images === false) return <ImageLinks key={key} items={block.items} />
         return <Figures key={key} items={block.items} />
@@ -388,6 +397,7 @@ function Figures({ items }: { items: MarkdownImage[] }) {
 export function markdownToText(source: string) {
   return source
     .replace(/```[\s\S]*?```/g, " ")
+    .replace(/^ {0,3}(?:-{3,}|\*{3,}|_{3,})\s*$/gm, " ")
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/^#{1,3}\s+|^[-*]\s+|^\d+[.)]\s+|^>\s?/gm, "")

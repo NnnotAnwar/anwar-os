@@ -12,6 +12,14 @@ describe("parseBlocks", () => {
     expect(blocks[1]).toEqual({ kind: "paragraph", text: "One\nline" })
     expect(blocks[2]).toEqual({ kind: "list", ordered: false, items: ["a", "b"] })
   })
+
+  it("reads ---, *** and ___ on a line of their own as a rule (the notes editor's divider)", () => {
+    expect(parseBlocks("Above\n\n---\n\nBelow\n***\n___").map((b) => b.kind)).toEqual(["paragraph", "rule", "paragraph", "rule", "rule"])
+    expect(html("a\n\n---\n\nb")).toContain("<hr")
+    // Not a rule: a bullet list, bold, or dashes inside a sentence.
+    expect(parseBlocks("- - x\n**bold**\nwait --- what").map((b) => b.kind)).toEqual(["list", "paragraph"])
+    expect(markdownToText("One\n\n---\n\nTwo")).toBe("One Two")
+  })
 })
 
 describe("renderMarkdown", () => {

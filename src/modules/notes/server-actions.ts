@@ -1,7 +1,10 @@
 "use server"
 
 import { revalidatePath, updateTag } from "next/cache"
+import { z } from "zod"
 import { actions, NoteSlugTakenError } from "./actions"
+import { FilesError } from "@/modules/files/actions"
+import { confirmImage, NotImageError, prepareImage } from "./images"
 import {
   createNoteInput,
   noteIdsInput,
@@ -108,5 +111,35 @@ export async function setNotePublishing(input: unknown): Promise<PublishingResul
   } catch (error) {
     if (error instanceof NoteSlugTakenError) return { ok: false, error: error.message }
     return { ok: false, error: "That didn't save. Check your connection and try again." }
+  }
+}
+
+export type ImageResult<T> = { ok: true; value: T } | { ok: false; error: string }
+
+const imageInput = z.object({ name: z.string().min(1).max(1000), size: z.number().int().min(0), type: z.string().max(200) })
+const confirmImageInput = z.object({ key: z.string().min(1).max(200), name: z.string().min(1).max(1000), folderId: z.uuid() })
+
+/** A picture for a note, step 1: a presigned PUT into Files → Notes. */
+export async function prepareNoteImage(input: unknown): Promise<ImageResult<{ url: string; mime: string; key: string; folderId: string }>> {
+  const parsed = imageInput.safeParse(input)
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) }
+  try {
+    return { ok: true, value: await prepareImage(parsed.data) }
+  } catch (error) {
+    if (error instanceof NotImageError) return { ok: false, error: error.message }
+    // The files module's own checks (size, type) explain themselves.
+    if (error instanceof FilesError) return { ok: false, error: error.message }
+    return { ok: false, error: "The picture couldn't be uploaded. Try again." }
+  }
+}
+
+/** Step 3: the uploaded picture is recorded in Files; its address goes into the note. */
+export async function confirmNoteImage(input: unknown): Promise<ImageResult<{ url: string; name: string }>> {
+  const parsed = confirmImageInput.safeParse(input)
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) }
+  try {
+    return { ok: true, value: await confirmImage(parsed.data) }
+  } catch {
+    return { ok: false, error: "The picture uploaded but wasn't saved. Try again." }
   }
 }

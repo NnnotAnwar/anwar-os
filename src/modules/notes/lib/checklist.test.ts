@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { continueList, countWords, findTasks, segments, taskProgress, toggleTask, wrapSelection } from "./checklist"
+import { countWords, findTasks, segments, taskProgress, toggleTask } from "./checklist"
 
 const body = "Shopping\n- [ ] Oat milk\n- [x] Eggs\n* [X] Bread\nnot a task [ ]\n- plain bullet"
 
@@ -34,44 +34,6 @@ describe("countWords", () => {
     expect(countWords("## Hello **world**\n- [ ] buy milk")).toBe(4)
     expect(countWords("")).toBe(0)
     expect(countWords("Přílohy a čísla 2026")).toBe(4)
-  })
-})
-
-describe("wrapSelection", () => {
-  it("wraps and keeps the selection on the word", () => {
-    expect(wrapSelection("say hi now", 4, 6, "**")).toEqual({ value: "say **hi** now", start: 6, end: 8 })
-  })
-  it("unwraps when already wrapped", () => {
-    expect(wrapSelection("say **hi** now", 6, 8, "**")).toEqual({ value: "say hi now", start: 4, end: 6 })
-  })
-  it("inserts an empty pair at the caret", () => {
-    expect(wrapSelection("ab", 1, 1, "_")).toEqual({ value: "a__b", start: 2, end: 2 })
-  })
-})
-
-describe("continueList", () => {
-  it("continues a checklist unticked", () => {
-    expect(continueList("- [x] milk", 10)).toEqual({ value: "- [x] milk\n- [ ] ", caret: 17 })
-  })
-  it("continues bullets and numbers", () => {
-    expect(continueList("- a", 3)?.value).toBe("- a\n- ")
-    expect(continueList("1. a", 4)?.value).toBe("1. a\n2. ")
-  })
-  it("ends the list on an empty item", () => {
-    expect(continueList("- a\n- ", 6)).toEqual({ value: "- a\n", caret: 4 })
-  })
-  it("leaves plain lines alone", () => {
-    expect(continueList("hello", 5)).toBeNull()
-  })
-})
-
-describe("toggleChecklistLine", () => {
-  it("makes the caret's line a task, a bullet a task, and a task plain again", async () => {
-    const { toggleChecklistLine } = await import("./checklist")
-    expect(toggleChecklistLine("milk\nbread", 7)).toEqual({ value: "milk\n- [ ] bread", caret: 13 })
-    expect(toggleChecklistLine("- eggs", 6)).toEqual({ value: "- [ ] eggs", caret: 10 })
-    expect(toggleChecklistLine("a\n- [x] done\nb", 12)).toEqual({ value: "a\ndone\nb", caret: 6 })
-    expect(toggleChecklistLine("", 0)).toEqual({ value: "- [ ] ", caret: 6 })
   })
 })
 

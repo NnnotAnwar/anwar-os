@@ -1,5 +1,5 @@
-// Checklists in notes: "- [ ] milk" lines become tappable boxes in the preview.
-// Pure text helpers, shared by the editor, the preview and the list.
+// Checklists in notes: "- [ ] milk" lines are boxes in the editor, on Today
+// and in osbot's closing list. Pure text helpers, shared by all of them.
 
 const TASK = /^(\s*[-*+]\s+)\[( |x|X)\](\s+|$)(.*)$/
 
@@ -67,81 +67,6 @@ export function countWords(text: string): number {
     .replace(/[#>*_`~[\]()-]/g, " ")
     .match(/[\p{L}\p{N}][\p{L}\p{N}'’]*/gu)
   return words?.length ?? 0
-}
-
-/**
- * Wraps the selection in a marker (⌘B → **, ⌘I → _). With nothing selected
- * it inserts a pair and puts the cursor between; on an already wrapped
- * selection it unwraps.
- */
-export function wrapSelection(
-  value: string,
-  start: number,
-  end: number,
-  marker: string,
-): { value: string; start: number; end: number } {
-  const before = value.slice(0, start)
-  const selected = value.slice(start, end)
-  const after = value.slice(end)
-  const len = marker.length
-  if (before.endsWith(marker) && after.startsWith(marker)) {
-    return {
-      value: before.slice(0, -len) + selected + after.slice(len),
-      start: start - len,
-      end: end - len,
-    }
-  }
-  if (selected.length > 2 * len && selected.startsWith(marker) && selected.endsWith(marker)) {
-    const inner = selected.slice(len, -len)
-    return { value: before + inner + after, start, end: start + inner.length }
-  }
-  return { value: before + marker + selected + marker + after, start: start + len, end: end + len }
-}
-
-/**
- * Enter at the end of a list item continues the list ("- [ ] " stays a
- * checklist); Enter on an empty item ends it. Returns null to let the
- * textarea handle the key.
- */
-export function continueList(value: string, caret: number): { value: string; caret: number } | null {
-  const lineStart = value.lastIndexOf("\n", caret - 1) + 1
-  const line = value.slice(lineStart, caret)
-  const m = /^(\s*)([-*+]\s+\[[ xX]\]\s+|[-*+]\s+|(\d+)[.)]\s+)(.*)$/.exec(line)
-  if (!m) return null
-  const [, indent, bullet, num, rest] = m
-  if (!rest!.trim()) {
-    // Empty item: drop the bullet and leave the list.
-    const next = value.slice(0, lineStart) + value.slice(caret)
-    return { value: next, caret: lineStart }
-  }
-  const nextBullet = num
-    ? `${Number(num) + 1}${bullet!.slice(num.length).replace(/\s+$/, "")} `
-    : /\[[ xX]\]/.test(bullet!)
-      ? bullet!.replace(/\[[xX]\]/, "[ ]")
-      : bullet!
-  const insert = `\n${indent}${nextBullet}`
-  return { value: value.slice(0, caret) + insert + value.slice(caret), caret: caret + insert.length }
-}
-
-/**
- * The checklist button: the caret's line becomes "- [ ] …" (a bullet becomes
- * a task), or stops being a task if it already was one. Keeps the caret on
- * the same text.
- */
-export function toggleChecklistLine(value: string, caret: number): { value: string; caret: number } {
-  const start = value.lastIndexOf("\n", caret - 1) + 1
-  const endAt = value.indexOf("\n", caret)
-  const end = endAt === -1 ? value.length : endAt
-  const line = value.slice(start, end)
-  const task = TASK.exec(line)
-  let next: string
-  if (task) next = `${task[1]!.replace(/[-*+]\s+$/, "")}${task[4]!}`
-  else {
-    const bullet = /^(\s*)[-*+]\s+(.*)$/.exec(line)
-    next = bullet ? `${bullet[1]}- [ ] ${bullet[2]}` : `- [ ] ${line}`
-  }
-  const shift = next.length - line.length
-  return { value: value.slice(0, start) + next + value.slice(end), caret: Math.max(start, caret + shift) }
 }
 
 /** Every "- [x]" back to "- [ ]": a checklist used again (osbot's closing list, each work day). */

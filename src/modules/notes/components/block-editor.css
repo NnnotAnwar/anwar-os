@@ -1,0 +1,137 @@
+/* The note editor (BlockNote's shadcn skin) in the app's own type and colours. */
+
+.note-blocks .bn-editor {
+  background: transparent;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  /* 16px: iOS doesn't zoom into a field this size when it gets focus. */
+  font-size: 1rem;
+  line-height: 1.75rem;
+  /* Room for the drag handle and + on the left, where a mouse can reach them. */
+  padding-inline: 0;
+  padding-bottom: 30vh;
+}
+
+@media (pointer: fine) {
+  .note-blocks .bn-editor {
+    padding-inline: 3.25rem 0;
+  }
+  .note-blocks {
+    margin-left: -3.25rem;
+  }
+}
+
+/* Headings one step below the title, like the preview and /writing. */
+.note-blocks [data-content-type="heading"] {
+  --level: 1.5rem;
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+  padding-top: 0.75rem;
+}
+.note-blocks [data-content-type="heading"][data-level="2"] {
+  --level: 1.25rem;
+}
+.note-blocks [data-content-type="heading"][data-level="3"] {
+  --level: 1.0625rem;
+}
+
+.note-blocks [data-content-type="quote"] blockquote {
+  border-left: 2px solid var(--primary);
+  color: var(--muted-foreground);
+}
+
+/* The app's --font-mono is Inter (tabular numbers); code wants a real monospace. */
+.note-blocks [data-content-type="codeBlock"],
+.note-blocks .bn-inline-content code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+.note-blocks [data-content-type="codeBlock"] {
+  border-radius: 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.note-blocks .bn-inline-content code {
+  border-radius: 0.375rem;
+  background: var(--muted);
+  padding: 0.125rem 0.25rem;
+  font-size: 0.85em;
+}
+
+.note-blocks .bn-editor a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Done items read as done. */
+.note-blocks [data-content-type="checkListItem"][data-checked="true"] .bn-inline-content {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+/* Inputs in the editor's popovers (a link, an image address): 16px, so iOS doesn't zoom. */
+@media (pointer: coarse) {
+  .bn-shadcn input,
+  .bn-shadcn textarea {
+    font-size: 16px;
+  }
+}
+
+/* Move up / down are for a phone; a mouse drags the handle instead. */
+@media (pointer: fine) {
+  .bn-toolbar .note-move-button {
+    display: none;
+  }
+}
+
+/* Menus and toolbars float over the note: frosted like the app's own menus. */
+.bn-shadcn .bg-popover {
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+/* Boxes drawn like the rest of the app's checklists (Today, the list). */
+.note-blocks [data-content-type="checkListItem"] input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  display: grid;
+  place-content: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0 0.25rem 0 0;
+  border: 2px solid var(--field-border);
+  border-radius: 0.375rem;
+  background: var(--field);
+  cursor: pointer;
+  transition: background-color 150ms, border-color 150ms;
+}
+.note-blocks [data-content-type="checkListItem"] input[type="checkbox"]:hover {
+  border-color: var(--color-accent-400);
+}
+.note-blocks [data-content-type="checkListItem"] input[type="checkbox"]:checked {
+  border-color: var(--primary);
+  background: var(--primary)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E")
+    center / 0.75rem no-repeat;
+}
+
+/* Code blocks in the app's colours, not the editor's own dark grey. */
+.note-blocks [data-content-type="codeBlock"] {
+  background: var(--muted);
+  color: var(--foreground);
+  border: 1px solid var(--hairline);
+}
+
+/* A little air between blocks; list items stay close. */
+.note-blocks .bn-block-content:not([data-content-type$="ListItem"]) {
+  padding-block: 0.25rem;
+}
+
+/* Bigger boxes for a thumb. */
+@media (pointer: coarse) {
+  .note-blocks [data-content-type="checkListItem"] input[type="checkbox"] {
+    width: 1.375rem;
+    height: 1.375rem;
+  }
+}
