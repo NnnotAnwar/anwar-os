@@ -29,6 +29,8 @@ export const notesNotes = pgTable(
     /** Optional summary for /writing and the feed; the body's start otherwise. */
     excerpt: text("excerpt").notNull().default(""),
     publishedAt: timestamp("published_at", { withTimezone: true }),
+    /** In the trash since then (with the pages inside it, same time); null while live. */
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -41,6 +43,7 @@ export const notesNotes = pgTable(
       foreignColumns: [t.ownerId, t.id],
     }).onDelete("cascade"),
     index("notes_notes_owner_parent_idx").on(t.ownerId, t.parentId),
+    index("notes_notes_trash_idx").on(t.ownerId, t.deletedAt.desc()).where(sql`${t.deletedAt} is not null`),
     check("notes_notes_not_own_parent", sql`${t.parentId} is distinct from ${t.id}`),
     index("notes_notes_owner_updated_idx").on(t.ownerId, t.pinned.desc(), t.updatedAt.desc()),
     uniqueIndex("notes_notes_owner_slug_key").on(t.ownerId, t.slug),

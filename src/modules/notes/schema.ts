@@ -127,6 +127,9 @@ export function withDescendants(id: string, children: Map<string, { id: string }
   return out
 }
 
+/** A note in the trash, as the trash page lists it. */
+export type TrashedNote = { id: string; title: string; icon: string; deletedAt: string; pagesInside: number }
+
 /** What visitors see on /writing: no private flags. */
 export type PublicNote = {
   id: string

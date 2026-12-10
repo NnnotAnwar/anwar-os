@@ -130,7 +130,7 @@ export function NotesBrowser({
     selection.done()
     const single = ids.length === 1 ? byId.get(ids[0]!) : null
     removeWithUndo({
-      message: single ? `“${single.title}” deleted` : `${ids.length} notes deleted`,
+      message: single ? `“${single.title}” moved to the trash` : `${ids.length} notes moved to the trash`,
       hide: () => ids.forEach((id) => pendingRemovals.add(id)),
       restore: () => ids.forEach((id) => pendingRemovals.remove(id)),
       commit: () => deleteNotes({ ids }),

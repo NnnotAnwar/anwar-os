@@ -338,7 +338,7 @@ export function NoteEditor(props: Props) {
     saved.current = latest.current
     const noteId = id
     removeWithUndo({
-      message: `“${title.trim() || "Note"}” deleted`,
+      message: `“${title.trim() || "Note"}” moved to the trash`,
       hide: () => {
         pendingRemovals.add(noteId)
         router.push("/app/notes", { transitionTypes: NAV_BACK })
@@ -416,7 +416,7 @@ export function NoteEditor(props: Props) {
                 >
                   <Trash2 />
                 </TooltipTrigger>
-                <TooltipContent>Delete — you can undo</TooltipContent>
+                <TooltipContent>Move to the trash</TooltipContent>
               </Tooltip>
             </>
           )}

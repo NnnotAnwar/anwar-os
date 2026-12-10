@@ -10,6 +10,7 @@ import {
   noteCoverInput,
   moveNoteInput,
   noteIconInput,
+  noteIdInput,
   noteIdsInput,
   notePublishingInput,
   pinNotesInput,
@@ -130,8 +131,9 @@ export async function pinNotes(input: { ids: string[]; pinned: boolean }): Promi
 }
 
 /**
- * Deletes for good. Runs when the Undo toast expires, so a mistaken delete
- * costs nothing; it never navigates, the page that asked has moved on already.
+ * Moves to the trash (with the pages inside). Runs when the Undo toast
+ * expires; it never navigates, the page that asked has moved on already.
+ * The trash page restores it later or deletes it for good.
  */
 export async function deleteNotes(input: { ids: string[] }): Promise<BulkResult> {
   const parsed = noteIdsInput.safeParse(input)
@@ -144,6 +146,44 @@ export async function deleteNotes(input: { ids: string[] }): Promise<BulkResult>
     return { ok: true }
   } catch {
     return { ok: false, error: "The note wasn't deleted. Check your connection and try again." }
+  }
+}
+
+/** Back from the trash, with the pages that went there with it. */
+export async function restoreNote(input: { id: string }): Promise<BulkResult> {
+  const parsed = noteIdInput.safeParse(input)
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) }
+  try {
+    await actions.restore.handler(parsed.data)
+    // It may have been published: back on /writing.
+    updateTag(PUBLIC_NOTES_TAG)
+    revalidatePath("/app", "layout")
+    return { ok: true }
+  } catch {
+    return { ok: false, error: "The note wasn't restored. Check your connection and try again." }
+  }
+}
+
+/** Deletes notes in the trash for good. */
+export async function purgeNotes(input: { ids: string[] }): Promise<BulkResult> {
+  const parsed = noteIdsInput.safeParse(input)
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) }
+  try {
+    for (const id of parsed.data.ids) await actions.purge.handler({ id })
+    revalidatePath("/app/notes/trash")
+    return { ok: true }
+  } catch {
+    return { ok: false, error: "That didn't delete. Check your connection and try again." }
+  }
+}
+
+export async function emptyNotesTrash(): Promise<BulkResult> {
+  try {
+    await actions.emptyTrash.handler(undefined)
+    revalidatePath("/app/notes/trash")
+    return { ok: true }
+  } catch {
+    return { ok: false, error: "The trash wasn't emptied. Check your connection and try again." }
   }
 }
 

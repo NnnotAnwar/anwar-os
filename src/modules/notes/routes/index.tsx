@@ -1,6 +1,6 @@
 import { Suspense } from "react"
 import Link from "next/link"
-import { NotePencilDuo, Plus } from "@/components/icons"
+import { NotePencilDuo, Plus, Trash2 } from "@/components/icons"
 import { Page, Reveal, SkeletonExit } from "@/components/motion"
 import { PendingItems } from "@/components/offline/pending-items"
 import { EmptyState } from "@/components/list/shortcut-hint"
@@ -18,10 +18,20 @@ export default function NotesPage({ searchParams }: PageProps<"/app/notes">) {
         <PageHeader
           title="Notes"
           actions={
-            <Link href="/app/notes/new" className={buttonVariants({ size: "lg" })}>
-              <Plus />
-              New note
-            </Link>
+            <>
+              <Link
+                href="/app/notes/trash"
+                aria-label="Trash"
+                className={buttonVariants({ variant: "ghost", size: "lg", className: "text-muted-foreground" })}
+              >
+                <Trash2 />
+                <span className="max-sm:sr-only">Trash</span>
+              </Link>
+              <Link href="/app/notes/new" className={buttonVariants({ size: "lg" })}>
+                <Plus />
+                New note
+              </Link>
+            </>
           }
         />
         <PendingItems kinds={["note"]} />

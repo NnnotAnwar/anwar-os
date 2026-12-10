@@ -1,5 +1,5 @@
 import "server-only"
-import { and, desc, eq } from "drizzle-orm"
+import { and, desc, eq, isNull } from "drizzle-orm"
 import { cacheLife, cacheTag } from "next/cache"
 import { asPublic } from "@/db"
 import { notesNotes as n } from "@/db/schema"
@@ -50,7 +50,7 @@ export async function getPublishedNotes(): Promise<PublicNote[]> {
   cacheTag(PUBLIC_NOTES_TAG)
   cacheLife("days")
   const rows = await asPublic((tx) =>
-    tx.select(columns).from(n).where(eq(n.isPublic, true)).orderBy(desc(n.publishedAt), desc(n.createdAt)),
+    tx.select(columns).from(n).where(and(eq(n.isPublic, true), isNull(n.deletedAt))).orderBy(desc(n.publishedAt), desc(n.createdAt)),
   )
   return rows.map(toPublic)
 }
@@ -63,7 +63,7 @@ export async function getPublishedNote(slug: string): Promise<PublicNote | null>
     tx
       .select(columns)
       .from(n)
-      .where(and(eq(n.isPublic, true), eq(n.slug, slug)))
+      .where(and(eq(n.isPublic, true), isNull(n.deletedAt), eq(n.slug, slug)))
       .limit(1),
   )
   return row ? toPublic(row) : null

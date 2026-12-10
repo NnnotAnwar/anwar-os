@@ -40,7 +40,7 @@ async function closingNote(): Promise<ClosingNote | null> {
     tx
       .select({ id: n.id, title: n.title, body: n.body })
       .from(n)
-      .where(sql`lower(trim(${n.title})) = lower(${CLOSING_NOTE_TITLE})`)
+      .where(sql`lower(trim(${n.title})) = lower(${CLOSING_NOTE_TITLE}) and ${n.deletedAt} is null`)
       .orderBy(desc(n.updatedAt))
       .limit(1),
   )

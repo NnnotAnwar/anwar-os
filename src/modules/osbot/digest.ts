@@ -1,5 +1,5 @@
 import "server-only"
-import { and, count, gte, inArray, lt, ne, sql } from "drizzle-orm"
+import { and, count, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer } from "@/core/auth"
 import { hasModule, runModuleAction } from "@/core/module-actions"
@@ -331,7 +331,7 @@ async function createdCounts(
     const between = <T extends { createdAt: Parameters<typeof gte>[0] }>(t: T) => and(gte(t.createdAt, from), lt(t.createdAt, to))
     const [ideas, notes, links, feedback] = await Promise.all([
       on.ideasOn ? tx.select({ n: count() }).from(ideasIdeas).where(between(ideasIdeas)) : null,
-      on.notesOn ? tx.select({ n: count() }).from(notesNotes).where(between(notesNotes)) : null,
+      on.notesOn ? tx.select({ n: count() }).from(notesNotes).where(and(between(notesNotes), isNull(notesNotes.deletedAt))) : null,
       on.linksOn ? tx.select({ n: count() }).from(linksLinks).where(between(linksLinks)) : null,
       on.feedbackOn
         ? tx

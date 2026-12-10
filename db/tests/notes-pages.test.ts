@@ -174,3 +174,103 @@ describe("pages inside pages", () => {
     expect(await asUser(alice, () => actions.get.handler({ id: child.id }))).toBeNull()
   })
 })
+
+describe("trash", () => {
+  const titles = (notes: { title: string }[]) => notes.map((n) => n.title)
+  const live = async (user: string) => titles(await asUser(user, () => actions.list.handler({ limit: 200 })))
+
+  it("takes the pages inside along, and restore brings that set back", async () => {
+    const top = await asUser(alice, () => actions.create.handler({ title: "Bin top", body: "" }))
+    const mid = await asUser(alice, () => actions.create.handler({ title: "Bin mid", body: "", parentId: top.id }))
+    await asUser(alice, () => actions.create.handler({ title: "Bin leaf", body: "", parentId: mid.id }))
+    await asUser(alice, () => actions.delete.handler({ id: top.id }))
+
+    expect(await live(alice)).not.toContain("Bin leaf")
+    expect(await asUser(alice, () => actions.get.handler({ id: mid.id }))).toBeNull()
+    const trash = await asUser(alice, () => actions.trash.handler(undefined))
+    const entry = trash.find((t) => t.id === top.id)!
+    expect(entry.pagesInside).toBe(2)
+    // Pages that went along aren't listed on their own.
+    expect(trash.some((t) => t.id === mid.id)).toBe(false)
+
+    await asUser(alice, () => actions.restore.handler({ id: top.id }))
+    expect(await live(alice)).toEqual(expect.arrayContaining(["Bin top", "Bin mid", "Bin leaf"]))
+    expect((await asUser(alice, () => actions.get.handler({ id: mid.id })))!.parentId).toBe(top.id)
+  })
+
+  it("keeps a page trashed earlier in the trash when its parent comes back", async () => {
+    const top = await asUser(alice, () => actions.create.handler({ title: "Keep top", body: "" }))
+    const early = await asUser(alice, () => actions.create.handler({ title: "Trashed first", body: "", parentId: top.id }))
+    await asUser(alice, () => actions.delete.handler({ id: early.id }))
+    await asUser(alice, () => actions.delete.handler({ id: top.id }))
+    await asUser(alice, () => actions.restore.handler({ id: top.id }))
+    expect(await asUser(alice, () => actions.get.handler({ id: early.id }))).toBeNull()
+    expect((await asUser(alice, () => actions.trash.handler(undefined))).some((t) => t.id === early.id)).toBe(true)
+  })
+
+  it("restores a page on its own at the top level while its parent stays in the trash", async () => {
+    const top = await asUser(alice, () => actions.create.handler({ title: "Parent stays", body: "" }))
+    const child = await asUser(alice, () => actions.create.handler({ title: "Child alone", body: "", parentId: top.id }))
+    await asUser(alice, () => actions.delete.handler({ id: child.id }))
+    await asUser(alice, () => actions.delete.handler({ id: top.id }))
+    await asUser(alice, () => actions.restore.handler({ id: child.id }))
+    const back = await asUser(alice, () => actions.get.handler({ id: child.id }))
+    expect(back!.parentId).toBeNull()
+  })
+
+  it("won't edit, move into or nest under a note in the trash", async () => {
+    const binned = await asUser(alice, () => actions.create.handler({ title: "Binned", body: "" }))
+    const other = await asUser(alice, () => actions.create.handler({ title: "Other", body: "" }))
+    await asUser(alice, () => actions.delete.handler({ id: binned.id }))
+    await expect(asUser(alice, () => actions.update.handler({ id: binned.id, title: "x", body: "" }))).rejects.toThrow("Note not found")
+    await expect(asUser(alice, () => actions.move.handler({ id: other.id, parentId: binned.id }))).rejects.toThrow()
+    const made = await asUser(alice, () => actions.create.handler({ title: "Orphan", body: "", parentId: binned.id }))
+    expect((await asUser(alice, () => actions.get.handler({ id: made.id })))!.parentId).toBeNull()
+  })
+
+  it("deletes for good only from the trash, and only the owner's", async () => {
+    const note = await asUser(alice, () => actions.create.handler({ title: "Purge me", body: "" }))
+    await expect(asUser(alice, () => actions.purge.handler({ id: note.id }))).rejects.toThrow("isn't in the trash")
+    await asUser(alice, () => actions.delete.handler({ id: note.id }))
+    await expect(asUser(bob, () => actions.purge.handler({ id: note.id }))).rejects.toThrow()
+    await expect(asUser(bob, () => actions.restore.handler({ id: note.id }))).rejects.toThrow()
+    expect(await asUser(bob, () => actions.trash.handler(undefined))).toEqual([])
+    await asUser(alice, () => actions.purge.handler({ id: note.id }))
+    const [row] = await admin`select 1 from notes_notes where id = ${note.id}`
+    expect(row).toBeUndefined()
+  })
+
+  it("empties the trash", async () => {
+    const note = await asUser(bob, () => actions.create.handler({ title: "Bob's bin", body: "" }))
+    await asUser(bob, () => actions.delete.handler({ id: note.id }))
+    expect((await asUser(bob, () => actions.emptyTrash.handler(undefined))).deleted).toBe(1)
+    expect(await asUser(bob, () => actions.trash.handler(undefined))).toEqual([])
+  })
+
+  it("takes a published note off /writing while it's in the trash", async () => {
+    const [site] = await admin<{ id: string | null }[]>`select app.site_owner_id() as id`
+    let owner = site?.id ?? null
+    const made = !owner
+    if (!owner) {
+      owner = `test-notes-pages-owner-${run}`
+      await admin`
+        insert into auth."user" (id, name, email, email_verified, role)
+        values (${owner}, 'Owner', ${`${owner}@test.local`}, true, 'owner')`
+    }
+    try {
+      const slug = `trash-${run}`
+      const [note] = await as(owner, (sql) => sql<{ id: string }[]>`
+        insert into notes_notes (title, is_public, slug, published_at)
+        values (${`published ${run}`}, true, ${slug}, now()) returning id`)
+      const visible = async () => (await as(null, (sql) => sql`select id from notes_notes where slug = ${slug}`)).length
+      expect(await visible()).toBe(1)
+      await asUser(owner, () => actions.delete.handler({ id: note!.id }))
+      expect(await visible()).toBe(0)
+      await asUser(owner, () => actions.restore.handler({ id: note!.id }))
+      expect(await visible()).toBe(1)
+      await admin`delete from notes_notes where id = ${note!.id}`
+    } finally {
+      if (made) await admin`delete from auth."user" where id = ${owner}`
+    }
+  })
+})
