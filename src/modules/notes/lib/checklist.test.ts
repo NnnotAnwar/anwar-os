@@ -74,3 +74,10 @@ describe("toggleChecklistLine", () => {
     expect(toggleChecklistLine("", 0)).toEqual({ value: "- [ ] ", caret: 6 })
   })
 })
+
+describe("resetTasks", () => {
+  it("unticks every task and leaves everything else as written", async () => {
+    const { resetTasks } = await import("./checklist")
+    expect(resetTasks("Close:\n- [x] lights\n  * [X] till\n- [ ] floor\n- not a task [x]")).toBe("Close:\n- [ ] lights\n  * [ ] till\n- [ ] floor\n- not a task [x]")
+  })
+})

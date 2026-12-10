@@ -19,6 +19,7 @@ import {
   updateExpense,
   updateInput,
 } from "./service"
+import { ackTips, saveTips, saveTipsInput, tipsDayInput, tipsDue, undoTips, undoTipsInput } from "./tips"
 
 // Handlers for /api/internal/budget-bot/*; the files under
 // src/app/api/internal/budget-bot/ re-export them. Every one is HMAC-checked
@@ -55,3 +56,15 @@ export const heartbeatPOST = budgetBotRoute(async ({ body }) => {
   await heartbeat(parseInput(heartbeatInput, body))
   return { ok: true }
 })
+
+/** GET tips/due: { due, date, label, shift } — "Tips today?" only when it should be asked now (tips.ts). */
+export const tipsDueGET = budgetBotRoute(async ({ owner }) => tipsDue(owner.timezone))
+
+/** POST tips/ack { date } once the question is sent. */
+export const tipsAckPOST = budgetBotRoute(async ({ body }) => ackTips(parseInput(tipsDayInput, body)))
+
+/** POST tips { date, amountMinor }: income in Tips on that day; returns it with the month so far. */
+export const tipsPOST = budgetBotRoute(async ({ body, owner }) => saveTips(parseInput(saveTipsInput, body), owner.timezone))
+
+/** POST tips/undo { id }: deletes that tips entry. */
+export const tipsUndoPOST = budgetBotRoute(async ({ body }) => undoTips(parseInput(undoTipsInput, body)))

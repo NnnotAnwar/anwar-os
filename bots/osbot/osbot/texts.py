@@ -53,7 +53,8 @@ HELP = (
     "/week · the week in review: tasks, next week's calendar, spending, payments\n"
     "/month · this month's report; <code>/month last</code> or <code>/month 2026-10</code> for another\n"
     "/habits · today's habits; tap one to tick it off\n"
-    "/journal · how was today? A face and one line\n\n"
+    "/journal · how was today? A face and one line\n"
+    "/closing · the closing checklist (the note «Закрытие смены»)\n\n"
     "<b>Notifications</b>\n"
     "⏰ Calendar reminders, with snooze\n"
     "💬 New feedback from the site, with Mark read\n"
@@ -63,6 +64,7 @@ HELP = (
     "📊 Last month's report with its PDF, on the 1st at 10:00\n"
     "☀️ The morning brief, at 08:00 unless changed in Settings → Telegram\n"
     "🌙 How was today? in the evening, until the day has a mood (set in Journal)\n"
+    "🧹 The closing checklist at 22:20 on a work day (a Work event in the calendar)\n"
     "🌱 Habit reminders and the evening nudge, when set in the app\n"
     "🪪 Documents about to expire (passport, residence permit…), at 10:00 on their reminder days"
 )

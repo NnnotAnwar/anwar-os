@@ -224,6 +224,26 @@ class OsbotApi:
         """Today's brief: {"date", "label", "events", "tasks", "tasksToday", "overdue", "habits", "money", "payments", "clear", "url", …}"""
         return await self._request("GET", "/brief")
 
+    async def closing(self) -> dict[str, Any]:
+        """The closing checklist as it stands: {"date", "label", "shift", "ready", "hint", "items": [{"line", "text", "done"}], "done", "total", "url"}."""
+        return await self._request("GET", "/closing")
+
+    async def closing_due(self) -> dict[str, Any]:
+        """{"due", "date", "card"}: the fresh list only when it should go out now (22:20 on a work day, once)."""
+        return await self._request("GET", "/closing/due")
+
+    async def ack_closing(self, date: str) -> int:
+        """Records the list for `date` as sent; the web app also clears the note's ticks."""
+        data = await self._request("POST", "/closing/ack", payload={"date": date})
+        return int(data["acked"])
+
+    async def toggle_closing(self, line: int, date: str | None = None) -> dict[str, Any]:
+        """Ticks or unticks the item on note line `line`; returns the list (409 when the note changed)."""
+        payload: dict[str, Any] = {"line": line}
+        if date:
+            payload["date"] = date
+        return await self._request("POST", "/closing/toggle", payload=payload)
+
     async def brief_due(self) -> dict[str, Any]:
         """{"due", "date", "time", "brief"}: the brief only when it should go out now (the owner's time, not sent, not too late)."""
         return await self._request("GET", "/brief/due")

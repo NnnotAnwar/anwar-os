@@ -21,6 +21,7 @@ from .api import BudgetApi
 from .config import Config
 from .handlers import on_error, routers
 from .heartbeat import heartbeat_loop
+from .tips import TipsMemory, tips_loop
 from .middleware import OwnerOnlyMiddleware
 from .profile import setup_bot_profile
 
@@ -31,10 +32,12 @@ SHUTDOWN_TIMEOUT_SECONDS = 7
 PROFILE_TIMEOUT_SECONDS = 20
 
 
-def build_dispatcher(api: BudgetApi, owner_id: int) -> Dispatcher:
+def build_dispatcher(api: BudgetApi, owner_id: int, tips: TipsMemory | None = None) -> Dispatcher:
     # FSM state lives in memory (as before): an /add flow in progress is lost on restart.
     dp = Dispatcher()
     dp["api"] = api  # injected into handlers as the `api` argument
+    # The last "Tips today?" prompt, shared with its loop (tips.py).
+    dp["tips"] = tips if tips is not None else TipsMemory()
     dp.update.outer_middleware(OwnerOnlyMiddleware(owner_id))
     for router in routers:
         dp.include_router(router)
@@ -103,9 +106,12 @@ async def _poll_until_stopped(
     heartbeat = asyncio.create_task(
         heartbeat_loop(api, config.version, started_at), name="heartbeat"
     )
+    # "Tips today?" after a shift: the owner's private chat id is their user id.
+    memory = getattr(dp, "workflow_data", {}).get("tips") or TipsMemory()
+    tips = asyncio.create_task(tips_loop(bot, api, config.owner_id, memory), name="tips")
     stopper = asyncio.create_task(stop.wait(), name="stop-signal")
     try:
-        await asyncio.wait({polling, heartbeat, stopper}, return_when=asyncio.FIRST_COMPLETED)
+        await asyncio.wait({polling, heartbeat, tips, stopper}, return_when=asyncio.FIRST_COMPLETED)
         if stop.is_set():
             log.info("shutdown requested")
         if not polling.done():
@@ -115,10 +121,10 @@ async def _poll_until_stopped(
             except (RuntimeError, TimeoutError):  # not started yet / handlers too slow
                 pass
     finally:
-        for task in (polling, heartbeat, stopper):
+        for task in (polling, heartbeat, tips, stopper):
             if not task.done():
                 task.cancel()
-        await asyncio.gather(polling, heartbeat, stopper, return_exceptions=True)
+        await asyncio.gather(polling, heartbeat, tips, stopper, return_exceptions=True)
     error = None if polling.cancelled() else polling.exception()
     if error is not None:
         raise error

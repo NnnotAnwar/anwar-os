@@ -44,6 +44,7 @@ def fake_message(text, user_id: int = USER_ID, bot=None):
         bot=bot or fake_bot(),
         answer=AsyncMock(side_effect=_sent),
         answer_document=AsyncMock(),
+        reply_to_message=None,  # like aiogram's Message when it isn't a reply
     )
 
 

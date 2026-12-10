@@ -81,6 +81,8 @@ export const osbotDeliveryKinds = [
   "brief",
   "journal",
   "document",
+  "closing",
+  "tips",
 ] as const
 export type OsbotDeliveryKind = (typeof osbotDeliveryKinds)[number]
 
@@ -94,6 +96,8 @@ export type OsbotDeliveryKind = (typeof osbotDeliveryKinds)[number]
  * "brief" = the morning brief (key = the owner's day, `2026-11-25`),
  * "journal" = the evening "How was today?" question (key = the day it asks about).
  * "document" = a document expiry reminder (key `<document id>:<expires on>:<90|…|0|expired|snooze-<date>>`).
+ * "closing" = osbot's closing checklist on a work day (key = the day, `2026-12-11`).
+ * "tips" = the expense bot's "Tips today?" after a shift (key = the day).
  * Pruned after 60 days ("document" rows after 800, longer than any reminder offset).
  */
 export const osbotDeliveries = pgTable(

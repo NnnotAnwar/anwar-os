@@ -163,7 +163,7 @@ export async function setup(timezone: string): Promise<BotSetup> {
   }
 }
 
-async function accountFor(requested: string | null | undefined, preloaded?: Account[]): Promise<string> {
+export async function accountFor(requested: string | null | undefined, preloaded?: Account[]): Promise<string> {
   const accounts = preloaded ?? (await actions.listAccounts.handler({ includeArchived: false }))
   if (requested) {
     if (!accounts.some((x) => x.id === requested)) throw new InternalApiError(422, "no_account", "That account doesn't exist any more.")
@@ -182,7 +182,7 @@ async function checkCategory(categoryId: string | null) {
 }
 
 /** Budget's own errors ("That account or category doesn't exist any more.") reach the bot as 422s. */
-async function budget<T>(fn: () => Promise<T>): Promise<T> {
+export async function budget<T>(fn: () => Promise<T>): Promise<T> {
   try {
     return await fn()
   } catch (error) {

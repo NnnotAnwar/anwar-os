@@ -143,3 +143,14 @@ export function toggleChecklistLine(value: string, caret: number): { value: stri
   const shift = next.length - line.length
   return { value: value.slice(0, start) + next + value.slice(end), caret: Math.max(start, caret + shift) }
 }
+
+/** Every "- [x]" back to "- [ ]": a checklist used again (osbot's closing list, each work day). */
+export function resetTasks(body: string): string {
+  return body
+    .split("\n")
+    .map((line) => {
+      const m = TASK.exec(line)
+      return m && m[2] !== " " ? `${m[1]}[ ]${m[3]}${m[4]}` : line
+    })
+    .join("\n")
+}

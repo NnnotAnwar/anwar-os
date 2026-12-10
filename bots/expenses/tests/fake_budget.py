@@ -70,12 +70,28 @@ class FakeBudget:
     recurring: dict[str, Any] | None = None
     # Monthly limits by category name (minor units); writes answer with the limit, GET /limits lists them.
     limits: dict[str, int] = field(default_factory=dict)
+    # GET /tips/due answers this (set by tests); acked days land in tips_acks.
+    tips_due: dict[str, Any] = field(default_factory=lambda: {"due": False, "date": None, "label": "", "shift": None})
+    tips_acks: list[str] = field(default_factory=list)
+    income: dict[str, str] = field(default_factory=dict)  # income categories: id -> name
 
     def __post_init__(self) -> None:
         if not self.categories:
             self.categories = {str(uuid.uuid4()): name for name in DEFAULT_CATEGORIES}
 
     # --- helpers for tests ---------------------------------------------------------
+
+    def tips_category(self) -> str:
+        """Budget's income category "Tips", made on first use (kept apart from the expense picker)."""
+        for cid, name in self.income.items():
+            if name == "Tips":
+                return cid
+        cid = str(uuid.uuid4())
+        self.income[cid] = "Tips"
+        return cid
+
+    def tips(self) -> list[Txn]:
+        return [t for t in self.txns if t.category_id in self.income]
 
     def category_id(self, name: str) -> str:
         return next(cid for cid, n in self.categories.items() if n.casefold() == name.casefold())
@@ -289,6 +305,24 @@ class FakeBudget:
             first, last = date.fromisoformat(query["from"]), date.fromisoformat(query["to"])
             rows = sorted((t for t in self.expenses() if first <= t.occurred_on <= last), key=lambda t: (t.occurred_on, t.created_at))
             return {"items": [self.expense_json(t) for t in rows], "truncated": False}
+        if (method, path) == ("GET", "/tips/due"):
+            return self.tips_due
+        if (method, path) == ("POST", "/tips/ack"):
+            self.tips_acks.append(body["date"])
+            return {"acked": 1}
+        if (method, path) == ("POST", "/tips"):
+            tips = self.tips_category()
+            day = date.fromisoformat(body["date"])
+            txn = Txn(str(uuid.uuid4()), body["amountMinor"], tips, "Tips", day, datetime.now(UTC), self.currency)
+            self.txns.append(txn)
+            month = sum(t.amount_minor for t in self.txns if t.category_id == tips and (t.occurred_on.year, t.occurred_on.month) == (day.year, day.month))
+            return {"id": txn.id, "date": body["date"], "label": f"{day:%a} {day.day} {day:%b}", "amountMinor": body["amountMinor"], "currency": self.currency, "monthMinor": month, "month": f"{day:%Y-%m}"}
+        if (method, path) == ("POST", "/tips/undo"):
+            txn = next((t for t in self.tips() if t.id == body["id"]), None)
+            if txn is None:
+                raise Gone()
+            self.txns.remove(txn)
+            return {"deleted": True}
         if (method, path) == ("POST", "/heartbeat"):
             self.beats.append(body)
             return {"ok": True}

@@ -21,6 +21,14 @@ Send an amount, optionally with a note: `250 coffee`, `89`, `15,50`, `coffee 250
   updated cards add what's left of it: `🎯 Food · 800 CZK left of 6 000 CZK`, `⚠️` from
   90 %, `🔴 … over by …` once used up. osbot sends the 90 % and "used up" alerts.
 
+**Tips after a shift.** At 23:30 on a work day (an event in the **Work** category in the
+anwar.os calendar that day) the bot asks `💶 Tips · Fri 11 Dec 2026` with the shift and its
+hours, once a day (the web app keeps that across restarts: `GET tips/due`, `POST tips/ack`).
+Reply with the amount (`850`, `850 kč`), or `0` for none; a bare amount sent within 3 hours
+of the question counts too, while `250 coffee` stays an ordinary expense. The answer is
+**income** in Budget's **Tips** category on the shift's day (made on the first answer), in
+the default account, with **↩ Undo** and the month so far (`tips.py`, `handlers/tips.py`).
+
 **Receipt photos.** Send a photo of a receipt (or an image file): the bot sends it to
 anwar.os, which has Claude read the total, shop, date and a fitting category, and answers
 with a card: `💸 312 CZK · Albert · today · 🍔 Food?` with **✅ Save · 🏷 Category ·

@@ -333,6 +333,22 @@ class BudgetApi:
         "allRecurring", "url"}; amounts are positive minor units (subscriptions.py renders it)."""
         return await self._request("GET", "/subscriptions")
 
+    # --- tips (tips.py) --------------------------------------------------------------
+
+    async def tips_due(self) -> dict[str, Any]:
+        """{"due", "date", "label", "shift": {"title", "location", "from", "to"} | None}."""
+        return await self._request("GET", "/tips/due")
+
+    async def tips_ack(self, day: str) -> None:
+        await self._request("POST", "/tips/ack", payload={"date": day})
+
+    async def save_tips(self, day: str, amount_minor: int) -> dict[str, Any]:
+        """Income in Budget's Tips category: {"id", "date", "label", "amountMinor", "currency", "monthMinor", "month"}."""
+        return await self._request("POST", "/tips", payload={"date": day, "amountMinor": amount_minor})
+
+    async def undo_tips(self, tips_id: str) -> None:
+        await self._request("POST", "/tips/undo", payload={"id": tips_id})
+
     # --- heartbeat ----------------------------------------------------------------
 
     async def heartbeat(self, version: str, started_at: datetime) -> None:
