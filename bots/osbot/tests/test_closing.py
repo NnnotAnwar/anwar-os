@@ -52,6 +52,14 @@ def test_the_card_and_its_buttons():
         ("⬜ Count the till", ClosingCb(action="t", line=2, d=DAY).pack()),
         ("↗ Open note", "https://os.example/app/notes/n1"),
         ("🔄 Refresh", ClosingCb(action="r", d=DAY).pack()),
+        ("↺ Start over", ClosingCb(action="s", d=DAY).pack()),
+    ]
+    # Nothing ticked: nothing to start over.
+    assert "↺ Start over" not in [t for t, _ in buttons(closing_keyboard(card()))]
+    # The first tap asks; only the second clears.
+    assert buttons(closing_keyboard(card((True, False)), confirm_reset=True))[-2:] == [
+        ("↺ Yes, clear every tick", ClosingCb(action="S", d=DAY).pack()),
+        ("✖ Keep", ClosingCb(action="r", d=DAY).pack()),
     ]
     missing = {"ready": False, "hint": "Make a note titled “Закрытие смены”…"}
     assert "Make a note titled" in closing_text(missing)
@@ -101,3 +109,26 @@ async def test_ticking_an_item_redraws_the_list(monkeypatch):
     await handler.on_closing(callback, data, api)
     assert "0 of 2 done" in edits[-1][0]
     callback.answer.assert_awaited_with("The list changed in the note.")
+
+
+async def test_start_over_asks_then_clears(monkeypatch):
+    from osbot.handlers import closing as handler
+
+    edits: list = []
+
+    async def fake_edit(msg, text, markup=None):
+        edits.append((text, markup))
+
+    monkeypatch.setattr(handler, "accessible", lambda cb: object())
+    monkeypatch.setattr(handler, "edit", fake_edit)
+    api = SimpleNamespace(closing=AsyncMock(return_value=card((True, True))), reset_closing=AsyncMock(return_value=card()))
+    callback = SimpleNamespace(answer=AsyncMock())
+
+    await handler.on_closing(callback, ClosingCb(action="s", d=DAY), api)
+    api.reset_closing.assert_not_awaited()
+    assert ("↺ Yes, clear every tick", ClosingCb(action="S", d=DAY).pack()) in buttons(edits[-1][1])
+
+    await handler.on_closing(callback, ClosingCb(action="S", d=DAY), api)
+    api.reset_closing.assert_awaited_once_with(DAY)
+    assert "0 of 2 done" in edits[-1][0]
+    callback.answer.assert_awaited_with("Started over: nothing ticked.")

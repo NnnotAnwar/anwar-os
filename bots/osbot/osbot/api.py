@@ -244,6 +244,10 @@ class OsbotApi:
             payload["date"] = date
         return await self._request("POST", "/closing/toggle", payload=payload)
 
+    async def reset_closing(self, date: str | None = None) -> dict[str, Any]:
+        """↺ Start over: clears every tick in the note; returns the list."""
+        return await self._request("POST", "/closing/reset", payload={"date": date} if date else {})
+
     async def brief_due(self) -> dict[str, Any]:
         """{"due", "date", "time", "brief"}: the brief only when it should go out now (the owner's time, not sent, not too late)."""
         return await self._request("GET", "/brief/due")

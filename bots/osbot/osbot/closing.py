@@ -29,7 +29,8 @@ ITEM_MAX = 48
 
 
 class ClosingCb(CallbackData, prefix="cl"):
-    """t = tick / untick the item on note line `line` (list of day `d`) | r = refresh."""
+    """t = tick / untick the item on note line `line` (list of day `d`) | r = refresh |
+    s = ↺ Start over (asks first) | S = yes, clear every tick."""
 
     action: str
     line: int = 0
@@ -51,7 +52,11 @@ def closing_text(card: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def closing_keyboard(card: dict[str, Any]) -> InlineKeyboardMarkup:
+def closing_keyboard(card: dict[str, Any], *, confirm_reset: bool = False) -> InlineKeyboardMarkup:
+    """One button per item, then Open note · Refresh, and ↺ Start over once something is ticked.
+
+    confirm_reset: the Start over row asks "Clear every tick?" instead (a second tap does it).
+    """
     day = card.get("date") or ""
     rows = [
         [
@@ -67,6 +72,15 @@ def closing_keyboard(card: dict[str, Any]) -> InlineKeyboardMarkup:
     if link:
         tail.insert(0, link)
     rows.append(tail)
+    if confirm_reset:
+        rows.append(
+            [
+                InlineKeyboardButton(text="↺ Yes, clear every tick", callback_data=ClosingCb(action="S", d=day).pack()),
+                InlineKeyboardButton(text="✖ Keep", callback_data=ClosingCb(action="r", d=day).pack()),
+            ]
+        )
+    elif int(card.get("done") or 0) > 0:
+        rows.append([InlineKeyboardButton(text="↺ Start over", callback_data=ClosingCb(action="s", d=day).pack())])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 

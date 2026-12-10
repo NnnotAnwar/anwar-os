@@ -1,6 +1,6 @@
 import "server-only"
 import { osbotRoute, parseInput } from "./api"
-import { ackClosing, closingCard, closingDayInput, closingDue, closingToggleInput, toggleClosing } from "./closing"
+import { ackClosing, closingCard, closingDayInput, closingDue, closingResetInput, closingToggleInput, resetClosing, toggleClosing } from "./closing"
 
 // osbot's closing checklist under /api/internal/osbot/closing*: the list on
 // demand (/closing), the once-a-minute "is it due?", the ack that sends it once
@@ -17,3 +17,6 @@ export const closingAckPOST = osbotRoute(async ({ body }) => ackClosing(parseInp
 
 /** POST closing/toggle { line, date? }: ticks or unticks that item in the note; returns the list. */
 export const closingTogglePOST = osbotRoute(async ({ body, owner }) => toggleClosing(parseInput(closingToggleInput, body), owner.timezone))
+
+/** POST closing/reset { date? }: ↺ Start over, every tick cleared; returns the list. */
+export const closingResetPOST = osbotRoute(async ({ body, owner }) => resetClosing(parseInput(closingResetInput, body), owner.timezone))

@@ -103,6 +103,13 @@ describe("the closing checklist (osbot)", () => {
     await expect(asOwner(() => closing.toggleClosing({ line: 0, date: SHIFT_DAY }, TZ))).rejects.toMatchObject({ status: 409 })
   })
 
+  it("starts over: every tick cleared at once", async () => {
+    await asOwner(() => closing.toggleClosing({ line: 1, date: SHIFT_DAY }, TZ))
+    const fresh = await asOwner(() => closing.resetClosing({ date: SHIFT_DAY }, TZ))
+    expect(fresh).toMatchObject({ done: 0, total: 3 })
+    expect(await admin`select body from notes_notes where owner_id = ${owner}`).toEqual([{ body: "Перед уходом:\n- [ ] Свет\n- [ ] Касса\n- [ ] Пол" }])
+  })
+
   it("says how to make the list when there's no note", async () => {
     await admin`update notes_notes set title = 'Something else' where owner_id = ${owner}`
     const card = await asOwner(() => closing.closingCard(TZ, at("2030-03-14T21:30:00Z")))

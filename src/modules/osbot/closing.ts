@@ -128,3 +128,15 @@ export async function toggleClosing({ line, date }: z.infer<typeof closingToggle
   const day = date ?? ownerClock(new Date(), timezone).today
   return card(day, await workShiftOn(day, timezone), note, body)
 }
+
+export const closingResetInput = z.object({ date: isoDate.optional() })
+
+/** ↺ Start over: every tick in the note cleared now; returns the list. */
+export async function resetClosing({ date }: z.infer<typeof closingResetInput>, timezone: string) {
+  const note = await closingNote()
+  if (!note) throw new InternalApiError(404, "gone", `The note “${CLOSING_NOTE_TITLE}” is gone.`)
+  const body = resetTasks(note.body)
+  await saveBody(note, body)
+  const day = date ?? ownerClock(new Date(), timezone).today
+  return card(day, await workShiftOn(day, timezone), note, body)
+}

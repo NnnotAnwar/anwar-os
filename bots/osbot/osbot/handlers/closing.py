@@ -27,12 +27,15 @@ async def on_closing(callback: types.CallbackQuery, callback_data: ClosingCb, ap
     if message is None:
         await callback.answer(texts.STALE)
         return
-    toast = None
+    toast, confirm = None, False
     try:
         if callback_data.action == "t":
             card = await api.toggle_closing(callback_data.line, callback_data.d or None)
+        elif callback_data.action == "S":
+            card, toast = await api.reset_closing(callback_data.d or None), "Started over: nothing ticked."
         else:
             card = await api.closing()
+            confirm = callback_data.action == "s"
     except ApiError as error:
         if error.status != 409:
             await callback.answer(describe(error, action="closing").toast(), show_alert=True)
@@ -42,7 +45,8 @@ async def on_closing(callback: types.CallbackQuery, callback_data: ClosingCb, ap
     except Exception as error:
         await callback.answer(describe(error, action="closing").toast(), show_alert=True)
         return
-    await edit(message, closing_text(card), closing_keyboard(card) if card.get("ready") else None)
+    markup = closing_keyboard(card, confirm_reset=confirm) if card.get("ready") else None
+    await edit(message, closing_text(card), markup)
     await callback.answer(toast)
 
 
