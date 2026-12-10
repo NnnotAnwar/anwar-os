@@ -88,7 +88,10 @@ def payments_text(data: dict[str, Any]) -> str:
         item = items[0]
         line = f"💳 <b>Tomorrow: {esc(truncate(item['title'], 80))}</b> · {money(item['amountMinor'], item['currency'])}"
         kind = "Subscription" if item.get("subscription") else "Recurring payment"
-        return f"{line}\n<i>{kind} · charges {esc(day_label(iso_day(item['date']) or date.today()))}</i>"
+        # Without a date on the item: the day the reminder is about, else tomorrow
+        # in the owner's zone (the container's own clock is UTC).
+        charges = iso_day(item.get("date")) or iso_day(data.get("date")) or (local(datetime.now(UTC)) + timedelta(days=1)).date()
+        return f"{line}\n<i>{kind} · charges {esc(day_label(charges))}</i>"
     lines = [f"💳 <b>{len(items)} payments tomorrow</b> · {_totals(items)}"]
     for item in items:
         lines.append(f"• {esc(truncate(item['title'], 60))} · {money(item['amountMinor'], item['currency'])}")

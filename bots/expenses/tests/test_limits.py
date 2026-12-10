@@ -140,3 +140,18 @@ async def test_a_saved_expense_shows_what_is_left_of_its_limit(budget):
 def test_command_is_in_the_menu_and_help():
     assert "limits" in [c.command for c in profile.COMMANDS]
     assert "/limits" in render.help_text()
+
+
+def test_card_without_a_month_names_this_month_in_prague(monkeypatch):
+    from datetime import UTC, datetime
+
+    from expenses_bot import periods
+
+    class FirstOfDecember(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            # 00:30 on 1 Dec in Prague, still 30 Nov in UTC.
+            return datetime(2026, 11, 30, 23, 30, tzinfo=UTC).astimezone(tz)
+
+    monkeypatch.setattr(periods, "datetime", FirstOfDecember)
+    assert limits_text({**DATA, "month": None}).startswith("🎯 <b>Limits · December</b>")

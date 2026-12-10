@@ -17,6 +17,7 @@ from aiogram.filters.callback_data import CallbackData
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from .money import format_amount
+from .periods import today_local
 from .subscriptions import _linkable
 
 SHOWN = 12
@@ -59,7 +60,8 @@ def _item(item: Row, currency: str) -> list[str]:
 def limits_text(data: Row) -> str:
     currency = data.get("currency") or "CZK"
     items = data.get("items") or []
-    month = date.fromisoformat(f"{data['month']}-01") if data.get("month") else date.today()
+    # Without a month from Budget, this month in Prague (the container runs on UTC).
+    month = date.fromisoformat(f"{data['month']}-01") if data.get("month") else today_local()
     if not items:
         return (
             "🎯 <b>No limits yet</b>\n"

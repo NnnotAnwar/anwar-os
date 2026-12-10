@@ -110,6 +110,20 @@ def test_one_payment_reads_as_a_notification():
     assert text == f"💳 <b>Tomorrow: Netflix</b> · 299{NBSP}CZK\n<i>Subscription · charges Tue 24 Nov</i>"
 
 
+def test_a_payment_without_a_date_charges_tomorrow_in_prague(monkeypatch):
+    class FirstOfDecember(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            # 00:30 on 1 Dec in Prague, still 30 Nov in UTC: tomorrow is Wed 2 Dec.
+            return datetime(2026, 11, 30, 23, 30, tzinfo=UTC).astimezone(tz)
+
+    monkeypatch.setattr(digest, "datetime", FirstOfDecember)
+    undated = {k: v for k, v in NETFLIX.items() if k != "date"}
+    text = payments_text({"items": [undated]})
+    assert text.endswith("<i>Subscription · charges Wed 2 Dec</i>")
+    assert payments_text({**DUE, "items": [undated]}).endswith("charges Tue 24 Nov</i>")
+
+
 def test_several_payments_are_listed_with_their_total():
     assert payments_text(DUE) == (
         f"💳 <b>2 payments tomorrow</b> · 18{NBSP}299{NBSP}CZK\n"
