@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from expenses_bot import categories
+from expenses_bot import categories, periods
 from expenses_bot.handlers import commands, entries, expense
 from expenses_bot.handlers.common import Flow, history_screen, overview_screen
 from expenses_bot.keyboards import EntryCb, ExportCb, HistoryCb, PeriodCb, PickCb, short_id
@@ -177,17 +177,26 @@ async def test_overview_screens(budget):
     cb.answer.assert_awaited_once_with()
 
 
-async def test_month_compares_with_last_month_up_to_the_same_point(budget):
+class _MidNovember(datetime):
+    """The bot's clock on 20 Nov 2026, 18:00 Prague: October is longer than the elapsed part of
+    November, so "this point" always exists in it (on e.g. 31 Dec it would not: November has 30 days)."""
+
+    @classmethod
+    def now(cls, tz=None):
+        return datetime(2026, 11, 20, 17, 0, tzinfo=UTC).astimezone(tz)
+
+
+async def test_month_compares_with_last_month_up_to_the_same_point(budget, monkeypatch):
+    monkeypatch.setattr(periods, "datetime", _MidNovember)
     fake = budget.fake
     month = Period.current("m")
+    assert month.start.isoformat() == "2026-11-01"
     elapsed = now_local() - local_midnight(month.start)
     prev_start = local_midnight(month.prev.start)
     # Last month: one expense well before "this point", one after it.
     fake.add(10000, "Food", at=prev_start + timedelta(minutes=1))
-    late = prev_start + elapsed + timedelta(hours=1)
-    if late.date() < month.start:
-        fake.add(99900, "Food", at=late)
-    fake.add(12000, "Food")
+    fake.add(99900, "Food", at=prev_start + elapsed + timedelta(hours=1))
+    fake.add(12000, "Food", at=now_local())
     text, _ = await overview_screen(budget.api, month)
     assert "▲ 20% vs" in text and "at this point" in text
 
