@@ -8,6 +8,7 @@ import { createServer, type Server } from "node:http"
 import postgres from "postgres"
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { signedHeaders } from "@/modules/osbot/signature"
+import { parkOwnerState } from "./support/owner-state"
 
 const connection = vi.hoisted(() => vi.fn(async () => {}))
 vi.mock("next/server", async (importOriginal) => ({
@@ -31,6 +32,7 @@ const alice = `test-alerts-alice-${run}`
 const bob = `test-alerts-bob-${run}`
 let owner = ""
 let createdOwner = false
+let unpark: (() => Promise<void>) | undefined
 let savedSettings: { disabled_kinds: string[]; muted_until: Date | null } | null = null
 
 function as<T>(viewer: string | null, fn: (sql: postgres.TransactionSql) => Promise<T>) {
@@ -108,6 +110,7 @@ beforeAll(async () => {
   for (const id of [alice, bob]) {
     await admin`insert into auth."user" (id, name, email, email_verified) values (${id}, ${id}, ${`${id}@test.local`}, true)`
   }
+  unpark = await parkOwnerState(admin, owner)
   const [settings] = await admin`select disabled_kinds, muted_until from ops_alert_settings where owner_id = ${owner}`
   savedSettings = (settings as typeof savedSettings) ?? null
   await admin`delete from ops_alert_settings where owner_id = ${owner}`
@@ -124,6 +127,7 @@ afterAll(async () => {
       values (${owner}, ${savedSettings.disabled_kinds}, ${savedSettings.muted_until})`
   }
   await admin`delete from auth."user" where id in (${alice}, ${bob})`
+  await unpark?.()
   if (createdOwner) await admin`delete from auth."user" where id = ${owner}`
   await Promise.all([admin.end(), app.end()])
 })

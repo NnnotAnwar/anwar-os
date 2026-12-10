@@ -7,6 +7,7 @@ import { randomBytes, randomUUID } from "node:crypto"
 import postgres from "postgres"
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { signedHeaders } from "@/modules/osbot/signature"
+import { parkOwnerState } from "./support/owner-state"
 
 const connection = vi.hoisted(() => vi.fn(async () => {}))
 vi.mock("next/server", async (importOriginal) => ({
@@ -59,6 +60,7 @@ const run = randomBytes(4).toString("hex")
 const alice = `test-files-check-alice-${run}`
 let owner = ""
 let createdOwner = false
+let unpark: (() => Promise<void>) | undefined
 const fileIds: string[] = []
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000)
@@ -116,7 +118,7 @@ beforeAll(async () => {
       values (${owner}, 'Owner', ${`${owner}@test.local`}, true, 'owner')`
   }
   await admin`insert into auth."user" (id, name, email, email_verified) values (${alice}, 'Alice', ${`${alice}@test.local`}, true)`
-  await admin`delete from ops_files_check where owner_id = ${owner}`
+  unpark = await parkOwnerState(admin, owner)
   await admin`delete from ops_alert_state where owner_id = ${owner}`
 })
 
@@ -149,6 +151,7 @@ afterAll(async () => {
   await admin`delete from ops_alert_state where owner_id = ${owner}`
   await admin`delete from ops_alert_settings where owner_id = ${owner}`
   await admin`delete from auth."user" where id = ${alice}`
+  await unpark?.()
   if (createdOwner) await admin`delete from auth."user" where id = ${owner}`
   await Promise.all([admin.end(), app.end()])
 })

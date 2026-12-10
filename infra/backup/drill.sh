@@ -298,12 +298,16 @@ run_migrate() {
 run_test_db() {
   STEP="running the RLS suite"
   local summary
+  # No colours: the summary below greps the log, and escape codes (Actions
+  # turns them on) hid the failed tests' names and leaked into the report.
   if (cd "$ROOT" && DATABASE_URL="postgres://os_app:$APPPASS@127.0.0.1:$PORT/anwar_os" \
-    MIGRATION_DATABASE_URL="postgres://postgres:$PGPASS@127.0.0.1:$PORT/anwar_os" \
-    node ./node_modules/vitest/vitest.mjs run --config vitest.db.config.mts --testTimeout=30000 >"$WORK/test-db.log" 2>&1); then
+    MIGRATION_DATABASE_URL="postgres://postgres:$PGPASS@127.0.0.1:$PORT/anwar_os" NO_COLOR=1 FORCE_COLOR=0 \
+    node ./node_modules/vitest/vitest.mjs run --config vitest.db.config.mts --testTimeout=30000 >"$WORK/test-db.raw.log" 2>&1); then
+    sed $'s/\x1b\\[[0-9;]*[A-Za-z]//g' "$WORK/test-db.raw.log" >"$WORK/test-db.log"
     summary="$( (grep -E '^\s+Tests\s' "$WORK/test-db.log" || true) | tail -n 1 | sed 's/^ *//')"
     add_check test-db true "pnpm test:db passed against the restored copy (${summary:-ok})"
   else
+    sed $'s/\x1b\\[[0-9;]*[A-Za-z]//g' "$WORK/test-db.raw.log" >"$WORK/test-db.log"
     # Which tests failed and the first assertion, for the report (never the
     # public log). `|| true` and no `head` mid-pipe: under pipefail a grep with
     # no match, or one cut off by head (SIGPIPE), would end the whole drill here
@@ -311,7 +315,10 @@ run_test_db() {
     local totals failed first
     totals="$( (grep -E '^\s+(Test Files|Tests)\s' "$WORK/test-db.log" || true) | sed 's/^ *//' | tr '\n' ' ')"
     failed="$( (grep -oE 'FAIL +[^ ]+\.test\.ts( > [^>]+)?' "$WORK/test-db.log" || true) | sed 's/^FAIL *//' | sort -u | awk 'NR<=8' | tr '\n' ';')"
-    first="$( (grep -E 'AssertionError|Error:|expected ' "$WORK/test-db.log" || true) | awk 'NR==1' | cut -c1-160)"
+    # An assertion first: tests log expected errors (a files check that's meant to fail) before any real one.
+    first="$( (grep -E 'AssertionError' "$WORK/test-db.log"; grep -E 'Error:|expected ' "$WORK/test-db.log" || true) | awk 'NR==1' | cut -c1-200)"
+    # The names only, in the public log: they say where to look and carry no data.
+    log "test-db failed: ${failed:-?}"
     add_check test-db false "pnpm test:db failed. ${totals}Failed: ${failed:-?} First error: ${first:-?}"
   fi
 }
