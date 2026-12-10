@@ -1,4 +1,4 @@
-import { Bank, ChartLineUp, FileCsv, Gauge, Plus, Receipt, Repeat, Target, Wallet } from "@/components/icons"
+import { Bank, ChartLineUp, FileCsv, ArrowsLeftRight, Gauge, Plus, Receipt, Repeat, Target, Wallet } from "@/components/icons"
 import { defineModule } from "@/core/module"
 
 // Private money tracking: accounts, transactions, recurring, goals and a
@@ -13,6 +13,7 @@ export const budget = defineModule({
   shortcuts: [
     { label: "Add transaction", href: "/app/budget/transactions?new=1", icon: Plus, hint: "One line: 250 food lunch" },
     { label: "This month", href: "/app/budget/transactions", icon: Receipt },
+    { label: "Money flow", href: "/app/budget/flow", icon: ArrowsLeftRight, hint: "Where this month's money came from and went" },
     { label: "Accounts", href: "/app/budget/accounts", icon: Bank },
     { label: "Subscriptions", href: "/app/budget/subscriptions", icon: Repeat, hint: "What they cost a month and a year" },
     { label: "Limits", href: "/app/budget/limits", icon: Gauge, hint: "What's left this month per category" },

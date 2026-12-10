@@ -2,16 +2,17 @@
 
 import { useEffect, useId, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react"
 import { toast } from "sonner"
-import { Eye, EyeSlash, GripVertical, Plus, SidebarIcon, Trash2, X } from "@/components/icons"
+import { Eye, EyeSlash, FileText, GripVertical, Plus, SidebarIcon, Trash2, X } from "@/components/icons"
 import { Field, fieldClass, SaveStatus, Toggle } from "@/components/editor-fields"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { useAutosave } from "@/lib/use-autosave"
 import { cn } from "@/lib/utils"
-import type { Cv, CvContact, EntryKind, Profile } from "../schema"
+import { entryKinds, type Cv, type CvContact, type EntryKind, type Profile } from "../schema"
 import { deleteCvEntry, reorderCvEntries, saveCvEntry, saveCvProfile } from "../server-actions"
 import { CvPreviewContext, CvPreviewStore, usePreviewCv, usePreviewStore } from "./cv-preview-store"
 import { CvSheet } from "./cv-sheet"
+import { LatexImport } from "./latex-import"
 
 type Ctx = { timezone: string; locale: string }
 
@@ -21,13 +22,46 @@ type Ctx = { timezone: string; locale: string }
  * to switch tabs to see the result.
  */
 export function CvEditor({ cv, timezone, locale }: { cv: Cv } & Ctx) {
-  const ctx = { timezone, locale }
+  // An import replaces the whole CV on screen: the editor remounts with the fresh one.
+  const [current, setCurrent] = useState({ cv, version: 0 })
+  const [importing, setImporting] = useState(false)
+  return (
+    <>
+      <EditorBody key={current.version} cv={current.cv} ctx={{ timezone, locale }} onImport={() => setImporting(true)} />
+      <LatexImport open={importing} onOpenChange={setImporting} onImported={(fresh) => setCurrent((c) => ({ cv: fresh, version: c.version + 1 }))} />
+    </>
+  )
+}
+
+function EditorBody({ cv, ctx, onImport }: { cv: Cv; ctx: Ctx; onImport: () => void }) {
   const [store] = useState(() => new CvPreviewStore())
   const [preview, setPreview] = useState(true)
+  const blank = !cv.profile && entryKinds.every((kind) => cv[kind].length === 0)
   return (
     <CvPreviewContext value={store}>
       <div className={cn("grid items-start gap-4", preview && "xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]")}>
         <div className="grid gap-4">
+          {blank ? (
+            <section aria-labelledby="cv-import" className="glass flex flex-wrap items-center justify-between gap-3 rounded-xl p-4 md:p-5">
+              <div className="grid gap-0.5">
+                <h2 id="cv-import" className="text-card-title">
+                  Start from your résumé
+                </h2>
+                <p className="text-meta text-muted-foreground">Have it in LaTeX? Import the .tex and fill everything below at once.</p>
+              </div>
+              <Button onClick={onImport} className="h-11 md:h-9">
+                <FileText />
+                Import from LaTeX
+              </Button>
+            </section>
+          ) : (
+            <div className="-mb-2 flex justify-end">
+              <Button variant="ghost" size="sm" onClick={onImport} className="max-md:h-11">
+                <FileText />
+                Import from LaTeX
+              </Button>
+            </div>
+          )}
           <ProfileCard profile={cv.profile} ctx={ctx} />
           {(Object.keys(sections) as EntryKind[]).map((kind) => (
             <EntrySection key={kind} kind={kind} entries={cv[kind] as unknown as Entry[]} ctx={ctx} />
@@ -79,6 +113,7 @@ function Preview({ store }: { store: CvPreviewStore }) {
 type ProfileForm = Omit<Profile, "updatedAt" | "contacts"> & { contacts: (Required<Omit<CvContact, "url">> & { url: string })[] }
 
 function ProfileCard({ profile, ctx }: { profile: Profile | null; ctx: Ctx }) {
+  const exists = useRef(Boolean(profile))
   const { value, update, status, flush } = useAutosave<ProfileForm>({
     initial: {
       fullName: profile?.fullName ?? "",
@@ -89,9 +124,16 @@ function ProfileCard({ profile, ctx }: { profile: Profile | null; ctx: Ctx }) {
       isPublic: profile?.isPublic ?? false,
     },
     initialSavedAt: profile?.updatedAt ?? null,
+    // A blank, unpublished profile has nothing to save. Without this, leaving (or an
+    // import remounting the editor) would save the empty form over what's there.
+    validate: (v) =>
+      !exists.current && !v.isPublic && !v.fullName.trim() && !v.headline.trim() && !v.summary.trim() && !v.location.trim() && !v.contacts.some((c) => c.value.trim())
+        ? "Nothing to save yet."
+        : null,
     save: async (v) => {
       // Half-typed contact rows wait until they have a value.
       const result = await saveCvProfile({ ...v, contacts: v.contacts.filter((c) => c.value.trim()) })
+      if (result.ok) exists.current = true
       return result.ok ? { ok: true, updatedAt: result.updatedAt } : result
     },
   })

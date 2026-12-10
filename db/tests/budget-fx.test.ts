@@ -295,3 +295,66 @@ describe("budget fx: converted amounts in the actions", () => {
     expect(rows[0]!.baseAmount).toMatchObject({ minor: -10000, rateOn: "2004-02-16", approximate: false })
   })
 })
+
+describe("budget money flow", () => {
+  const month = "2004-06"
+
+  beforeAll(async () => {
+    stubCnb()
+    await asAlice(() => actions.ensureSetup.handler({}))
+    const [czk] = await admin`
+      insert into budget_accounts (owner_id, name, currency, opening_balance_minor, opened_on)
+      values (${alice}, 'Flow CZK', 'CZK', 0, '2004-01-01') returning id`
+    const [savings] = await admin`
+      insert into budget_accounts (owner_id, name, kind, currency, opening_balance_minor, opened_on)
+      values (${alice}, 'Flow savings', 'savings', 'CZK', 0, '2004-01-01') returning id`
+    const [eur] = await admin`
+      insert into budget_accounts (owner_id, name, currency, opening_balance_minor, opened_on)
+      values (${alice}, 'Flow EUR', 'EUR', 0, '2004-01-01') returning id`
+    const cat = async (name: string, kind: string) =>
+      (await admin`select id from budget_categories where owner_id = ${alice} and name = ${name} and kind = ${kind}`)[0]!.id as string
+    const food = await cat("Food", "expense")
+    const [groceries] = await admin`
+      insert into budget_categories (owner_id, name, kind, color, parent_id)
+      values (${alice}, 'Flow groceries', 'expense', 'teal', ${food}) returning id`
+    const add = (account: string, category: string | null, amount: number, day: string) =>
+      admin`
+        insert into budget_transactions (owner_id, account_id, category_id, amount_minor, occurred_on, note)
+        values (${alice}, ${account}, ${category}, ${amount}, ${day}, 'flow test')`
+    await add(czk!.id, await cat("Salary", "income"), 3000000, "2004-06-01")
+    await add(czk!.id, await cat("Housing", "expense"), -1200000, "2004-06-02")
+    await add(czk!.id, groceries!.id, -300000, "2004-06-03")
+    await add(czk!.id, groceries!.id, -100000, "2004-06-10")
+    await add(czk!.id, food, -50000, "2004-06-11")
+    await add(eur!.id, food, -2000, "2004-06-12") // 20 EUR × 25.000 = 500 CZK
+    // A transfer to savings: neither income nor spending.
+    await asAlice(() => actions.transfer.handler({ fromAccountId: czk!.id, toAccountId: savings!.id, amountMinor: 500000, occurredOn: "2004-06-15", note: "" }))
+  })
+
+  it("flows income through the month into spending and savings, like the overview", async () => {
+    const [f, o] = await asAlice(() => Promise.all([actions.moneyFlow.handler({ month, details: true }), actions.overview.handler({ month })]))
+    expect(f.period).toEqual({ kind: "month", month })
+    expect([f.from, f.to]).toEqual(["2004-06-01", "2004-06-30"])
+    expect(f.incomeMinor).toBe(3000000)
+    expect(f.expenseMinor).toBe(1200000 + 400000 + 50000 + 50000)
+    expect([f.incomeMinor, f.expenseMinor]).toEqual([o.incomeMinor, o.expenseMinor])
+    const node = (label: string) => f.nodes.find((n) => n.label === label)
+    expect(node("Food")).toMatchObject({ column: 2, valueMinor: 500000 })
+    expect(node("Flow groceries")).toMatchObject({ column: 3, valueMinor: 400000 })
+    expect(node("General")).toMatchObject({ column: 3, valueMinor: 100000 })
+    expect(node("Saved")).toMatchObject({ column: 2, valueMinor: 3000000 - 1700000 })
+    expect(f.nodes.find((n) => n.kind === "period")!.label).toBe("June 2004")
+    expect(f.fx.converted).toEqual(["EUR"])
+    expect(f.unconverted).toEqual([])
+  })
+
+  it("covers a whole year, and leaves subcategories out on request", async () => {
+    const f = await asAlice(() => actions.moneyFlow.handler({ year: 2004, details: false }))
+    expect([f.from, f.to]).toEqual(["2004-01-01", "2004-12-31"])
+    expect(f.period).toEqual({ kind: "year", year: 2004 })
+    expect(f.nodes.some((n) => n.column === 3)).toBe(false)
+    expect(f.nodes.find((n) => n.kind === "period")!.label).toBe("2004")
+    // The year includes June's salary; the transfer is still nowhere.
+    expect(f.incomeMinor).toBeGreaterThanOrEqual(3000000)
+  })
+})

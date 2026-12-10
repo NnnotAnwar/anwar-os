@@ -19,7 +19,8 @@ import { convertMinor, convertOn, FxTally, pickRate, unitRate, type RateBook } f
 import { rateBookFor, rateDay, type FxNeed } from "./fx/rates"
 import { amountQuery } from "./lib/amount-search"
 import { dedupeKey, markDuplicates } from "./lib/csv"
-import { monthOf, monthRange, shiftMonth, todayIn } from "./lib/dates"
+import { formatMonth, monthOf, monthRange, shiftMonth, todayIn } from "./lib/dates"
+import { moneyFlow, type FlowRow } from "./lib/flow"
 import { limitStatus, monthPace, percentUsed } from "./lib/limits"
 import { savingsRate } from "./lib/money"
 import { actualMonths, comparePlan, netWorthByMonth, projectPlan, type ComparisonRow } from "./lib/projection"
@@ -40,6 +41,7 @@ import {
   idsInput,
   importInput,
   listTransactionsInput,
+  moneyFlowInput,
   monthInput,
   planInput,
   quickAddInput,
@@ -61,6 +63,8 @@ import {
   type FxRateResult,
   type Goal,
   type LimitsData,
+  type MoneyFlowData,
+  type MoneyFlowPeriod,
   type Overview,
   type PlanRow,
   type Recurring,
@@ -365,6 +369,62 @@ async function loadOverview(month: string, today: string): Promise<Overview> {
 }
 
 /**
+ * A period's transactions for the money-flow chart: base-currency amounts
+ * summed per category and sign, other currencies one by one (each converts at
+ * its own day's rate). Transfers come along flagged; lib/flow.ts leaves them out.
+ */
+async function readFlowRows(tx: Tx, from: string, to: string) {
+  const base = await baseCurrency(tx)
+  const rows = await tx.execute<{
+    currency: string
+    day: string
+    transfer: boolean
+    amount: string
+    cat_id: string | null
+    cat_name: string | null
+    cat_color: string | null
+    parent_id: string | null
+    parent_name: string | null
+    parent_color: string | null
+  }>(sql`
+    select tr.currency,
+           case when tr.currency = ${base} then ${from} else tr.occurred_on::text end as day,
+           tr.transfer_id is not null as transfer,
+           sum(tr.amount_minor) as amount,
+           cat.id as cat_id, cat.name as cat_name, cat.color as cat_color,
+           parent.id as parent_id, parent.name as parent_name, parent.color as parent_color
+    from budget_transactions tr
+    left join budget_categories cat on cat.id = tr.category_id
+    left join budget_categories parent on parent.id = cat.parent_id
+    where tr.occurred_on between ${from} and ${to}
+    group by tr.currency, 2, 3, cat.id, cat.name, cat.color, parent.id, parent.name, parent.color,
+             tr.amount_minor > 0,
+             case when tr.currency = ${base} then null else tr.id end`)
+  return {
+    base,
+    rows: rows.map(
+      (r): FlowRow => ({
+        amountMinor: Number(r.amount),
+        currency: r.currency,
+        day: r.day,
+        transfer: r.transfer,
+        category: r.cat_id ? { id: r.cat_id, name: r.cat_name ?? "", color: r.cat_color } : null,
+        parent: r.parent_id ? { id: r.parent_id, name: r.parent_name ?? "", color: r.parent_color } : null,
+      }),
+    ),
+  }
+}
+
+async function loadMoneyFlow(period: MoneyFlowPeriod, details: boolean, today: string, locale: string): Promise<MoneyFlowData> {
+  const { from, to } = period.kind === "year" ? { from: `${period.year}-01-01`, to: `${period.year}-12-31` } : monthRange(period.month)
+  const { base, rows } = await asViewer((tx) => readFlowRows(tx, from, to))
+  const needs = rows.filter((r) => !r.transfer && r.currency !== base).map((r) => ({ currency: r.currency, day: r.day }))
+  const book = await rateBookFor(needs, base)
+  const periodLabel = period.kind === "year" ? String(period.year) : formatMonth(period.month, locale)
+  return { ...moneyFlow(rows, { base, book, periodLabel, details }), period, from, to, today }
+}
+
+/**
  * Every top-level expense category with its limit (if any), this month's
  * spending (subcategories rolled up, in the base currency with other
  * currencies converted at each day's ČNB rate, transfers left out, like the
@@ -527,6 +587,19 @@ export const actions = {
     handler: async ({ month }): Promise<Overview> => {
       const today = await viewerToday()
       return loadOverview(month ?? monthOf(today), today)
+    },
+  }),
+
+  moneyFlow: defineAction({
+    description:
+      "Where a period's money came from and went, as a Sankey diagram's nodes and links: income per top-level category (and 'From savings' when spending was larger) → the period → spending per top-level category (and 'Saved' for what was left), optionally → subcategories. Default period: the current month; `year` gives a whole calendar year. Base currency; other currencies converted at the ČNB rate of each transaction's day (unconverted lists what had no rate); transfers between own accounts excluded; flows under 2.5 % of their side grouped into 'Other' (members lists them). Amounts are minor units.",
+    kind: "read",
+    input: moneyFlowInput,
+    handler: async ({ month, year, details }): Promise<MoneyFlowData> => {
+      const viewer = await requireViewer()
+      const today = todayIn(viewer.timezone)
+      const period: MoneyFlowPeriod = year !== undefined ? { kind: "year", year } : { kind: "month", month: month ?? monthOf(today) }
+      return loadMoneyFlow(period, details, today, viewer.locale)
     },
   }),
 

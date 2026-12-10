@@ -1,5 +1,6 @@
 import { z } from "zod"
 import type { FxNote } from "./fx/convert"
+import type { MoneyFlow } from "./lib/flow"
 import { MAX_IMPORT_ROWS } from "./lib/csv"
 import { categoryColorNames } from "./lib/colors"
 import { parseIsoDate } from "./lib/dates"
@@ -79,6 +80,14 @@ export const listTransactionsInput = z.object({
   limit: z.number().int().min(1).max(2000).default(500),
 })
 export const monthInput = z.object({ month: month.optional() })
+export const moneyFlowInput = z.object({
+  /** Default: the current month. */
+  month: month.optional(),
+  /** A whole calendar year instead of a month. */
+  year: z.number().int().min(1970).max(2200).optional(),
+  /** Split spending into subcategories. */
+  details: z.boolean().default(true),
+})
 export const fxRateInput = z.object({
   currency,
   /** Default: the budget's base currency. */
@@ -368,6 +377,16 @@ export type Overview = {
   fx: FxNote
   accounts: Account[]
   transactionCount: number
+}
+
+export type MoneyFlowPeriod = { kind: "month"; month: string } | { kind: "year"; year: number }
+
+/** budget.moneyFlow: a period's money as Sankey nodes and links (lib/flow.ts), with its dates. */
+export type MoneyFlowData = MoneyFlow & {
+  period: MoneyFlowPeriod
+  from: string
+  to: string
+  today: string
 }
 
 /** One category's monthly limit and how much of it this month has used. */

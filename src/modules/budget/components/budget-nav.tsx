@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils"
 
 const sections = [
   { href: "/app/budget", label: "Overview" },
+  { href: "/app/budget/flow", label: "Flow" },
   { href: "/app/budget/transactions", label: "Transactions" },
   { href: "/app/budget/accounts", label: "Accounts" },
   { href: "/app/budget/categories", label: "Categories" },
