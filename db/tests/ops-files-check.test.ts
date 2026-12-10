@@ -61,6 +61,11 @@ const alice = `test-files-check-alice-${run}`
 let owner = ""
 let createdOwner = false
 let unpark: (() => Promise<void>) | undefined
+// Files already in the database (the real ones, in the monthly restore drill's
+// copy of production). The check compares the bucket with every account's
+// files, so the fake bucket holds these too: they're neither missing nor
+// orphans, and the counts below are the test's own plus these.
+let existing: { key: string; size: number }[] = []
 const fileIds: string[] = []
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000)
@@ -119,6 +124,7 @@ beforeAll(async () => {
   }
   await admin`insert into auth."user" (id, name, email, email_verified) values (${alice}, 'Alice', ${`${alice}@test.local`}, true)`
   unpark = await parkOwnerState(admin, owner)
+  existing = (await admin`select storage_key, size_bytes from files_files`).map((r) => ({ key: r.storage_key as string, size: Number(r.size_bytes) }))
   await admin`delete from ops_alert_state where owner_id = ${owner}`
 })
 
@@ -126,6 +132,7 @@ beforeEach(async () => {
   s3.configured = true
   s3.failList = null
   s3.objects.clear()
+  for (const f of existing) s3.objects.set(f.key, { size: f.size, lastModified: hoursAgo(500) })
   s3.deleted = []
   await admin`delete from files_files where id = any(${fileIds})`
   fileIds.length = 0
@@ -213,8 +220,8 @@ describe("files-check/run (osbot)", () => {
     expect(json).toMatchObject({ ok: true, ran: true, check: { status: "problems", error: null } })
     const f = json.check.findings
     expect(f).toMatchObject({
-      rows: 5,
-      objects: 6, // 3 files + Alice's + leftover + fresh + stray, minus nothing: the backup is apart
+      rows: 5 + existing.length,
+      objects: 6 + existing.length, // 3 files + Alice's + leftover + fresh + stray (+ the files already there); the backup is apart
       ignored: { prefixes: ["postgres/"], objects: 1, bytes: 290_000 },
       missingCount: 2,
       mismatchedCount: 1,

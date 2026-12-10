@@ -298,6 +298,13 @@ run_migrate() {
 run_test_db() {
   STEP="running the RLS suite"
   local summary
+  # The suite acts as the site owner when there is one, and then expects that
+  # owner to have only what the tests put there. In this copy the owner is the
+  # real one, with real tasks, files and payments, so the tests would fail on
+  # data, not on code. The copy is thrown away: the owner becomes an ordinary
+  # user here, and each test file creates its own owner, as in CI. Every other
+  # row stays, so policies are still tested against real data.
+  psql_c -d anwar_os -q -c "update auth.\"user\" set role = 'user' where role = 'owner'" >/dev/null
   # No colours: the summary below greps the log, and escape codes (Actions
   # turns them on) hid the failed tests' names and leaked into the report.
   if (cd "$ROOT" && DATABASE_URL="postgres://os_app:$APPPASS@127.0.0.1:$PORT/anwar_os" \
