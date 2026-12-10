@@ -111,6 +111,62 @@ def test_without_budget_there_is_no_money_line():
     assert "💸" not in brief_text({**CLEAR, "money": None})
 
 
+# --- the AI plan ------------------------------------------------------------------------------
+
+PLAN = "Call the bank at 10:00, before the standup runs long.\nLeave for the dentist <Dr. A> by 13:40 & take an umbrella."
+
+
+def test_the_plan_is_a_small_section_after_the_money_escaped():
+    text = brief_text({**BRIEF, "plan": PLAN})
+    section = (
+        "🧭 <b>Plan for today</b>\n"
+        "Call the bank at 10:00, before the standup runs long.\n"
+        "Leave for the dentist &lt;Dr. A&gt; by 13:40 &amp; take an umbrella."
+    )
+    assert f"\n\n{section}\n\n<i>Tap" in text
+    assert text.index("💸") < text.index("🧭")
+    # A clear day gets it too.
+    assert brief_text({**CLEAR, "plan": PLAN}).endswith(section)
+
+
+def test_no_plan_no_section():
+    for data in (BRIEF, {**BRIEF, "plan": None}, {**BRIEF, "plan": ""}, {**BRIEF, "plan": " \n "}, {**BRIEF, "plan": 42}):
+        text = brief_text(data)
+        assert "🧭" not in text and "Plan for today" not in text
+        assert text == brief_text(BRIEF)
+
+
+def test_a_long_plan_is_cut_to_four_short_lines():
+    long_plan = "\n".join(f"Step {n}: " + "x" * 300 for n in range(1, 8))
+    text = brief_text({**BRIEF, "plan": long_plan})
+    lines = text.split("🧭 <b>Plan for today</b>\n", 1)[1].split("\n\n", 1)[0].splitlines()
+    assert [line[:7] for line in lines] == ["Step 1:", "Step 2:", "Step 3:", "Step 4:"]
+    assert all(len(line) <= 160 and line.endswith("…") for line in lines)
+
+
+def test_the_plan_is_dropped_before_the_card_outgrows_one_telegram_message():
+    # A packed day (long titles everywhere), grown with near-limit categories
+    # until the card alone just fits and the plan would push it over.
+    plan = "\n".join("P" * 159 for _ in range(4))
+    packed = {
+        **BRIEF,
+        "events": [{**BRIEF["events"][0], "title": "E" * 200, "location": "L" * 100} for _ in range(30)],
+        "tasks": [{**BRIEF["tasks"][0], "title": "T" * 200} for _ in range(30)],
+        "tasksToday": 30,
+        "money": {**BRIEF["money"], "near": []},
+        "plan": plan,
+    }
+    while len(brief_text({**packed, "plan": None})) < 4096 - 300:
+        packed["money"]["near"].append({"name": "N" * 20, "percent": 95, "leftMinor": 100})
+    assert len(brief_text({**packed, "plan": None})) <= 4096
+    text = brief_text(packed)
+    assert len(text) <= 4096
+    assert "🧭" not in text
+    assert text == brief_text({**packed, "plan": None})
+    # With room to spare, the same plan stays.
+    assert "🧭" in brief_text({**BRIEF, "plan": packed["plan"]})
+
+
 def test_the_buttons_are_task_numbers_habit_ticks_today_and_refresh():
     assert buttons(brief_keyboard(BRIEF)) == [
         ("1", TaskCb(action="open", id=TASK2_ID, page=0).pack()),

@@ -13,8 +13,10 @@ forecast is available), today's calendar, tasks due today (numbered like /today,
 a number opens the same task card with Done / Tomorrow) and the overdue count,
 today's habits as tick buttons (the /habits buttons: a tap redraws the brief),
 money this month against the limits or the plan, payments charging today, or
-"a clear day" when there is nothing. ↗ Today opens the app; 🔄 Refresh redraws
-it. /brief shows it any time.
+"a clear day" when there is nothing, then 🧭 Plan for today: 2–4 lines Claude
+wrote from the same data, when the web app sends one (it writes it once a day
+and leaves it out when AI is off, over budget or slow). ↗ Today opens the app;
+🔄 Refresh redraws it. /brief shows it any time.
 """
 
 from __future__ import annotations
@@ -41,6 +43,11 @@ MARKER = "☀️"
 TASKS_SHOWN = 8
 EVENTS_SHOWN = 8
 NUMBERS_PER_ROW = 5
+# The AI plan: lines shown and characters per line (the web app sends at most 4 of ≤ 140).
+PLAN_LINES = 4
+PLAN_LINE_CHARS = 160
+# Telegram allows 4096 characters a message.
+TELEGRAM_LIMIT = 4096
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
 
@@ -151,14 +158,35 @@ def _payments(data: dict[str, Any]) -> list[str]:
     return ["", f"💳 <b>Charging today</b>: {listed}{more}"]
 
 
+def _plan(data: dict[str, Any]) -> list[str]:
+    """🧭 Plan for today: the web app's AI lines (2–4, plain text), only when it sent some."""
+    plan = data.get("plan")
+    if not isinstance(plan, str) or not plan.strip():
+        return []
+    rows = [line for line in (line.strip() for line in plan.splitlines()) if line][:PLAN_LINES]
+    if not rows:
+        return []
+    return ["", "🧭 <b>Plan for today</b>", *(esc(truncate(row, PLAN_LINE_CHARS)) for row in rows)]
+
+
 def brief_text(data: dict[str, Any], *, footer: str | None = None) -> str:
-    """☀️ Wednesday 25 Nov and the weather, then each part only when there is something to say."""
+    """☀️ Wednesday 25 Nov and the weather, then each part only when there is something to say.
+
+    The AI plan is the first thing dropped if the card would not fit one Telegram message.
+    """
+    text = _brief_text(data, footer=footer, plan=True)
+    return text if len(text) <= TELEGRAM_LIMIT else _brief_text(data, footer=footer, plan=False)
+
+
+def _brief_text(data: dict[str, Any], *, footer: str | None, plan: bool) -> str:
     lines = [f"{MARKER} <b>{esc(data['label'])}</b>", *_weather(data)]
     if data.get("clear"):
         lines += ["", "🌤 Nothing planned — a clear day."]
     else:
         lines += _events(data) + _tasks(data) + _habits(data) + _payments(data)
     lines += _money(data)
+    if plan:
+        lines += _plan(data)
     hints = []
     if data.get("tasks"):
         hints.append("a number opens a task")
