@@ -11,8 +11,8 @@ import { formatMoney } from "../lib/money"
 import { CategoryDot } from "./bits"
 
 // The money-flow (Sankey) chart: income → the period → spending → subcategories.
-// Drawn as SVG at the container's real width, so 12px labels stay 12px on a
-// phone. Wide: four columns, labels outside. Narrow: three columns, labels in
+// Drawn as SVG at the container's real width (measured before it's drawn), so
+// 12px labels stay 12px on a phone. Wide: four columns, labels outside. Narrow: three columns, labels in
 // the gaps (subcategories stay in the table). Hover, tap or focus a node or a
 // band for its details; arrow keys move between nodes. The table under the
 // chart has every number, for screen readers and for reading.
@@ -43,16 +43,33 @@ function shareOf(n: FlowNode, flow: MoneyFlow, parent: FlowNode | undefined): { 
   }
 }
 
-export function MoneyFlowChart({ flow, locale, title }: { flow: MoneyFlow; locale: string; title: string }) {
-  const [width, setWidth] = useState(720)
-  const [active, setActive] = useState<Active>(null)
-  const nodeRefs = useRef(new Map<string, SVGGElement>())
+const fit = (px: number) => Math.max(280, Math.round(px))
+
+/**
+ * The chart, once its width is known. The server can't know it, and a chart
+ * drawn at a guessed 720px and shrunk onto a phone shows 5px labels until the
+ * page hydrates; so until it's measured (in the ref, before the first paint)
+ * it's an empty box of the chart's height.
+ */
+export function MoneyFlowChart(props: { flow: MoneyFlow; locale: string; title: string }) {
+  const [width, setWidth] = useState<number | null>(null)
   const measure = useCallback((el: HTMLDivElement | null) => {
     if (!el) return
-    const observer = new ResizeObserver(([entry]) => entry && setWidth(Math.max(280, Math.round(entry.contentRect.width))))
+    setWidth(fit(el.getBoundingClientRect().width))
+    const observer = new ResizeObserver(([entry]) => entry && setWidth(fit(entry.contentRect.width)))
     observer.observe(el)
     return () => observer.disconnect()
   }, [])
+  return (
+    <div ref={measure} className="grid gap-2">
+      {width === null ? <div aria-hidden className="h-80 sm:h-[380px]" /> : <Chart {...props} width={width} />}
+    </div>
+  )
+}
+
+function Chart({ flow, locale, title, width }: { flow: MoneyFlow; locale: string; title: string; width: number }) {
+  const [active, setActive] = useState<Active>(null)
+  const nodeRefs = useRef(new Map<string, SVGGElement>())
 
   const wide = width >= WIDE
   const layout = useMemo(
@@ -184,7 +201,7 @@ export function MoneyFlowChart({ flow, locale, title }: { flow: MoneyFlow; local
   }. Tab to each category for its amount; the table below lists every flow.`
 
   return (
-    <div ref={measure} className="grid gap-2">
+    <>
       <div className="relative" onPointerLeave={hoverOnly(() => setActive(null))}>
         <svg
           width={layout.width}
@@ -307,7 +324,7 @@ export function MoneyFlowChart({ flow, locale, title }: { flow: MoneyFlow; local
         )}
       </div>
       {!wide && hasDetails && <p className="text-caption text-muted-foreground">Subcategories are in the table below, or on a wider screen.</p>}
-    </div>
+    </>
   )
 }
 
