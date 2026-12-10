@@ -7,7 +7,7 @@ import { runModuleAction } from "@/core/module-actions"
 import { inboxItems as i } from "@/db/schema"
 import { likeContains } from "@/lib/sql-like"
 import { parseQuickAdd } from "@/modules/calendar/lib/quick-add"
-import { formatIsoDate, formatTime, wallClock } from "@/modules/calendar/lib/zoned"
+import { formatIsoDate, formatTime, parseTime, wallClock } from "@/modules/calendar/lib/zoned"
 import { splitCapture, titleAndBody } from "./lib/extract"
 import {
   captureInput,
@@ -17,6 +17,7 @@ import {
   updateInboxInput,
   type InboxItem,
   type InboxOutcome,
+  type ProcessDetails,
   type ProcessResult,
 } from "./schema"
 
@@ -48,14 +49,26 @@ function bodyWith(body: string, url: string | null) {
 }
 
 /** Creates the entity an item becomes, through the owning module's own action. */
-async function createFrom(outcome: InboxOutcome, text: string, url: string | null): Promise<Omit<ProcessResult, "outcome">> {
+async function createFrom(
+  outcome: InboxOutcome,
+  text: string,
+  url: string | null,
+  details: ProcessDetails = {},
+): Promise<Omit<ProcessResult, "outcome">> {
   switch (outcome) {
     case "task": {
       const { title, body } = titleAndBody(text || url || "", 300)
       // The tasks parser reads "tomorrow 10:00 !high #University" from the title.
       const task = await runModuleAction<{ id: string; title: string }>("tasks", "quickAdd", { text: title })
       const notes = bodyWith(body, url)
-      if (notes) await runModuleAction("tasks", "update", { id: task.id, notes })
+      // Details picked in the review win over what the parser read from the title.
+      const patch = {
+        ...(notes && { notes }),
+        ...(details.date && { dueDate: details.date, ...(details.time && { dueTime: details.time }) }),
+        ...(details.listId && { listId: details.listId }),
+        ...(details.projectId && { projectId: details.projectId }),
+      }
+      if (Object.keys(patch).length) await runModuleAction("tasks", "update", { id: task.id, ...patch })
       return { ref: task.id, href: `/app/tasks?task=${task.id}`, title: task.title }
     }
     case "note": {
@@ -83,20 +96,28 @@ async function createFrom(outcome: InboxOutcome, text: string, url: string | nul
       const { title: line, body } = titleAndBody(text || url || "", 200)
       const draft = parseQuickAdd(line, now)
       if (!draft) throw new InboxInputError("Give the event a name, e.g. “Dentist fri 14:00”.")
-      const date = formatIsoDate(draft.date)
+      const date = details.date ?? formatIsoDate(draft.date)
+      const start = details.time ? parseTime(details.time) : null
+      const time = start ? { start, end: oneHourAfter(start) } : draft.time
       const event = await runModuleAction<{ id: string }>("calendar", "create", {
         title: draft.title,
         notes: bodyWith(body, url),
-        allDay: !draft.time,
+        allDay: !time,
         startDate: date,
         endDate: date,
-        startTime: draft.time ? formatTime(draft.time.start) : undefined,
-        endTime: draft.time ? formatTime(draft.time.end) : undefined,
+        startTime: time ? formatTime(time.start) : undefined,
+        endTime: time ? formatTime(time.end) : undefined,
         timezone: viewer.timezone,
       })
       return { ref: event.id, href: `/app/calendar?event=${event.id}`, title: draft.title }
     }
   }
+}
+
+/** An hour later, kept within the day (like the quick-add parser). */
+function oneHourAfter(start: { hour: number; minute: number }) {
+  const total = Math.min(start.hour * 60 + start.minute + 60, 23 * 60 + 59)
+  return { hour: Math.floor(total / 60), minute: total % 60 }
 }
 
 const deleters: Record<InboxOutcome, [string, string]> = {
@@ -178,15 +199,15 @@ export const actions = {
   }),
   process: defineAction({
     description:
-      "Turn an inbox item into a task, note, link, idea or event (created through that module) and mark it processed. Tasks understand dates like “tomorrow 10:00”; events need a day or time in the text.",
+      "Turn an inbox item into a task, note, link, idea or event (created through that module) and mark it processed. Tasks understand dates like “tomorrow 10:00”; events need a day or time in the text. Optional details (YYYY-MM-DD date, HH:MM time, a task listId or projectId) override what the text says.",
     kind: "write",
     input: processInput,
-    handler: async ({ id, as, text }): Promise<ProcessResult> => {
+    handler: async ({ id, as, text, details }): Promise<ProcessResult> => {
       const [item] = await asViewer((tx) => tx.select(columns).from(i).where(and(eq(i.id, id), open)))
       if (!item) throw new InboxInputError("That item was already processed.")
       const source = text !== undefined ? text.trim() : item.text
       if (!source && !item.url) throw new InboxInputError("This item is empty — write something first.")
-      const created = await createFrom(as, source, item.url)
+      const created = await createFrom(as, source, item.url, details)
       await asViewer((tx) =>
         tx
           .update(i)

@@ -1,9 +1,11 @@
 import "server-only"
 import Anthropic from "@anthropic-ai/sdk"
 
-// The app's one door to the Claude API: the AI assistant (src/modules/assistant)
-// receipt photos (src/modules/budget/receipts) and the morning brief's plan
-// (src/modules/osbot/brief-plan.ts) call Claude from the server only. The key never reaches a browser or a bot; CSP is unaffected.
+// The app's one door to the Claude API: the AI assistant (src/modules/assistant),
+// receipt photos (src/modules/budget/receipts), "Sort with AI" in the Inbox
+// (src/modules/inbox/ai-sort.ts) and the morning brief's plan
+// (src/modules/osbot/brief-plan.ts) call Claude from the server only. The key
+// never reaches a browser or a bot; CSP is unaffected.
 //
 // Environment (web only; infra/.env.example):
 //   ANTHROPIC_API_KEY          required to switch AI on; unset = the assistant shows

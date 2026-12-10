@@ -929,7 +929,7 @@ healthchecks.io notices a backup that stopped even when everything is down:
 
 ## 20. AI assistant (Claude)
 
-One Anthropic API key on **web** switches on two features:
+One Anthropic API key on **web** switches on three features:
 
 - **Assistant** (`/app/assistant`, also in ⌘K and More): a chat that reads your tasks,
   calendar, budget, notes, inbox, files… through the modules' own actions, as you (RLS).
@@ -939,8 +939,13 @@ One Anthropic API key on **web** switches on two features:
 - **Receipt photos**: Budget quick add → 📷, and sending a photo to the expense bot. Claude
   reads total, shop, date and a category; you check the card, then save. The photo is
   read once and never stored. The bot never sees the key: it sends the photo to web.
+- **Sort with AI** (Inbox → To process): one request suggests a place (task, note, link,
+  idea, event or keep) and a clean title for each of the 30 oldest items, with a due date,
+  list or project for tasks when obvious. You change or untick them in a review sheet;
+  nothing is filed until you press File. Counts against the assistant's rate limit and
+  monthly budget; usage is logged as `inbox`.
 
-Without the key both are off and say "Add ANTHROPIC_API_KEY on the server".
+Without the key all three are off and say "Add ANTHROPIC_API_KEY on the server".
 
 The key also adds a **Plan for today** to osbot's morning brief: 2–4 lines from the chat
 model at low effort, written at most once a day per owner (cached in `osbot_brief_plans`,

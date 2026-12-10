@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils"
 import { hostOf } from "../lib/extract"
 import { outcomeLabels, outcomeModules, type InboxItem, type InboxOutcome } from "../schema"
 import { deleteInboxItem, processInboxItem, unprocessInboxItem, updateInboxItem } from "../server-actions"
+import { SortWithAIButton } from "./ai-sort"
 import { CaptureForm } from "./capture-sheet"
 
 type Choice = InboxOutcome | "delete"
@@ -45,6 +46,7 @@ export function InboxApp({
   locale,
   focusItemId,
   autoCapture,
+  aiSort,
 }: {
   view: InboxView
   items: InboxItem[]
@@ -53,35 +55,40 @@ export function InboxApp({
   locale: string
   focusItemId: string | null
   autoCapture: boolean
+  /** The assistant is set up and open to this viewer: offer "Sort with AI". */
+  aiSort: boolean
 }) {
   return (
     <div className="grid gap-3">
-      <nav aria-label="Inbox views" className="-mx-1 overflow-x-auto px-1 pb-1">
-        <ul className="segmented">
-          {(
-            [
-              ["process", "To process", "/app/inbox", items.length],
-              ["processed", "Processed", "/app/inbox?view=processed", null],
-            ] as const
-          ).map(([key, label, href, count]) => (
-            <li key={key}>
-              <Link
-                href={href}
-                transitionTypes={NAV_TAB}
-                scroll={false}
-                aria-current={view === key ? "page" : undefined}
-                className={cn(
-                  "text-small flex h-8 items-center gap-1.5 rounded-lg px-3 whitespace-nowrap text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 max-md:h-9",
-                  view === key && "segment-active text-foreground",
-                )}
-              >
-                {label}
-                {count ? <span className="text-caption tabular-nums opacity-70">{count}</span> : null}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <nav aria-label="Inbox views" className="-mx-1 overflow-x-auto px-1 pb-1">
+          <ul className="segmented">
+            {(
+              [
+                ["process", "To process", "/app/inbox", items.length],
+                ["processed", "Processed", "/app/inbox?view=processed", null],
+              ] as const
+            ).map(([key, label, href, count]) => (
+              <li key={key}>
+                <Link
+                  href={href}
+                  transitionTypes={NAV_TAB}
+                  scroll={false}
+                  aria-current={view === key ? "page" : undefined}
+                  className={cn(
+                    "text-small flex h-8 items-center gap-1.5 rounded-lg px-3 whitespace-nowrap text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 max-md:h-9",
+                    view === key && "segment-active text-foreground",
+                  )}
+                >
+                  {label}
+                  {count ? <span className="text-caption tabular-nums opacity-70">{count}</span> : null}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        {aiSort && view === "process" && items.length > 0 && <SortWithAIButton items={items} className="mb-1" />}
+      </div>
       {view === "process" ? (
         <Processor items={items} now={now} locale={locale} focusItemId={focusItemId} autoCapture={autoCapture} />
       ) : (

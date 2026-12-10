@@ -54,7 +54,7 @@ Everything private stays private; what's public is chosen item by item.
 |---|---|
 | Today | The day at a glance: calendar, due tasks, reminders and widgets from every module, in your order (Edit Today: drag, hide, reset) |
 | Tasks | Lists, due dates, priorities and repeats, typed in plain words |
-| Inbox | Capture now, sort later (also the PWA share target) |
+| Inbox | Capture now, sort later (also the PWA share target); **Sort with AI** suggests where each item goes and a clean title, and nothing is filed until you accept |
 | Notes | Block editor (slash menu, drag handles, checklists, images) that still saves Markdown; emoji icons, covers, pages inside pages, a trash with restore; works offline |
 | Calendar | Events, recurrence, reminders and an ICS feed; subscribe to other calendars by ICS link (Shiftella shifts become Work events, kept in sync every 15 min, read-only here); overdue tasks show on today |
 | Budget | Accounts, categories, monthly limits per category, plans, goals, subscriptions and recurring payments; a money-flow (Sankey) chart from income to spending |
@@ -67,6 +67,7 @@ Everything private stays private; what's public is chosen item by item.
 | Feedback | Complaints and suggestions from the public form, with status; a Contact tab for job offers and projects, answered by email |
 | Ops | Server control panel: status, logs, restart and deploy of each service; files storage check and a monthly restore drill of the backups |
 | Bots | Telegram bot stats and settings |
+| Assistant | Claude with your data: ask about tasks, calendar, money and notes, or have it add things (every change waits for your confirm); also reads receipt photos and sorts the Inbox; a monthly spending cap |
 | Monthly report | The month in numbers against the month before: spending by category, subscriptions, tasks, captures, site views; as a page, a PDF in Files → Reports, and on the 1st in Telegram |
 
 **Everywhere:** ⌘K palette (jump, search every module, create), light, dark or scheduled theme (fixed hours or sunset to sunrise, no flash on load),

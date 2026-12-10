@@ -5,6 +5,9 @@ import { PendingItems } from "@/components/offline/pending-items"
 import { PageHeader } from "@/components/shell/page-header"
 import { Skeleton } from "@/components/ui/skeleton"
 import { requireViewer } from "@/core/auth"
+import { modulesFor } from "@/core/module"
+import { isClaudeEnabled } from "@/lib/claude"
+import { modules } from "@/modules/_registry"
 import { actions } from "../actions"
 import { InboxApp, type InboxView } from "../components/inbox-app"
 
@@ -54,6 +57,7 @@ async function Body({ searchParams }: Pick<PageProps<"/app/inbox">, "searchParam
       locale={viewer.locale}
       focusItemId={item && z.uuid().safeParse(item).success ? item : null}
       autoCapture={one(params.capture) === "1"}
+      aiSort={isClaudeEnabled() && modulesFor(modules, viewer.role).some((mod) => mod.id === "assistant")}
     />
   )
 }

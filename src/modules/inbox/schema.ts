@@ -1,6 +1,7 @@
 // Inputs and shared types for the inbox. Client-safe.
 import { z } from "zod"
 import { inboxOutcomes, inboxSources, type InboxOutcome, type InboxSource } from "@/db/schema/inbox"
+import { parseIsoDate, parseTime } from "@/modules/calendar/lib/zoned"
 
 export { inboxOutcomes, inboxSources, type InboxOutcome, type InboxSource }
 
@@ -22,11 +23,30 @@ export const captureInput = z
 
 export const inboxIdInput = z.object({ id: z.uuid() })
 export const updateInboxInput = z.object({ id: z.uuid(), text: z.string().max(10_000) })
+/**
+ * Details set outside the text (the "Sort with AI" review): a task's due date,
+ * time, list and project; an event's day and start time. Others ignore them.
+ */
+export const processDetails = z.object({
+  date: z
+    .string()
+    .refine((v) => parseIsoDate(v) !== null, "Pick a valid date.")
+    .optional(),
+  time: z
+    .string()
+    .refine((v) => parseTime(v) !== null, "Use a 24-hour time like 09:30.")
+    .optional(),
+  listId: z.uuid().optional(),
+  projectId: z.uuid().optional(),
+})
+export type ProcessDetails = z.infer<typeof processDetails>
+
 export const processInput = z.object({
   id: z.uuid(),
   as: z.enum(inboxOutcomes),
   /** The text as edited on the processing card, if it changed. */
   text: z.string().max(10_000).optional(),
+  details: processDetails.optional(),
 })
 export const listInboxInput = z.object({
   processed: z.boolean().default(false),
