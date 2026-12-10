@@ -336,6 +336,11 @@ function NoteRows({
                   <span className="grid min-w-0 flex-1 gap-0.5">
                     <span className="text-body-strong flex min-w-0 items-center gap-1.5">
                       {note.pinned && <Pin className="size-3.5 shrink-0 text-text-accent" aria-label="Pinned" />}
+                      {note.icon && (
+                        <span className="shrink-0" aria-hidden>
+                          {note.icon}
+                        </span>
+                      )}
                       <span className="truncate">{note.title}</span>
                       {note.isPublic && (
                         <Globe className="size-3.5 shrink-0 text-muted-foreground" aria-label="Published on /writing" />

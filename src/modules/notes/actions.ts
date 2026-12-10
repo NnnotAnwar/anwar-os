@@ -11,6 +11,7 @@ import {
   PUBLIC_NOTES_TAG,
   createNoteInput,
   listNotesInput,
+  noteIconInput,
   noteIdInput,
   notePublishingInput,
   setPinnedInput,
@@ -23,6 +24,7 @@ export const noteColumns = {
   title: notesNotes.title,
   body: notesNotes.body,
   pinned: notesNotes.pinned,
+  icon: notesNotes.icon,
   isPublic: notesNotes.isPublic,
   slug: notesNotes.slug,
   excerpt: notesNotes.excerpt,
@@ -35,6 +37,7 @@ type Row = {
   title: string
   body: string
   pinned: boolean
+  icon: string
   isPublic: boolean
   slug: string | null
   excerpt: string
@@ -48,6 +51,7 @@ function toNote(row: Row): Note {
     title: row.title,
     body: row.body,
     pinned: row.pinned,
+    icon: row.icon,
     updated_at: row.updatedAt.toISOString(),
     isPublic: row.isPublic,
     slug: row.slug,
@@ -190,6 +194,20 @@ export const actions = droppingPublicCache([PUBLIC_NOTES_TAG], {
     handler: ({ id, pinned }): Promise<void> =>
       asViewer(async (tx) => {
         await tx.update(notesNotes).set({ pinned }).where(and(mine, eq(notesNotes.id, id)))
+      }),
+  }),
+  setIcon: defineAction({
+    description: "Set the emoji shown before a note's title, or remove it with an empty string.",
+    kind: "write",
+    input: noteIconInput,
+    handler: ({ id, icon }): Promise<void> =>
+      asViewer(async (tx) => {
+        const [row] = await tx
+          .update(notesNotes)
+          .set({ icon })
+          .where(and(mine, eq(notesNotes.id, id)))
+          .returning({ id: notesNotes.id })
+        if (!row) throw new Error("Note not found")
       }),
   }),
   delete: defineAction({

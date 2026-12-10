@@ -16,6 +16,8 @@ export const notesNotes = pgTable(
     title: text("title").notNull(),
     body: text("body").notNull().default(""),
     pinned: boolean("pinned").notNull().default(false),
+    /** An emoji shown before the title (empty: none). */
+    icon: text("icon").notNull().default(""),
     /** Published on /writing/<slug> while true (the site owner's notes only, RLS). */
     isPublic: boolean("is_public").notNull().default(false),
     slug: text("slug"),
@@ -31,6 +33,7 @@ export const notesNotes = pgTable(
     index("notes_notes_published_idx").on(t.ownerId, t.publishedAt.desc()).where(sql`${t.isPublic}`),
     check("notes_notes_title_length", sql`char_length(${t.title}) between 1 and 200`),
     check("notes_notes_slug_format", sql`${t.slug} ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(${t.slug}) <= 80`),
+    check("notes_notes_icon_length", sql`char_length(${t.icon}) <= 16`),
     check("notes_notes_excerpt_length", sql`char_length(${t.excerpt}) <= 300`),
     check(
       "notes_notes_published_complete",

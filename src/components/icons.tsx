@@ -47,6 +47,7 @@ export const Trash2 = bold(P.Trash)
 export const TrendingUp = bold(P.TrendUp)
 export const TriangleAlertIcon = bold(P.Warning, "fill")
 export const X = bold(P.X)
+export const Smiley = bold(P.Smiley)
 export const XIcon = X
 
 // links + feedback

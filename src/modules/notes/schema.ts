@@ -19,6 +19,19 @@ export const setPinnedInput = z.object({ id: z.uuid(), pinned: z.boolean() })
 
 export const noteIdInput = z.object({ id: z.uuid() })
 
+/** One emoji (flags, skin tones and joined sequences count as one), or "" for none. */
+export function isNoteIcon(value: string) {
+  if (value === "") return true
+  if ([...value].length > 16 || /\s/u.test(value)) return false
+  const segments = [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(value)]
+  return segments.length === 1 && /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u.test(value)
+}
+
+export const noteIconInput = z.object({
+  id: z.uuid(),
+  icon: z.string().trim().refine(isNoteIcon, "Pick a single emoji."),
+})
+
 export const noteIdsInput = z.object({ ids: z.array(z.uuid()).min(1).max(200) })
 export const pinNotesInput = z.object({ ids: z.array(z.uuid()).min(1).max(200), pinned: z.boolean() })
 
@@ -52,6 +65,8 @@ export type Note = {
   title: string
   body: string
   pinned: boolean
+  /** An emoji shown before the title, or "". */
+  icon: string
   updated_at: string
   isPublic: boolean
   slug: string | null

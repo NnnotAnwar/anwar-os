@@ -7,6 +7,7 @@ import { FilesError } from "@/modules/files/actions"
 import { confirmImage, NotImageError, prepareImage } from "./images"
 import {
   createNoteInput,
+  noteIconInput,
   noteIdsInput,
   notePublishingInput,
   pinNotesInput,
@@ -59,6 +60,18 @@ export async function setNotePinned(input: { id: string; pinned: boolean }): Pro
   const parsed = setPinnedInput.safeParse(input)
   if (!parsed.success) return
   await actions.setPinned.handler(parsed.data)
+}
+
+/** The emoji before the title; "" removes it. */
+export async function setNoteIcon(input: { id: string; icon: string }): Promise<BulkResult> {
+  const parsed = noteIconInput.safeParse(input)
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) }
+  try {
+    await actions.setIcon.handler(parsed.data)
+    return { ok: true }
+  } catch {
+    return { ok: false, error: "The icon wasn't saved. Check your connection and try again." }
+  }
 }
 
 export type BulkResult = { ok: true } | { ok: false; error: string }

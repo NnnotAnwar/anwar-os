@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils"
 import { countWords, taskProgress } from "../lib/checklist"
 import { createNote, deleteNotes, pinNotes, saveNote } from "../server-actions"
 import type { BlockEditorHandle } from "./block-editor"
+import { AddIconButton, NoteIcon } from "./note-icon"
 import { NotePreview } from "./note-preview"
 import { NotePublishing, type Publishing } from "./note-publishing"
 import { useOutbox } from "@/components/offline/use-outbox"
@@ -31,6 +32,7 @@ type Props = {
       initialTitle: string
       initialBody: string
       initialPinned: boolean
+      initialIcon: string
       initialUpdatedAt: string
       initialPublishing: Publishing
     }
@@ -110,6 +112,8 @@ export function NoteEditor(props: Props) {
   const [body, setBody] = useState(initial.body)
   const [id, setId] = useState<string | null>(initial.id)
   const [pinned, setPinned] = useState(initial.pinned)
+  const [icon, setIcon] = useState(props.mode === "edit" ? props.initialIcon : "")
+  const [iconOpen, setIconOpen] = useState(false)
   /** The block editor has loaded and drawn the note (until then it shows as text). */
   const [editorReady, setEditorReady] = useState(false)
   const [status, setStatus] = useState<Status>(
@@ -389,6 +393,27 @@ export function NoteEditor(props: Props) {
       </div>
 
       <div className="grid gap-3">
+        {id && (
+          <div className="group/look grid justify-items-start gap-1">
+            {icon && (
+              <button
+                type="button"
+                onClick={() => setIconOpen(true)}
+                aria-label={`Icon ${icon}. Change it`}
+                className="-ml-1 rounded-lg px-1 text-5xl leading-tight outline-none hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                {icon}
+              </button>
+            )}
+            {!icon && (
+              // On a mouse they show while the pointer is over the top of the note; on touch always.
+              <div className="-ml-2.5 flex gap-1 transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/look:opacity-100 pointer-fine:focus-within:opacity-100">
+                <AddIconButton onClick={() => setIconOpen(true)} />
+              </div>
+            )}
+            <NoteIcon noteId={id} icon={icon} onChange={setIcon} open={iconOpen} onOpenChange={setIconOpen} />
+          </div>
+        )}
         <label htmlFor="note-title" className="sr-only">
           Title
         </label>

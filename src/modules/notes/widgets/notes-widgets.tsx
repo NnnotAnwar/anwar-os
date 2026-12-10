@@ -24,7 +24,7 @@ export async function PinnedNotes() {
         <li key={note.id}>
           <Link href={`/app/notes/${note.id}`} className={rowClass}>
             <span className="grid min-w-0 flex-1">
-              <span className="truncate text-sm font-medium">{note.title}</span>
+              <span className="truncate text-sm font-medium">{note.icon && `${note.icon} `}{note.title}</span>
               {note.body && (
                 <span className="truncate text-xs text-muted-foreground">{excerpt(note.body, undefined, 90)}</span>
               )}
@@ -54,7 +54,7 @@ export async function RecentNotes({ ctx }: { ctx: ViewerContext }) {
       {notes.map((note) => (
         <li key={note.id}>
           <Link href={`/app/notes/${note.id}`} className={rowClass}>
-            <span className="min-w-0 flex-1 truncate text-sm">{note.title}</span>
+            <span className="min-w-0 flex-1 truncate text-sm">{note.icon && `${note.icon} `}{note.title}</span>
             <time dateTime={note.updated_at} className="shrink-0 font-mono text-[11px] text-muted-foreground tabular">
               {formatRelative(new Date(note.updated_at), now, ctx.locale)}
             </time>
