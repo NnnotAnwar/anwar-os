@@ -60,7 +60,11 @@ export async function saveNote(input: { id: string; title: string; body: string 
     const { updated_at, isPublic } = await actions.update.handler(parsed.data)
     if (isPublic) updateTag(PUBLIC_NOTES_TAG)
     return { ok: true, id: parsed.data.id, updatedAt: updated_at }
-  } catch {
+  } catch (error) {
+    // Deleted (or deleted elsewhere) while open: retrying won't help, so say so.
+    if (error instanceof Error && error.message === "Note not found") {
+      return { ok: false, error: "This note is in the trash, so changes can't be saved. Restore it from Trash to keep editing." }
+    }
     return { ok: false, error: "Changes weren't saved. Check your connection; they'll retry on the next edit." }
   }
 }
