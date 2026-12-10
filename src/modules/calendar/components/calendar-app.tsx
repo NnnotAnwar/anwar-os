@@ -15,12 +15,14 @@ import { parseQuickAdd } from "../lib/quick-add"
 import { spanToFields, type Span } from "../lib/drag"
 import { addDays, formatIsoDate, formatTime, parseIsoDate, utcMidnight, zonedToUtc, type LocalDate } from "../lib/zoned"
 import type { DayTask, FeedInfo, Occurrence } from "../schema"
+import type { Subscription } from "../subscriptions"
 import { createEvent, deleteEvent, getEvent, updateEvent } from "../server-actions"
 import { AgendaView, NowLine } from "./agenda-view"
 import { DayTaskRow, sortDayTasks, taskHref } from "./day-task"
 import { draftFields, EventEditor, type EditorState } from "./event-editor"
 import { EventRow } from "./event-row"
 import { FeedDialog } from "./feed-dialog"
+import { SubscriptionsDialog } from "./subscriptions-dialog"
 import { MonthView } from "./month-view"
 import { WeekView } from "./week-view"
 
@@ -37,6 +39,8 @@ type Props = {
   openEventId: string | null
   openNew: boolean
   feed: FeedInfo
+  /** Calendars subscribed to (ICS feeds: Shiftella's shifts…). */
+  subscriptions: Subscription[]
 }
 
 const formatWeekdayShort = (d: LocalDate) =>
@@ -146,8 +150,8 @@ export function CalendarApp(props: Props) {
   async function openEvent(id: string) {
     const result = await getEvent({ id })
     if (!result.ok || !result.value) return void toast.error("That event no longer exists.")
-    const { id: eventId, recurrenceText, ...fields } = result.value
-    setEditor({ mode: "edit", id: eventId, initial: fields, recurrenceText })
+    const { id: eventId, recurrenceText, source, ...fields } = result.value
+    setEditor({ mode: "edit", id: eventId, initial: fields, recurrenceText, source })
   }
 
   function addOn(date: LocalDate, start?: number, end?: number) {
@@ -166,6 +170,8 @@ export function CalendarApp(props: Props) {
 
   /** Drag in the week view: moves at once, saves, and offers Undo. */
   function reschedule(o: Occurrence, span: Span, weekStart: LocalDate) {
+    // A subscribed calendar's event moves at its source.
+    if (o.subscriptionId) return void toast.info("This event comes from a subscribed calendar. Move it there.")
     const next = spanToFields(span, weekStart, timezone, o.timezone)
     const date = addDays(weekStart, span.day)
     const startAt = zonedToUtc({ ...date, hour: Math.floor(span.start / 60), minute: span.start % 60 }, timezone)
@@ -300,7 +306,7 @@ export function CalendarApp(props: Props) {
             Today
           </Link>
         </div>
-        <h2 className="text-card-title min-w-0 flex-1 truncate tabular-nums max-sm:order-first max-sm:basis-full" aria-live="polite">
+        <h2 className="text-card-title min-w-0 flex-1 truncate tabular-nums max-xl:order-first max-xl:basis-full" aria-live="polite">
           {title}
         </h2>
         <nav aria-label="View" className="segmented">
@@ -319,6 +325,7 @@ export function CalendarApp(props: Props) {
             </Link>
           ))}
         </nav>
+        <SubscriptionsDialog initial={props.subscriptions} />
         <FeedDialog initial={props.feed} />
         <Button size="lg" onClick={() => addOn(selected)}>
           <Plus />

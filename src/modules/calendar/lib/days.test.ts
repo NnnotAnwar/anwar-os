@@ -26,7 +26,7 @@ describe("occurrenceDates", () => {
   })
 
   it("groups occurrences by day", () => {
-    const o = { key: "a", eventId: "a", title: "A", location: "", category: "work" as const, start: "2026-11-16T08:00:00Z", end: "2026-11-17T08:00:00Z", allDay: false, timezone: PRAGUE, recurring: false }
+    const o = { key: "a", eventId: "a", title: "A", location: "", category: "work" as const, start: "2026-11-16T08:00:00Z", end: "2026-11-17T08:00:00Z", allDay: false, timezone: PRAGUE, recurring: false, subscriptionId: null }
     const map = groupByDay([o], PRAGUE)
     expect([...map.keys()]).toEqual(["2026-11-16", "2026-11-17"])
   })

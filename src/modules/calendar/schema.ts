@@ -205,6 +205,8 @@ export type Occurrence = {
   allDay: boolean
   timezone: string
   recurring: boolean
+  /** Copied from a subscribed calendar (read-only here): its subscription. */
+  subscriptionId: string | null
 }
 
 /** A task due on a day (from the tasks module), shown beside the events. */
@@ -221,7 +223,12 @@ export type DayTask = {
   overdueSince?: string
 }
 
-export type EventDetail = EventFields & { id: string; recurrenceText: string | null }
+export type EventDetail = EventFields & {
+  id: string
+  recurrenceText: string | null
+  /** Copied from a subscribed calendar: edit it there. */
+  source: { subscriptionId: string; name: string } | null
+}
 
 export type FeedInfo = { url: string; createdAt: string } | null
 

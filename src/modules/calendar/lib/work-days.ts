@@ -12,17 +12,15 @@ const clock = (iso: string, timeZone: string) => {
   return `${String(w.hour).padStart(2, "0")}:${String(w.minute).padStart(2, "0")}`
 }
 
-/** The day's shift: the earliest Work event starting on `date` (all-day ones count, as "all day"). */
+/**
+ * The day's shift: the earliest timed Work event starting on `date`. All-day
+ * Work events don't count: a subscribed rota marks vacation and sick leave
+ * as all-day entries, and a shift always has hours.
+ */
 export function shiftOn(occurrences: Occurrence[], date: string, timeZone: string): WorkShift | null {
-  const starts = (o: Occurrence) => (o.allDay ? o.start.slice(0, 10) : formatIsoDate(wallClock(new Date(o.start), timeZone)))
   const shift = occurrences
-    .filter((o) => o.category === "work" && starts(o) === date)
+    .filter((o) => o.category === "work" && !o.allDay && formatIsoDate(wallClock(new Date(o.start), timeZone)) === date)
     .sort((a, b) => a.start.localeCompare(b.start))[0]
   if (!shift) return null
-  return {
-    title: shift.title,
-    location: shift.location,
-    from: shift.allDay ? "" : clock(shift.start, timeZone),
-    to: shift.allDay ? "" : clock(shift.end, timeZone),
-  }
+  return { title: shift.title, location: shift.location, from: clock(shift.start, timeZone), to: clock(shift.end, timeZone) }
 }
