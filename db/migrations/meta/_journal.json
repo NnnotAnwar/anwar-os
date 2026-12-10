@@ -477,6 +477,20 @@
       "when": 1796921402838,
       "tag": "0067_calendar_subscriptions_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1796923969377,
+      "tag": "0068_weather_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1796923971231,
+      "tag": "0069_weather_settings_rls",
+      "breakpoints": true
     }
   ]
 }

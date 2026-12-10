@@ -8,7 +8,8 @@ Like the other digests it is sent first and acknowledged after (brief/ack), and
 the bot remembers the day it sent in memory, so a failing ack doesn't repeat it
 every minute.
 
-The card: the date, today's calendar, tasks due today (numbered like /today, so
+The card: the date, one weather line ("🌧 8° / 3°, rain from 15:00", when the
+forecast is available), today's calendar, tasks due today (numbered like /today, so
 a number opens the same task card with Done / Tomorrow) and the overdue count,
 today's habits as tick buttons (the /habits buttons: a tap redraws the brief),
 money this month against the limits or the plan, payments charging today, or
@@ -51,6 +52,23 @@ class BriefCb(CallbackData, prefix="br"):
 
 def is_brief(text: str | None) -> bool:
     return (text or "").startswith(MARKER)
+
+
+def degrees(value: Any) -> str:
+    """8° or −2° (a real minus sign, like the web app)."""
+    n = round(float(value))
+    return f"{'−' if n < 0 else ''}{abs(n)}°"
+
+
+def _weather(data: dict[str, Any]) -> list[str]:
+    """🌧 8° / 3°, rain from 15:00: under the date, right away. Nothing when the forecast is unavailable."""
+    w = data.get("weather")
+    if not w:
+        return []
+    line = f"{esc(w.get('emoji') or '🌡')} {degrees(w['high'])} / {degrees(w['low'])}"
+    if w.get("spell"):
+        line += f", {esc(w['spell'])}"
+    return [line]
 
 
 def _events(data: dict[str, Any]) -> list[str]:
@@ -134,8 +152,8 @@ def _payments(data: dict[str, Any]) -> list[str]:
 
 
 def brief_text(data: dict[str, Any], *, footer: str | None = None) -> str:
-    """☀️ Wednesday 25 Nov, then each part only when there is something to say."""
-    lines = [f"{MARKER} <b>{esc(data['label'])}</b>"]
+    """☀️ Wednesday 25 Nov and the weather, then each part only when there is something to say."""
+    lines = [f"{MARKER} <b>{esc(data['label'])}</b>", *_weather(data)]
     if data.get("clear"):
         lines += ["", "🌤 Nothing planned — a clear day."]
     else:

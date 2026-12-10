@@ -8,12 +8,13 @@ import type { ComparisonRow } from "@/modules/budget/lib/projection"
 import { monthOf } from "@/modules/budget/lib/dates"
 import type { LimitsData, Overview, PlanRow, UpcomingPayment } from "@/modules/budget/schema"
 import type { HabitsDay } from "@/modules/habits/schema"
+import type { BriefWeather } from "@/modules/weather/lib/forecast"
 import { deliveredKeys, recordDeliveries } from "./deliveries"
 import { dailySlot } from "./lib/schedule"
 import { today as agenda, type TodayItem, type TodayTask } from "./service"
 
 // The morning brief: one card at the owner's chosen time (default 08:00, on
-// by default) with the day's calendar, tasks, habits, money and payments.
+// by default) with the weather, the day's calendar, tasks, habits, money and payments.
 // Read through the modules' own actions; runs inside actAs(owner) (api.ts),
 // or as the signed-in owner for the settings, so RLS scopes every query.
 
@@ -50,6 +51,8 @@ export type Brief = {
   /** "Wednesday 25 Nov". */
   label: string
   timezone: string
+  /** "🌧 8° / 3°, rain from 15:00" in parts; null without the module or when the forecast is unavailable. */
+  weather: BriefWeather | null
   events: TodayItem[]
   /** Open tasks due today (numbered on the card, like /today). */
   tasks: TodayTask[]
@@ -81,14 +84,16 @@ export type Brief = {
 /** The brief for the owner's current day. */
 export async function morningBrief(timezone: string, now = new Date()): Promise<Brief> {
   const base = baseUrl()
-  const [tasksOn, habitsOn, budgetOn] = await Promise.all(["tasks", "habits", "budget"].map((m) => hasModule(m)))
+  const [tasksOn, habitsOn, budgetOn, weatherOn] = await Promise.all(["tasks", "habits", "budget", "weather"].map((m) => hasModule(m)))
   const day = await agenda(timezone, now)
   const date = day.day
-  const [counts, habits, money, payments, delivered] = await Promise.all([
+  const [counts, habits, money, payments, weather, delivered] = await Promise.all([
     tasksOn ? runModuleAction<{ overdue: number; today: number }>("tasks", "counts", {}) : { overdue: 0, today: 0 },
     habitsOn ? habitsOf(base) : null,
     budgetOn ? moneyOf(monthOf(date), base) : null,
     budgetOn ? paymentsOn(date, base) : null,
+    // Never holds the brief back: the forecast has its own timeout, and any failure is "no line".
+    weatherOn ? runModuleAction<BriefWeather | null>("weather", "brief", {}).catch(() => null) : null,
     deliveredKeys("brief", [date]).then((s) => s.has(date)),
   ])
   const tasks = day.tasks.filter((t) => !t.overdue)
@@ -96,6 +101,7 @@ export async function morningBrief(timezone: string, now = new Date()): Promise<
     date,
     label: day.date,
     timezone,
+    weather,
     events: day.events,
     tasks,
     tasksToday: Math.max(counts.today, tasks.length),
