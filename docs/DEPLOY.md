@@ -557,7 +557,8 @@ and can be deleted.
 ## 14. Connect osbot
 
 osbot is your own bot for the platform (`bots/osbot/README.md`): quick capture
-(forward anything → Inbox, task, note, link, idea), `/ask` the AI assistant (§20),
+(forward anything → Inbox, task, note, link, idea; voice messages via ElevenLabs, §20),
+`/ask` the AI assistant (§20),
 `/today`, calendar reminders
 ("⏰ Dentist in 30 min · 14:00") and new-feedback alerts. It only ever answers
 your chat. It has no database access: it calls web's internal API
@@ -996,3 +997,40 @@ New tables (migration from `db/modules/assistant.sql` + the generated table migr
 `assistant_conversations`, `assistant_messages` (append-only), `assistant_usage` (token log).
 `0072_assistant_telegram` adds `assistant_conversations.telegram` (the conversation `/ask`
 continues; at most one per owner); the `migrate` job applies it on deploy.
+
+### Voice messages to osbot (ElevenLabs)
+
+A voice message to osbot is transcribed by ElevenLabs Speech-to-Text (Scribe) and then
+handled like typed text: the bot replies with `🎙 Heard` and the transcript, and saves it to
+the Inbox (↩ Undo offers the other places). Captioned `/ask`, sent as the answer to the
+`/ask` prompt, or with 🤖 Ask the assistant instead under the transcript, it goes to the
+assistant. The language is detected (Russian, Czech, English all work).
+
+How it runs: the bot downloads the recording from Telegram and posts it to web
+(`POST /api/internal/osbot/voice`, signed like every osbot call); web sends it to
+`api.elevenlabs.io` and answers with the text. The key lives on web only, the audio is not
+stored (ElevenLabs keeps requests per its own policy; zero retention is an enterprise
+option), and each message logs its seconds in `assistant_usage` (kind `voice`).
+
+1. In ElevenLabs: **Developers → API keys → Create key**, name it `anwar-os`. Restricting
+   it to Speech to Text is enough.
+2. On the server:
+   ```sh
+   nano /opt/anwar-os/repo/infra/.env
+   # ELEVENLABS_API_KEY=...
+   # optional: VOICE_MONTHLY_LIMIT_MINUTES=120   (default 120; 0 = no cap)
+   # optional: VOICE_MODEL=scribe_v3            (default; scribe_v2 costs the same)
+   dc up -d web
+   ```
+   osbot needs nothing new (it must run a build with the voice handler).
+3. Check: send osbot a short voice message → `🎙 Heard …` and `📥 Saved to Inbox`.
+   **Settings → AI assistant** shows "Voice in Telegram · on" and this month's voice
+   messages, minutes and estimated cost. Without the key osbot answers "Voice messages are
+   off: add ELEVENLABS_API_KEY on the server."
+
+Cost and limits: Scribe is $0.20 per hour of audio, billed per second (a 1-minute note is
+about a third of a cent; on a subscription it comes out of the plan's credits). Messages
+are capped at 5 minutes, 20 per 10 minutes, and `VOICE_MONTHLY_LIMIT_MINUTES` per month
+(default 120 minutes ≈ $0.40); past it osbot says this month's voice minutes are used up.
+Voice does not count toward `ASSISTANT_MONTHLY_LIMIT_USD`. Migration `0073_voice_usage`
+adds `assistant_usage.audio_seconds` and the `voice` kind.

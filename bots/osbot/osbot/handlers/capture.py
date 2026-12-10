@@ -134,6 +134,9 @@ def _original(prompt: Any) -> tuple[str, str | None] | None:
     if original is None:
         return None
     text, url = message_content(original)
+    heard = texts.voice_transcript(text)  # a voice message's "🎙 Heard" (handlers/voice.py)
+    if heard is not None:
+        return heard, url
     return without_command(text), url
 
 

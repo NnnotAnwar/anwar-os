@@ -118,6 +118,12 @@ services:
       ASSISTANT_MAX_TOKENS: ${ASSISTANT_MAX_TOKENS:-}
       ASSISTANT_MONTHLY_LIMIT_USD: ${ASSISTANT_MONTHLY_LIMIT_USD:-}
       RECEIPT_MODEL: ${RECEIPT_MODEL:-}
+      # ElevenLabs Speech-to-Text for osbot's voice messages. Web only: osbot posts
+      # the recording to web. Empty key = osbot says voice is off. Outbound HTTPS
+      # to api.elevenlabs.io. docs/DEPLOY.md §20, "Voice messages to osbot".
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+      VOICE_MODEL: ${VOICE_MODEL:-}
+      VOICE_MONTHLY_LIMIT_MINUTES: ${VOICE_MONTHLY_LIMIT_MINUTES:-}
     expose:
       - "3000"
     networks:

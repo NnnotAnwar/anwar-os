@@ -21,3 +21,15 @@ export type OsbotApiError = InternalApiError
 export { parseInput } from "@/core/internal-api"
 
 export const osbotRoute = internalApi({ name: "osbot api", secretEnv: "OSBOT_API_SECRET", headers: OSBOT_SIGNATURE_HEADERS })
+
+/**
+ * The same API for the one call that carries audio (POST voice): a larger body
+ * limit, everything else as above. Its own replay cache is fine, the signed path
+ * differs.
+ */
+export const osbotUploadRoute = internalApi({
+  name: "osbot api",
+  secretEnv: "OSBOT_API_SECRET",
+  headers: OSBOT_SIGNATURE_HEADERS,
+  maxBodyBytes: 6 * 1024 * 1024,
+})

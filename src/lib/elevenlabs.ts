@@ -38,13 +38,11 @@ export function voiceConfig(env: Record<string, string | undefined> = process.en
   return {
     apiKey: env.ELEVENLABS_API_KEY?.trim() || null,
     model: model && MODEL_ID.test(model) ? model : "scribe_v3",
-    monthlyLimitMinutes: Number.isFinite(limit) && limit > 0 ? limit : Number.isFinite(limit) && limit === 0 ? null : DEFAULT_MONTHLY_MINUTES,
+    // 0 = no cap; anything unreadable keeps the default.
+    monthlyLimitMinutes: limit === 0 ? null : Number.isFinite(limit) && limit > 0 ? limit : DEFAULT_MONTHLY_MINUTES,
   }
 }
 
-export function isVoiceEnabled(): boolean {
-  return voiceConfig().apiKey !== null
-}
 
 /** Estimated cost of `seconds` of audio, in millionths of a US dollar. */
 export function voiceCostMicroUsd(seconds: number): number {
@@ -83,7 +81,7 @@ const elevenLabs: Transcriber = async ({ audio, mime, model, apiKey }) => {
   const form = new FormData()
   form.append("model_id", model)
   form.append("tag_audio_events", "false")
-  form.append("file", new Blob([audio], { type: mime }), mime.includes("ogg") ? "voice.ogg" : "voice")
+  form.append("file", new Blob([new Uint8Array(audio)], { type: mime }), mime.includes("ogg") ? "voice.ogg" : "voice")
   let response: Response
   try {
     // enable_logging stays default: zero retention is for enterprise plans only.

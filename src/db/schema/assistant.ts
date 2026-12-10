@@ -73,10 +73,10 @@ export const assistantMessages = pgTable(
   ],
 )
 
-export const assistantUsageKinds = ["chat", "receipt"] as const
+export const assistantUsageKinds = ["chat", "receipt", "voice"] as const
 export type AssistantUsageKind = (typeof assistantUsageKinds)[number]
 
-/** One row per Claude API response, for the monthly usage line and cost awareness. */
+/** One row per Claude API response (and per osbot voice message transcribed by ElevenLabs), for the monthly usage line and cost awareness. */
 export const assistantUsage = pgTable(
   "assistant_usage",
   {
@@ -90,16 +90,18 @@ export const assistantUsage = pgTable(
     outputTokens: integer("output_tokens").notNull().default(0),
     cacheReadTokens: integer("cache_read_tokens").notNull().default(0),
     cacheWriteTokens: integer("cache_write_tokens").notNull().default(0),
+    /** Voice rows only: seconds of audio transcribed (ElevenLabs bills per second). */
+    audioSeconds: integer("audio_seconds").notNull().default(0),
     /** Estimated cost in millionths of a US dollar (list prices at the time of writing). */
     costMicroUsd: bigint("cost_micro_usd", { mode: "number" }).notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index("assistant_usage_owner_created_idx").on(t.ownerId, t.createdAt.desc()),
-    check("assistant_usage_kind", sql`${t.kind} in ('chat', 'receipt')`),
+    check("assistant_usage_kind", sql`${t.kind} in ('chat', 'receipt', 'voice')`),
     check(
       "assistant_usage_tokens_nonnegative",
-      sql`${t.inputTokens} >= 0 and ${t.outputTokens} >= 0 and ${t.cacheReadTokens} >= 0 and ${t.cacheWriteTokens} >= 0 and ${t.costMicroUsd} >= 0`,
+      sql`${t.inputTokens} >= 0 and ${t.outputTokens} >= 0 and ${t.cacheReadTokens} >= 0 and ${t.cacheWriteTokens} >= 0 and ${t.audioSeconds} >= 0 and ${t.costMicroUsd} >= 0`,
     ),
   ],
 )

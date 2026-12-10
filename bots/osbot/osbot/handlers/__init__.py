@@ -1,6 +1,6 @@
 from aiogram import Router
 
-from . import alerts, assistant, brief, capture, closing, documents, fallback, habits, journal, menu, monthly, today, weekly
+from . import alerts, assistant, brief, capture, closing, documents, fallback, habits, journal, menu, monthly, today, voice, weekly
 from .fallback import on_error
 
 
@@ -8,10 +8,11 @@ def make_routers() -> list[Router]:
     """Fresh routers for one Dispatcher (a router can only be attached once).
 
     Order matters: capture catches every message the others don't (so /ask and
-    its prompt come before it), and the fallback catches every button nobody
-    else handles.
+    its prompt come before it), voice comes before /ask (a voice answer to the
+    /ask prompt is transcribed first), and the fallback catches every button
+    nobody else handles.
     """
-    return [menu.make_router(), today.make_router(), weekly.make_router(), monthly.make_router(), habits.make_router(), brief.make_router(), journal.make_router(), closing.make_router(), documents.make_router(), alerts.make_router(), assistant.make_router(), capture.make_router(), fallback.make_router()]
+    return [menu.make_router(), today.make_router(), weekly.make_router(), monthly.make_router(), habits.make_router(), brief.make_router(), journal.make_router(), closing.make_router(), documents.make_router(), alerts.make_router(), voice.make_router(), assistant.make_router(), capture.make_router(), fallback.make_router()]
 
 
 __all__ = ["make_routers", "on_error"]

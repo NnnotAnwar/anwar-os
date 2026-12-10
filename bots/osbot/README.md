@@ -15,6 +15,7 @@ private bot."
 | `/new` | the next `/ask` starts a new conversation (the old one stays in the app) |
 | any message, forward or URL | "Save this to…" 📥 Inbox · ✅ Task · 📝 Note · 🔗 Link · 💡 Idea · ✕ Cancel |
 | after saving | ↗ Open and ↩ Undo (for 2 hours; Undo offers the other destinations) |
+| voice message | transcribed on the web app (ElevenLabs Speech-to-Text, language detected), then handled like text: `🎙 Heard` + the transcript (with 🤖 Ask the assistant instead), and under it the text saved to the default destination (Inbox) with ↗ Open · ↩ Undo. Captioned `/ask`, sent as the answer to the `/ask` prompt, or starting with "/ask": the transcript goes to the assistant. Up to 5 minutes (longer ones are refused before downloading); without `ELEVENLABS_API_KEY` on web: "Voice messages are off" |
 | reminders | `⏰ Dentist in 30 min · 14:00` with 💤 10 min / 1 h, ✓ Got it, ↗ Open in calendar |
 | feedback alerts | the message quoted, ↗ Open, ✓ Mark read, 🚫 Spam, ↩ Undo |
 | `/week` | the week in review (below), with ↗ Open in app and 🔄 Refresh |
@@ -92,6 +93,7 @@ any mismatch, then acts as the site owner with row-level security on.
 | `POST documents/snooze` | `{ id }`: one more card tomorrow at 10:00; `{ snoozedUntil, label, time }` |
 | `POST assistant` | `{ text }` or `{ decision: approve \| reject, card }`: one assistant turn in the owner's Telegram conversation (`src/modules/assistant/telegram.ts`, up to 150 s; the bot waits 180 s): `{ status, text, cards: [{ id, title, details, destructive }], results, notices, url }`. Refusals: 503 `ai_disabled`, 402 `monthly_limit`, 429 `rate_limited`, 409 `stale` (a card already answered or replaced) |
 | `POST assistant/new` | ends that conversation: `{ ended: id \| null }` |
+| `POST voice` | `{ audio: base64, mime, duration }` (body up to 6 MB): the recording as text, `{ text, language, seconds }` (`src/modules/osbot/voice-routes.ts`; the bot waits 120 s). The audio goes to ElevenLabs and is not stored; the seconds are logged for Settings and the monthly cap. Refusals: 503 `voice_disabled`, 413 `too_long` (over 5 min), 402 `monthly_limit`, 429 `rate_limited`, 502 `voice_failed` (ElevenLabs refused or failed) |
 | `POST ops-alerts/check`, `POST ops-alerts/ack` | server alerts (`osbot/ops_alerts.py`): what started or stopped being wrong since the owner was last told; `{ items: [{ key, event }] }` once sent |
 
 Loops run once a minute, just after the minute turns: heartbeat, reminders,

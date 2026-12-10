@@ -1,0 +1,5 @@
+ALTER TABLE "assistant_usage" DROP CONSTRAINT "assistant_usage_kind";--> statement-breakpoint
+ALTER TABLE "assistant_usage" DROP CONSTRAINT "assistant_usage_tokens_nonnegative";--> statement-breakpoint
+ALTER TABLE "assistant_usage" ADD COLUMN "audio_seconds" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "assistant_usage" ADD CONSTRAINT "assistant_usage_kind" CHECK ("assistant_usage"."kind" in ('chat', 'receipt', 'voice'));--> statement-breakpoint
+ALTER TABLE "assistant_usage" ADD CONSTRAINT "assistant_usage_tokens_nonnegative" CHECK ("assistant_usage"."input_tokens" >= 0 and "assistant_usage"."output_tokens" >= 0 and "assistant_usage"."cache_read_tokens" >= 0 and "assistant_usage"."cache_write_tokens" >= 0 and "assistant_usage"."audio_seconds" >= 0 and "assistant_usage"."cost_micro_usd" >= 0);

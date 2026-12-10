@@ -6,6 +6,7 @@ calls, and the web app acts as the site owner with row-level security on.
 
 from __future__ import annotations
 
+import base64
 import json
 import logging
 from datetime import datetime
@@ -23,6 +24,8 @@ PREFIX = "/api/internal/osbot"
 TIMEOUT = aiohttp.ClientTimeout(total=20, connect=5)
 # One assistant turn: the web app stops it after 150 s (TELEGRAM_TURN_TIMEOUT_MS); wait a little longer.
 ASSISTANT_TIMEOUT = aiohttp.ClientTimeout(total=180, connect=5)
+# A voice message: the upload plus ElevenLabs transcribing up to 5 minutes of audio.
+VOICE_TIMEOUT = aiohttp.ClientTimeout(total=120, connect=5)
 
 
 class ApiError(Exception):
@@ -108,6 +111,14 @@ class OsbotApi:
     async def undo_capture(self, kind: str, item_id: str) -> None:
         """Deletes what `capture` just created (the Undo button)."""
         await self._request("POST", "/capture/undo", payload={"kind": kind, "id": item_id})
+
+    # --- voice messages ------------------------------------------------------------
+
+    async def transcribe(self, audio: bytes, duration: int, mime: str = "audio/ogg") -> dict[str, Any]:
+        """A voice message as text (ElevenLabs, on the web app): {"text", "language", "seconds"}.
+        Refusals: 503 voice_disabled, 413 too_long, 402 monthly_limit, 429 rate_limited, 502 voice_failed."""
+        payload = {"audio": base64.b64encode(audio).decode("ascii"), "mime": mime, "duration": int(duration)}
+        return await self._request("POST", "/voice", payload=payload, timeout=VOICE_TIMEOUT)
 
     # --- the AI assistant (/ask) ---------------------------------------------------
 

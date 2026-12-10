@@ -74,7 +74,9 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
 
 **Telegram bots** (`bots/`, Python + aiogram)
 
-- **osbot**: forward anything to save it as a task, note, link or idea; `/ask` the AI
+- **osbot**: forward anything to save it as a task, note, link or idea; voice messages
+  (up to 5 minutes, Russian, Czech or English) are transcribed by ElevenLabs and saved to
+  the Inbox with the transcript shown, or go to the assistant when captioned `/ask`; `/ask` the AI
   assistant (one ongoing chat, shared with the app; every change waits for ✅ Confirm,
   `/new` starts over); `/today`;
   `/habits` with one-tap check-offs and habit reminders; calendar reminders with

@@ -1,12 +1,15 @@
 import "server-only"
-import { and, eq, gte, sql } from "drizzle-orm"
+import { and, eq, gte, ne, sql } from "drizzle-orm"
 import { asViewer } from "@/core/auth"
 import { assistantUsage, type AssistantUsageKind } from "@/db/schema"
 import { costMicroUsd, tokenCounts } from "@/lib/claude-pricing"
+import { voiceCostMicroUsd } from "@/lib/elevenlabs"
 
-// The token log: one row per Claude API response (chat turns and receipt
-// photos), written as the viewer (RLS: own rows). Feeds the monthly line in
-// Settings and the optional ASSISTANT_MONTHLY_LIMIT_USD stop.
+// The usage log: one row per Claude API response (chat turns and receipt
+// photos) and one per osbot voice message transcribed by ElevenLabs (kind
+// "voice", audio_seconds), written as the viewer (RLS: own rows). Feeds the
+// monthly lines in Settings, the optional ASSISTANT_MONTHLY_LIMIT_USD stop
+// (Claude rows only) and the VOICE_MONTHLY_LIMIT_MINUTES stop (voice rows).
 
 type SdkUsage = Parameters<typeof tokenCounts>[0]
 
@@ -28,6 +31,21 @@ export async function recordUsage(entry: { kind: AssistantUsageKind; model: stri
   }
 }
 
+/** One transcribed voice message; never fails the request. */
+export async function recordVoiceUsage(entry: { model: string; seconds: number }) {
+  const seconds = Math.max(0, Math.ceil(entry.seconds))
+  try {
+    await asViewer((tx) =>
+      tx.insert(assistantUsage).values({ kind: "voice", model: entry.model, audioSeconds: seconds, costMicroUsd: voiceCostMicroUsd(seconds) }),
+    )
+  } catch (error) {
+    console.error("ai usage: could not record voice", error)
+  }
+}
+
+const sinceMonthStart = (timezone: string) =>
+  gte(assistantUsage.createdAt, sql`(date_trunc('month', now() at time zone ${timezone}) at time zone ${timezone})`)
+
 export type MonthlyUsage = {
   requests: number
   inputTokens: number
@@ -37,7 +55,7 @@ export type MonthlyUsage = {
   costMicroUsd: number
 }
 
-/** The viewer's usage since the first of this month (UTC midnight of the month's first day in `timezone`). */
+/** The viewer's Claude usage (voice rows left out) since the first of this month (UTC midnight of the month's first day in `timezone`). */
 export async function monthlyUsage(timezone: string): Promise<MonthlyUsage> {
   const [row] = await asViewer((tx) =>
     tx
@@ -51,10 +69,7 @@ export async function monthlyUsage(timezone: string): Promise<MonthlyUsage> {
       })
       .from(assistantUsage)
       .where(
-        and(
-          eq(assistantUsage.ownerId, sql`app.current_user_id()`),
-          gte(assistantUsage.createdAt, sql`(date_trunc('month', now() at time zone ${timezone}) at time zone ${timezone})`),
-        ),
+        and(eq(assistantUsage.ownerId, sql`app.current_user_id()`), ne(assistantUsage.kind, "voice"), sinceMonthStart(timezone)),
       ),
   )
   return {
@@ -65,4 +80,21 @@ export async function monthlyUsage(timezone: string): Promise<MonthlyUsage> {
     cacheWriteTokens: Number(row?.cacheWriteTokens ?? 0),
     costMicroUsd: Number(row?.costMicroUsd ?? 0),
   }
+}
+
+export type MonthlyVoiceUsage = { messages: number; seconds: number; costMicroUsd: number }
+
+/** The viewer's voice messages since the first of this month (in `timezone`). */
+export async function monthlyVoiceUsage(timezone: string): Promise<MonthlyVoiceUsage> {
+  const [row] = await asViewer((tx) =>
+    tx
+      .select({
+        messages: sql<number>`count(*)::int`,
+        seconds: sql<number>`coalesce(sum(${assistantUsage.audioSeconds}), 0)::bigint`,
+        costMicroUsd: sql<number>`coalesce(sum(${assistantUsage.costMicroUsd}), 0)::bigint`,
+      })
+      .from(assistantUsage)
+      .where(and(eq(assistantUsage.ownerId, sql`app.current_user_id()`), eq(assistantUsage.kind, "voice"), sinceMonthStart(timezone))),
+  )
+  return { messages: Number(row?.messages ?? 0), seconds: Number(row?.seconds ?? 0), costMicroUsd: Number(row?.costMicroUsd ?? 0) }
 }

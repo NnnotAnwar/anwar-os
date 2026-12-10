@@ -43,6 +43,7 @@ HELP = (
     "<b>osbot</b> · what I can do\n\n"
     "<b>Capture</b>\n"
     "Send or forward anything (text, a link, a captioned photo) and tap where it goes.\n"
+    "🎙 A voice message is turned into text and saved to the Inbox (up to 5 minutes); ↩ Undo offers the other places.\n"
     "/task <i>text</i> · add a task; dates work: <code>/task Call the bank tomorrow 10:00 !high</code>\n"
     "/note, /idea, /link <i>text</i> · save straight there\n"
     "/save <i>text</i> · save to the Inbox\n"
@@ -50,7 +51,7 @@ HELP = (
     "<b>Ask</b>\n"
     "/ask <i>question</i> · ask the AI assistant about your tasks, calendar, money and notes, or have it add things; "
     "every change waits for your ✅ Confirm. Same chat as in the app; /new starts a fresh one. "
-    "Plain messages still go to capture.\n\n"
+    "Plain messages still go to capture. A voice message captioned /ask, or sent as the answer to /ask, goes to the assistant.\n\n"
     "<b>Plan</b>\n"
     "/today · calendar, due tasks and new feedback, with Done and Tomorrow buttons\n"
     "/brief · the morning brief: calendar, tasks, habits, money and payments in one card\n"
@@ -79,6 +80,40 @@ NOTHING_TO_SAVE = (
     "I can save text, links and captions. Add a caption to a photo or file, or send the text."
 )
 ASK_TARGET = "<b>Save this to…</b>"
+
+# --- voice messages -----------------------------------------------------------
+
+VOICE_MAX_SECONDS = 5 * 60  # keep in step with VOICE_MAX_SECONDS in src/lib/elevenlabs.ts
+VOICE_HEADER = "🎙 Heard"
+VOICE_TOO_LONG = "🎙 <b>That's too long</b>\nVoice messages can be up to 5 minutes."
+VOICE_EMPTY = "🎙 <b>I couldn't make out any words</b>\nTry again a little closer to the phone."
+VOICE_ASK_BUTTON = "🤖 Ask the assistant instead"
+
+
+def heard_text(transcript: str) -> str:
+    """What was heard, shown under the voice message (the save card replies to it)."""
+    return f"<b>{VOICE_HEADER}</b>\n{esc(transcript)}"
+
+
+def voice_transcript(text: str | None) -> str | None:
+    """The transcript back from a heard_text message (as Telegram returns it: plain text), or None."""
+    head, _, body = (text or "").partition("\n")
+    return body.strip() or None if head.strip() == VOICE_HEADER else None
+
+
+def voice_refusal(code: str, message: str | None) -> str | None:
+    """The web app's voice refusals as one short message, or None for any other error."""
+    if code == "voice_disabled":
+        return "🎙 Voice messages are off: add ELEVENLABS_API_KEY on the server."
+    if code == "too_long":
+        return VOICE_TOO_LONG
+    if code == "monthly_limit":
+        return f"💸 <b>This month's voice minutes are used up</b>\n{esc(message or '')}".rstrip()
+    if code == "rate_limited":
+        return f"⏳ <b>Slow down a little</b>\n{esc(message or '')}".rstrip()
+    if code == "voice_failed":
+        return f"🎙 <b>Couldn't transcribe that</b>\n{esc(message or '')}".rstrip()
+    return None
 
 # Toasts (plain text, ≤ 200 characters).
 GONE = "The original message is gone. Send it again."
