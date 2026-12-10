@@ -90,8 +90,15 @@ VOICE_EMPTY = "🎙 <b>I couldn't make out any words</b>\nTry again a little clo
 VOICE_ASK_BUTTON = "🤖 Ask the assistant instead"
 
 
+# Telegram allows 4096 characters a message; five minutes of fast speech can run
+# past that. The card shows the start, the Inbox and the assistant get it all.
+HEARD_MAX = 3900
+
+
 def heard_text(transcript: str) -> str:
     """What was heard, shown under the voice message (the save card replies to it)."""
+    if len(transcript) > HEARD_MAX:
+        transcript = transcript[:HEARD_MAX].rstrip() + "…"
     return f"<b>{VOICE_HEADER}</b>\n{esc(transcript)}"
 
 

@@ -183,3 +183,11 @@ async def test_transcribe_sends_base64():
     args = client._request.await_args
     assert args.args == ("POST", "/voice")
     assert args.kwargs["payload"] == {"audio": "AAE=", "mime": "audio/ogg", "duration": 3}
+
+
+def test_heard_text_fits_one_telegram_message():
+    long = "слово " * 2000
+    shown = texts.heard_text(long)
+    assert len(shown) < 4096
+    assert texts.voice_transcript(shown.replace("<b>", "").replace("</b>", "")).endswith("…")
+    assert texts.heard_text("short") == "<b>🎙 Heard</b>\nshort"
