@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState, useTransition, type FormEvent, type ReactNode } from "react"
+import { useMemo, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react"
 import { Trash2 } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -15,7 +15,14 @@ import { createEvent, updateEvent } from "../server-actions"
 
 export type EditorState =
   | { mode: "create"; initial: EventFields }
-  | { mode: "edit"; id: string; initial: EventFields; recurrenceText: string | null }
+  | {
+      mode: "edit"
+      id: string
+      initial: EventFields
+      recurrenceText: string | null
+      /** From a subscribed calendar: shown read-only, changed at its source. */
+      source?: { name: string } | null
+    }
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 const selectClass =
@@ -61,10 +68,16 @@ export function EventEditor({
   onDelete: (id: string, title: string) => void
   zones: string[]
 }) {
+  // A read-only (subscribed) event has nothing to type in: focus the sheet
+  // itself so it opens at the top, not scrolled down to the Close button.
+  const sheet = useRef<HTMLDivElement>(null)
+  const readOnly = state?.mode === "edit" && Boolean(state.source)
   return (
     <Dialog open={state !== null} onOpenChange={(open) => !open && onClose()}>
       {/* A bottom sheet on phones, like the other editors; a centred panel from 640px. */}
       <DialogContent
+        ref={sheet}
+        initialFocus={readOnly ? sheet : undefined}
         className={cn(
           "glass glass-menu sheet max-h-[calc(100svh-2rem)] overflow-y-auto overscroll-contain sm:max-w-lg",
           "max-sm:top-auto max-sm:bottom-0 max-sm:max-h-[92svh] max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none max-sm:pt-0 max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))]",
@@ -97,6 +110,7 @@ function EditorForm({
   zones: string[]
 }) {
   const [f, setF] = useState<EventFields>(state.initial)
+  const source = state.mode === "edit" ? (state.source ?? null) : null
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
   const set = <K extends keyof EventFields>(key: K, value: EventFields[K]) => {
@@ -153,11 +167,18 @@ function EditorForm({
   return (
     <form onSubmit={submit} className="grid gap-4">
       <DialogHeader>
-        <DialogTitle className="text-card-title">{state.mode === "edit" ? "Edit event" : "New event"}</DialogTitle>
-        {state.mode === "edit" && state.recurrenceText && (
-          <DialogDescription>Repeats: {state.recurrenceText}. Changes apply to every repeat.</DialogDescription>
+        <DialogTitle className="text-card-title">{source ? "Event" : state.mode === "edit" ? "Edit event" : "New event"}</DialogTitle>
+        {source ? (
+          <DialogDescription>
+            From <span className="text-foreground">{source.name}</span>, a calendar you subscribe to. Change it there: it updates here
+            within 15 minutes.
+          </DialogDescription>
+        ) : (
+          state.mode === "edit" &&
+          state.recurrenceText && <DialogDescription>Repeats: {state.recurrenceText}. Changes apply to every repeat.</DialogDescription>
         )}
       </DialogHeader>
+      <fieldset disabled={Boolean(source)} className="grid min-w-0 gap-4">
 
       <Field label="Title" htmlFor="ev-title">
         <Input id="ev-title" value={f.title} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Dentist" maxLength={200} autoFocus autoComplete="off" required />
@@ -354,12 +375,21 @@ function EditorForm({
         <Textarea id="ev-notes" value={f.notes} onChange={(e) => set("notes", e.target.value)} maxLength={10_000} className="min-h-20" />
       </Field>
 
+      </fieldset>
+
       {error && (
         <p role="alert" className="text-caption rounded-lg bg-error-surface px-2 py-1.5 text-destructive">
           {error}
         </p>
       )}
 
+      {source ? (
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Close
+          </Button>
+        </DialogFooter>
+      ) : (
       <DialogFooter className="items-center">
         {state.mode === "edit" && (
           <Button type="button" variant="ghost" className="mr-auto text-destructive" onClick={() => onDelete(state.id, f.title)}>
@@ -371,6 +401,7 @@ function EditorForm({
           {state.mode === "edit" ? "Save changes" : "Add event"}
         </Button>
       </DialogFooter>
+      )}
     </form>
   )
 }

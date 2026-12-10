@@ -49,7 +49,7 @@ export function FeedDialog({ initial }: { initial: FeedInfo }) {
     <Dialog>
       <DialogTrigger render={<Button variant="outline" size="lg" />}>
         <Rss />
-        <span className="max-sm:sr-only">Subscribe</span>
+        <span className="max-lg:sr-only">Subscribe</span>
       </DialogTrigger>
       <DialogContent className="glass glass-menu sm:max-w-md">
         <DialogHeader>

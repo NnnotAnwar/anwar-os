@@ -2,14 +2,27 @@ import "server-only"
 import { randomBytes } from "node:crypto"
 import { z } from "zod"
 import { and, asc, eq, gte, ilike, inArray, isNotNull, lt, or } from "drizzle-orm"
-import { asViewer } from "@/core/auth"
+import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import type { Tx } from "@/db"
-import { calendarEvents, calendarFeedTokens, calendarReminders } from "@/db/schema"
+import { calendarEvents, calendarFeedTokens, calendarReminders, calendarSubscriptions } from "@/db/schema"
 import { likeContains } from "@/lib/sql-like"
 import { describeRecurrence, expandEvent, parseRRule } from "./lib/recurrence"
 import {
+  listSubscriptions,
+  refreshSubscriptionsLater,
+  subscribe,
+  subscribeInput,
+  subscriptionIdInput,
+  syncNow,
+  unsubscribe,
+  updateSubscription,
+  updateSubscriptionInput,
+  type Subscription,
+} from "./subscriptions"
+import {
   createEventInput,
+  EventInputError,
   eventIdInput,
   rangeInput,
   searchEventsInput,
@@ -44,6 +57,7 @@ export function occurrencesOf(events: EventRecord[], from: Date, to: Date): Occu
         allDay: e.allDay,
         timezone: e.timezone,
         recurring: e.rrule !== null,
+        subscriptionId: e.subscriptionId,
       })
     }
   }
@@ -51,6 +65,12 @@ export function occurrencesOf(events: EventRecord[], from: Date, to: Date): Occu
   return out.sort(
     (a, b) => a.start.localeCompare(b.start) || Number(b.allDay) - Number(a.allDay) || a.title.localeCompare(b.title),
   )
+}
+
+/** An event copied from a subscribed calendar is changed in its source, not here. */
+async function refuseImported(tx: Tx, id: string) {
+  const [row] = await tx.select({ subscriptionId: calendarEvents.subscriptionId }).from(calendarEvents).where(eq(calendarEvents.id, id))
+  if (row?.subscriptionId) throw new EventInputError("This event comes from a subscribed calendar. Change it there; it updates here within 15 minutes.")
 }
 
 /** Events that could overlap [from, to): one-offs that do, and every series that started before `to`. */
@@ -91,8 +111,11 @@ export const actions = {
       "List the user's calendar between two instants, with recurring events expanded into individual occurrences (each with start, end, all-day flag and category).",
     kind: "read",
     input: rangeInput,
-    handler: ({ from, to }): Promise<Occurrence[]> =>
-      asViewer(async (tx) => occurrencesOf(await eventsIn(tx, from, to), from, to)),
+    handler: async ({ from, to }): Promise<Occurrence[]> => {
+      // Subscribed calendars older than 15 min refresh after this response (subscriptions.ts).
+      await refreshSubscriptionsLater()
+      return asViewer(async (tx) => occurrencesOf(await eventsIn(tx, from, to), from, to))
+    },
   }),
   get: defineAction({
     description: "Get one event with its full details, repeat rule and reminders. Null if it doesn't exist.",
@@ -107,10 +130,14 @@ export const actions = {
           .from(calendarReminders)
           .where(eq(calendarReminders.eventId, id))
         const rule = parseRRule(row.rrule)
+        const [source] = row.subscriptionId
+          ? await tx.select({ name: calendarSubscriptions.name }).from(calendarSubscriptions).where(eq(calendarSubscriptions.id, row.subscriptionId))
+          : []
         return {
           id: row.id,
           ...toEventFields({ ...row, reminders: reminders.map((r) => r.minutes) }),
           recurrenceText: rule ? describeRecurrence(rule, "en", row.allDay, row.timezone) : null,
+          source: row.subscriptionId ? { subscriptionId: row.subscriptionId, name: source?.name ?? "a subscribed calendar" } : null,
         }
       }),
   }),
@@ -132,6 +159,7 @@ export const actions = {
     input: updateEventInput,
     handler: ({ id, ...fields }): Promise<void> =>
       asViewer(async (tx) => {
+        await refuseImported(tx, id)
         const rows = await tx.update(calendarEvents).set(toEventRow(fields)).where(eq(calendarEvents.id, id)).returning({ id: calendarEvents.id })
         if (!rows.length) throw new Error("Event not found")
         await replaceReminders(tx, id, fields.reminders)
@@ -143,8 +171,40 @@ export const actions = {
     input: eventIdInput,
     handler: ({ id }): Promise<void> =>
       asViewer(async (tx) => {
+        await refuseImported(tx, id)
         await tx.delete(calendarEvents).where(eq(calendarEvents.id, id))
       }),
+  }),
+  subscriptions: defineAction({
+    description: "The calendars the user subscribed to (ICS feeds such as Shiftella's shifts): name, masked link, category, last sync, event count.",
+    kind: "read",
+    input: z.object({}),
+    handler: (): Promise<Subscription[]> => listSubscriptions(),
+  }),
+  subscribe: defineAction({
+    description:
+      "Subscribe to an ICS calendar feed (https:// or webcal:// link). Its events are copied into the calendar in the given category (default work) and kept in sync every 15 minutes; they're read-only here.",
+    kind: "write",
+    input: subscribeInput,
+    handler: async (input): Promise<Subscription> => subscribe(input, (await requireViewer()).timezone),
+  }),
+  updateSubscription: defineAction({
+    description: "Rename a subscribed calendar, change the category of its events, or pause/resume it.",
+    kind: "write",
+    input: updateSubscriptionInput,
+    handler: (input): Promise<Subscription> => updateSubscription(input),
+  }),
+  unsubscribe: defineAction({
+    description: "Remove a subscribed calendar and every event it brought in.",
+    kind: "write",
+    input: subscriptionIdInput,
+    handler: (input) => unsubscribe(input),
+  }),
+  syncSubscription: defineAction({
+    description: "Fetch a subscribed calendar now instead of waiting for its 15-minute refresh.",
+    kind: "write",
+    input: subscriptionIdInput,
+    handler: async (input): Promise<Subscription> => syncNow(input, (await requireViewer()).timezone),
   }),
   search: defineAction({
     description: "Find events by text in the title, location or notes. Returns each with its next occurrence from now (or its last one).",

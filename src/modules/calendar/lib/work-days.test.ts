@@ -13,6 +13,7 @@ const occ = (over: Partial<Occurrence>): Occurrence => ({
   allDay: false,
   timezone: "Europe/Prague",
   recurring: true,
+  subscriptionId: null,
   ...over,
 })
 
@@ -26,8 +27,8 @@ describe("shiftOn", () => {
     expect(shiftOn([occ({ start: "2026-12-10T21:00:00.000Z", end: "2026-12-11T03:00:00.000Z" })], "2026-12-11", "Europe/Prague")).toBeNull()
   })
 
-  it("counts an all-day Work event, and picks the earliest of two", () => {
-    expect(shiftOn([occ({ allDay: true, start: "2026-12-11", end: "2026-12-12" })], "2026-12-11", "Europe/Prague")).toMatchObject({ from: "", to: "" })
+  it("needs a shift with hours (an all-day Work event is time off or a note), and picks the earliest of two", () => {
+    expect(shiftOn([occ({ allDay: true, start: "2026-12-11T00:00:00.000Z", end: "2026-12-12T00:00:00.000Z" })], "2026-12-11", "Europe/Prague")).toBeNull()
     const early = occ({ title: "Morning", start: "2026-12-11T06:00:00.000Z" })
     expect(shiftOn([occ({}), early], "2026-12-11", "Europe/Prague")?.title).toBe("Morning")
   })

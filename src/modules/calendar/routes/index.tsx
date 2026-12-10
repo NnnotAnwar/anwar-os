@@ -92,10 +92,11 @@ async function CalendarBody({ searchParams }: Pick<PageProps<"/app/calendar">, "
   const openEventId = eventParam && z.uuid().safeParse(eventParam).success ? eventParam : null
 
   const [from, to] = rangeFor(view, anchor)
-  const [occurrences, feed, tasks] = await Promise.all([
+  const [occurrences, feed, tasks, subscriptions] = await Promise.all([
     actions.range.handler({ from: startOfLocalDay(from, viewer.timezone), to: startOfLocalDay(to, viewer.timezone) }),
     actions.getFeed.handler({}),
     tasksBetween(from, to, formatIsoDate(todayDate)),
+    actions.subscriptions.handler({}),
   ])
 
   return (
@@ -111,6 +112,7 @@ async function CalendarBody({ searchParams }: Pick<PageProps<"/app/calendar">, "
       openEventId={openEventId}
       openNew={one(params.new) === "1"}
       feed={feed}
+      subscriptions={subscriptions}
     />
   )
 }
