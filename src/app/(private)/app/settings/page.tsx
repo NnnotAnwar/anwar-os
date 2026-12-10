@@ -10,6 +10,7 @@ import { AppearanceSettings } from "./appearance-settings"
 import { TelegramStatus } from "@/modules/osbot/components/telegram-status"
 import { BriefSettings } from "@/modules/osbot/components/brief-settings"
 import { readBriefSettings } from "@/modules/osbot/brief"
+import { isClaudeEnabled } from "@/lib/claude"
 import { ApiTokens } from "./api-tokens"
 import { AssistantUsageSection } from "@/modules/assistant/components/usage-section"
 import { SignInMethods } from "./sign-in-methods"
@@ -97,7 +98,7 @@ async function TelegramSection() {
       <div className="glass grid gap-5 rounded-xl p-5">
         <TelegramStatus />
         <div className="border-t border-border/60 pt-5">
-          <BriefSettings settings={await asViewer(readBriefSettings)} timezone={viewer.timezone} />
+          <BriefSettings settings={await asViewer(readBriefSettings)} timezone={viewer.timezone} aiOn={isClaudeEnabled()} />
         </div>
       </div>
     </section>

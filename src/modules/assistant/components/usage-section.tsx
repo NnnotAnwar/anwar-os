@@ -25,7 +25,7 @@ export async function AssistantUsageSection() {
           AI assistant
         </h2>
         <p className="text-sm text-muted-foreground">
-          Claude answers in the Assistant and reads receipt photos in Budget and the expense bot. ElevenLabs turns voice messages to osbot into text.
+          Claude answers in the Assistant, reads receipt photos in Budget and the expense bot, and writes the plan in osbot&apos;s morning brief. ElevenLabs turns voice messages to osbot into text.
         </p>
       </div>
       <div className="glass grid gap-2 rounded-xl p-5" data-testid="assistant-usage">

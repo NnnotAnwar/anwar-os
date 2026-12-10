@@ -526,6 +526,13 @@
       "when": 1796942949782,
       "tag": "0074_usage_kinds_inbox_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796943155234,
+      "tag": "0075_brief_plan",
+      "breakpoints": true
     }
   ]
 }

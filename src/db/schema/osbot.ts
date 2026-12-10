@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm"
-import { boolean, check, foreignKey, index, integer, pgTable, text, time, timestamp, unique, uuid } from "drizzle-orm/pg-core"
+import { boolean, check, date, foreignKey, index, integer, pgTable, primaryKey, text, time, timestamp, unique, uuid } from "drizzle-orm/pg-core"
 import { user } from "./auth"
 import { calendarEvents } from "./calendar"
 import { feedbackItems } from "./feedback"
@@ -120,11 +120,38 @@ export const osbotDeliveries = pgTable(
 
 /**
  * The owner's osbot settings, one row per owner (no row = the defaults): the
- * morning brief, on by default at 08:00 the owner's time. Settings → Telegram.
+ * morning brief, on by default at 08:00 the owner's time, and its AI "Plan for
+ * today" (on by default; written only when ANTHROPIC_API_KEY is set). Settings → Telegram.
  */
 export const osbotSettings = pgTable("osbot_settings", {
   ownerId: ownerId().primaryKey(),
   briefEnabled: boolean("brief_enabled").notNull().default(true),
   briefTime: time("brief_time").notNull().default("08:00"),
+  briefPlan: boolean("brief_plan").notNull().default(true),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 })
+
+/**
+ * The morning brief's AI "Plan for today", one row per owner and local day, so
+ * Claude writes it at most once a day: /brief, 🔄 Refresh and the scheduled
+ * send all read this row. A request claims the day (insert, attempts = 1)
+ * before it calls Claude; `plan` stays null until an answer arrives. A failed
+ * attempt may be retried a few minutes later, at most a few times a day
+ * (src/modules/osbot/brief-plan.ts). Rows older than 30 days are pruned.
+ */
+export const osbotBriefPlans = pgTable(
+  "osbot_brief_plans",
+  {
+    ownerId: ownerId(),
+    day: date("day").notNull(),
+    plan: text("plan"),
+    attempts: integer("attempts").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: "osbot_brief_plans_pkey", columns: [t.ownerId, t.day] }),
+    check("osbot_brief_plans_plan_length", sql`${t.plan} is null or char_length(${t.plan}) between 1 and 1000`),
+    check("osbot_brief_plans_attempts_range", sql`${t.attempts} between 1 and 10`),
+  ],
+)

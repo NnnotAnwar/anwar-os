@@ -15,6 +15,8 @@ vi.mock("next/server", async (importOriginal) => ({
 const SECRET = `brief-test-${randomBytes(24).toString("hex")}`
 process.env.OSBOT_API_SECRET = SECRET
 process.env.BETTER_AUTH_URL ??= "http://127.0.0.1:3303"
+// No AI here: the brief's plan is covered by osbot-brief-plan.test.ts with a stand-in for Claude.
+delete process.env.ANTHROPIC_API_KEY
 
 const routes = await import("@/modules/osbot/brief-routes")
 const { actAs, loadViewer } = await import("@/core/auth")
@@ -97,9 +99,9 @@ afterAll(async () => {
 describe("osbot_settings", () => {
   it("is on at 08:00 without a row, and each user sees only their own", async () => {
     const bobViewer = await loadViewer(bob)
-    expect(await actAs(bobViewer!, () => asViewer(readBriefSettings))).toEqual({ briefEnabled: true, briefTime: "08:00" })
-    await actAs(bobViewer!, () => saveBriefSettings({ briefEnabled: false, briefTime: "07:15" }))
-    expect(await actAs(bobViewer!, () => asViewer(readBriefSettings))).toEqual({ briefEnabled: false, briefTime: "07:15" })
+    expect(await actAs(bobViewer!, () => asViewer(readBriefSettings))).toEqual({ briefEnabled: true, briefTime: "08:00", briefPlan: true })
+    await actAs(bobViewer!, () => saveBriefSettings({ briefEnabled: false, briefTime: "07:15", briefPlan: false }))
+    expect(await actAs(bobViewer!, () => asViewer(readBriefSettings))).toEqual({ briefEnabled: false, briefTime: "07:15", briefPlan: false })
     const [row] = await admin`select owner_id, brief_time::text from osbot_settings where owner_id = ${bob}`
     expect(row).toEqual({ owner_id: bob, brief_time: "07:15:00" })
     const others = await sqlAs(owner, (sql) => sql`select count(*)::int as n from osbot_settings where owner_id = ${bob}`)
@@ -136,6 +138,7 @@ describe("osbot brief API (as the site owner)", () => {
     expect(json.habits.date).toBe(today)
     expect(json.habits.habits.find((h: { id: string }) => h.id === habit)).toMatchObject({ emoji: "🧘", done: false })
     expect(json.clear).toBe(false)
+    expect(json.plan).toBeNull()
     expect(typeof json.overdue).toBe("number")
   })
 

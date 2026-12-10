@@ -6,15 +6,19 @@ import type { Tx } from "@/db"
 import { osbotSettings } from "@/db/schema"
 import type { ComparisonRow } from "@/modules/budget/lib/projection"
 import { monthOf } from "@/modules/budget/lib/dates"
+import { formatMoney } from "@/modules/budget/lib/money"
 import type { LimitsData, Overview, PlanRow, UpcomingPayment } from "@/modules/budget/schema"
 import type { HabitsDay } from "@/modules/habits/schema"
 import type { BriefWeather } from "@/modules/weather/lib/forecast"
+import { briefPlan } from "./brief-plan"
 import { deliveredKeys, recordDeliveries } from "./deliveries"
+import { clockIn, moneyFacts, type PlanFacts } from "./lib/plan"
 import { dailySlot } from "./lib/schedule"
 import { today as agenda, type TodayItem, type TodayTask } from "./service"
 
 // The morning brief: one card at the owner's chosen time (default 08:00, on
-// by default) with the weather, the day's calendar, tasks, habits, money and payments.
+// by default) with the weather, the day's calendar, tasks, habits, money and payments,
+// and an optional AI "Plan for today" written from those (brief-plan.ts).
 // Read through the modules' own actions; runs inside actAs(owner) (api.ts),
 // or as the signed-in owner for the settings, so RLS scopes every query.
 
@@ -26,16 +30,19 @@ function baseUrl() {
 const NEAR_LIMIT_PERCENT = 90
 const NEAR_SHOWN = 3
 
-export type BriefSettings = { briefEnabled: boolean; briefTime: string }
-export const DEFAULT_BRIEF_SETTINGS: BriefSettings = { briefEnabled: true, briefTime: "08:00" }
+/** briefPlan: the AI "Plan for today" (written only when ANTHROPIC_API_KEY is set). */
+export type BriefSettings = { briefEnabled: boolean; briefTime: string; briefPlan: boolean }
+export const DEFAULT_BRIEF_SETTINGS: BriefSettings = { briefEnabled: true, briefTime: "08:00", briefPlan: true }
 
 const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a time like 08:00.")
-export const briefSettingsInput = z.object({ briefEnabled: z.boolean(), briefTime: clockTime })
+export const briefSettingsInput = z.object({ briefEnabled: z.boolean(), briefTime: clockTime, briefPlan: z.boolean() })
 
 export async function readBriefSettings(tx: Tx): Promise<BriefSettings> {
-  const [row] = await tx.select({ briefEnabled: osbotSettings.briefEnabled, briefTime: osbotSettings.briefTime }).from(osbotSettings)
+  const [row] = await tx
+    .select({ briefEnabled: osbotSettings.briefEnabled, briefTime: osbotSettings.briefTime, briefPlan: osbotSettings.briefPlan })
+    .from(osbotSettings)
   if (!row) return DEFAULT_BRIEF_SETTINGS
-  return { briefEnabled: row.briefEnabled, briefTime: row.briefTime.slice(0, 5) }
+  return { briefEnabled: row.briefEnabled, briefTime: row.briefTime.slice(0, 5), briefPlan: row.briefPlan }
 }
 
 export async function saveBriefSettings(input: z.infer<typeof briefSettingsInput>): Promise<BriefSettings> {
@@ -76,6 +83,8 @@ export type Brief = {
   payments: { items: { title: string; amountMinor: number; currency: string; subscription: boolean }[]; url: string } | null
   /** Nothing in the calendar, no tasks, habits or payments: "a clear day". */
   clear: boolean
+  /** The AI "Plan for today": 2–4 plain lines, or null (off, no key, over budget, slow or failed). */
+  plan: string | null
   /** Already sent by the morning loop (brief/ack). */
   delivered: boolean
   url: string
@@ -87,7 +96,7 @@ export async function morningBrief(timezone: string, now = new Date()): Promise<
   const [tasksOn, habitsOn, budgetOn, weatherOn] = await Promise.all(["tasks", "habits", "budget", "weather"].map((m) => hasModule(m)))
   const day = await agenda(timezone, now)
   const date = day.day
-  const [counts, habits, money, payments, weather, delivered] = await Promise.all([
+  const [counts, habits, money, payments, weather, delivered, settings] = await Promise.all([
     tasksOn ? runModuleAction<{ overdue: number; today: number }>("tasks", "counts", {}) : { overdue: 0, today: 0 },
     habitsOn ? habitsOf(base) : null,
     budgetOn ? moneyOf(monthOf(date), base) : null,
@@ -95,9 +104,10 @@ export async function morningBrief(timezone: string, now = new Date()): Promise<
     // Never holds the brief back: the forecast has its own timeout, and any failure is "no line".
     weatherOn ? runModuleAction<BriefWeather | null>("weather", "brief", {}).catch(() => null) : null,
     deliveredKeys("brief", [date]).then((s) => s.has(date)),
+    asViewer(readBriefSettings),
   ])
   const tasks = day.tasks.filter((t) => !t.overdue)
-  return {
+  const brief: Brief = {
     date,
     label: day.date,
     timezone,
@@ -110,8 +120,30 @@ export async function morningBrief(timezone: string, now = new Date()): Promise<
     money,
     payments,
     clear: !day.events.length && !tasks.length && !counts.overdue && !habits?.total && !payments?.items.length,
+    plan: null,
     delivered,
     url: `${base}/app`,
+  }
+  const facts = planFacts(brief, day.tasks.filter((t) => t.overdue), now)
+  brief.plan = await briefPlan(facts, { day: date, enabled: settings.briefPlan, timezone })
+  return brief
+}
+
+/** What the plan is written from: the brief itself, plus the overdue tasks' titles. */
+function planFacts(brief: Brief, overdue: TodayTask[], now: Date): PlanFacts {
+  return {
+    label: brief.label,
+    now: clockIn(brief.timezone, now),
+    timezone: brief.timezone,
+    weather: brief.weather,
+    events: brief.events.map((e) => ({ time: e.time, title: e.title, location: e.location })),
+    tasks: brief.tasks.map((t) => ({ title: t.title, time: t.time })),
+    tasksToday: brief.tasksToday,
+    overdue: overdue.map((t) => ({ title: t.title })),
+    overdueCount: brief.overdue,
+    habits: (brief.habits?.habits ?? []).map((h) => ({ name: h.name, done: h.done })),
+    money: brief.money ? moneyFacts(brief.money) : [],
+    payments: (brief.payments?.items ?? []).map((p) => `${p.title} ${formatMoney(p.amountMinor, p.currency)}`),
   }
 }
 

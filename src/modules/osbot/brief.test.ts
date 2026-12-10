@@ -6,10 +6,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const state = vi.hoisted(() => ({
   modules: new Set(["tasks", "habits", "budget"]),
-  settings: { briefEnabled: true, briefTime: "08:00" },
+  settings: { briefEnabled: true, briefTime: "08:00", briefPlan: true },
   delivered: new Set<string>(),
   actions: {} as Record<string, unknown>,
+  plan: null as string | null,
 }))
+
+// The plan's cache and Claude call are tested in lib/plan.test.ts and db/tests/osbot-brief-plan.test.ts.
+const briefPlan = vi.hoisted(() => vi.fn<(facts: unknown, options: unknown) => Promise<string | null>>(async () => state.plan))
+vi.mock("./brief-plan", () => ({ briefPlan }))
 
 vi.mock("server-only", () => ({}))
 vi.mock("@/core/auth", () => ({ asViewer: vi.fn(async () => state.settings) }))
@@ -58,7 +63,9 @@ const limit = (name: string, limitMinor: number, spentMinor: number) => ({
 beforeEach(() => {
   process.env.BETTER_AUTH_URL = "https://os.example"
   state.modules = new Set(["tasks", "habits", "budget"])
-  state.settings = { briefEnabled: true, briefTime: "08:00" }
+  state.settings = { briefEnabled: true, briefTime: "08:00", briefPlan: true }
+  state.plan = null
+  briefPlan.mockClear()
   state.delivered = new Set()
   state.actions = {
     "tasks.counts": { overdue: 1, today: 1 },
@@ -120,6 +127,35 @@ describe("morningBrief", () => {
       items: [{ title: "Netflix", amountMinor: 29_900, currency: "CZK", subscription: true }],
       url: "https://os.example/app/budget/subscriptions",
     })
+  })
+
+  it("asks for the plan with the brief's own facts and carries the answer", async () => {
+    state.plan = "Bank call at 10:00 first.\nLeave for the dentist by 13:40."
+    const brief = await morningBrief("Europe/Prague", new Date("2026-11-25T07:00:00Z"))
+    expect(brief.plan).toBe(state.plan)
+    expect(briefPlan).toHaveBeenCalledTimes(1)
+    const [facts, options] = briefPlan.mock.calls[0]!
+    expect(options).toEqual({ day: "2026-11-25", enabled: true, timezone: "Europe/Prague" })
+    expect(facts).toMatchObject({
+      label: "Wednesday 25 Nov",
+      now: "08:00",
+      events: [{ time: "14:00 – 15:00", title: "Dentist", location: "Vinohradská 1" }],
+      tasks: [{ title: "Call the bank", time: "10:00" }],
+      overdue: [{ title: "Pay rent" }],
+      overdueCount: 1,
+      habits: [
+        { name: "Stretch", done: true },
+        { name: "Read", done: false },
+      ],
+      payments: [expect.stringMatching(/^Netflix CZK\s299$/)],
+    })
+    expect((facts as { money: string[] }).money[1]).toMatch(/^CZK\s1,700 left of the monthly limits$/)
+
+    state.settings = { briefEnabled: true, briefTime: "08:00", briefPlan: false }
+    state.plan = null
+    const off = await morningBrief("Europe/Prague", new Date("2026-11-25T07:00:00Z"))
+    expect(briefPlan.mock.calls[1]![1]).toMatchObject({ enabled: false })
+    expect(off.plan).toBeNull()
   })
 
   it("carries the weather line, and drops it when the forecast fails or the module is off", async () => {
@@ -188,9 +224,9 @@ describe("briefDue", () => {
   })
 
   it("follows the owner's time and switch", async () => {
-    state.settings = { briefEnabled: true, briefTime: "06:30" }
+    state.settings = { briefEnabled: true, briefTime: "06:30", briefPlan: true }
     expect((await briefDue(TZ, new Date("2026-11-25T05:30:00Z"))).due).toBe(true)
-    state.settings = { briefEnabled: false, briefTime: "06:30" }
+    state.settings = { briefEnabled: false, briefTime: "06:30", briefPlan: true }
     expect((await briefDue(TZ, new Date("2026-11-25T05:30:00Z"))).due).toBe(false)
   })
 })
