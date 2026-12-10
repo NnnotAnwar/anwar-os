@@ -55,15 +55,17 @@ Everything private stays private; what's public is chosen item by item.
 | Today | The day at a glance: calendar, due tasks, reminders and widgets from every module, in your order (Edit Today: drag, hide, reset) |
 | Tasks | Lists, due dates, priorities and repeats, typed in plain words |
 | Inbox | Capture now, sort later (also the PWA share target) |
-| Notes | Autosaving editor with pinning and search |
-| Calendar | Events, recurrence, reminders and an ICS feed |
-| Budget | Accounts, categories, monthly limits per category, plans, goals, subscriptions and recurring payments |
+| Notes | Block editor (slash menu, drag handles, checklists, images) that still saves Markdown; emoji icons, covers, pages inside pages, a trash with restore; works offline |
+| Calendar | Events, recurrence, reminders and an ICS feed; subscribe to other calendars by ICS link (Shiftella shifts become Work events, kept in sync every 15 min, read-only here); overdue tasks show on today |
+| Budget | Accounts, categories, monthly limits per category, plans, goals, subscriptions and recurring payments; a money-flow (Sankey) chart from income to spending |
+| Weather | Now, the rest of today by the hour and the next days (Open-Meteo, cached) for a chosen place; a Today tile and a line in the morning brief |
+| Documents | Passports, permits, licences and insurance with expiry reminders; a phone scanner that straightens the card and reads dates and MRZ |
 | Habits | Daily habits on chosen weekdays with streaks, ticked off on Today or in Telegram |
 | Files | Knowledge base: folders, uploads to object storage, markdown documents |
-| Links, Ideas, Projects, CV | Private by default, publish item by item to the public site |
+| Links, Ideas, Projects, CV | Private by default, publish item by item to the public site; the CV can be imported from a LaTeX résumé |
 | Goals | A few goals per year, counted by a number or by linked tasks and projects; progress on Today |
 | Feedback | Complaints and suggestions from the public form, with status; a Contact tab for job offers and projects, answered by email |
-| Ops | Server control panel: status, logs, restart and deploy of each service |
+| Ops | Server control panel: status, logs, restart and deploy of each service; files storage check and a monthly restore drill of the backups |
 | Bots | Telegram bot stats and settings |
 | Monthly report | The month in numbers against the month before: spending by category, subscriptions, tasks, captures, site views; as a page, a PDF in Files → Reports, and on the 1st in Telegram |
 
@@ -75,10 +77,13 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
 - **osbot**: forward anything to save it as a task, note, link or idea; `/today`;
   `/habits` with one-tap check-offs and habit reminders; calendar reminders with
   snooze; new-feedback and contact-form alerts; `/week` and the Sunday
-  review; `/month` and last month's report (with its PDF) on the 1st. Talks to the app only through
-  an HMAC-signed internal API.
+  review; `/month` and last month's report (with its PDF) on the 1st; the weather in
+  the morning brief; on work days (a Work event in the calendar) the shift's closing
+  checklist at 22:20, ticked off in Telegram and reset each day (`/closing`). Talks to
+  the app only through an HMAC-signed internal API.
 - **Expense bot**: type `250 coffee`, pick a category, done. Every expense is a Budget
-  transaction; day / week / month summaries, history and CSV export.
+  transaction; day / week / month summaries, history and CSV export. On work days it
+  asks for the day's tips at 23:30 and saves the reply as income.
 
 ## Architecture
 
