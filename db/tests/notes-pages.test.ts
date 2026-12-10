@@ -83,3 +83,55 @@ describe("icon", () => {
     expect(code).toBe("23514")
   })
 })
+
+async function insertFile(owner: string, mime = "image/png") {
+  const [row] = await as(owner, (sql) => sql<{ id: string }[]>`
+    insert into files_files (name, size_bytes, mime, storage_key)
+    values ('cover.png', 1234, ${mime}, ${`${owner}/${crypto.randomUUID()}`}) returning id`)
+  return row!.id
+}
+
+describe("cover", () => {
+  it("links one of the owner's pictures and clears when the file is deleted", async () => {
+    const { id } = await asUser(alice, () => actions.create.handler({ title: "With a cover", body: "" }))
+    const file = await insertFile(alice)
+    await asUser(alice, () => actions.setCover.handler({ id, fileId: file }))
+    expect((await asUser(alice, () => actions.get.handler({ id })))!.coverFileId).toBe(file)
+    await as(alice, (sql) => sql`delete from files_files where id = ${file}`)
+    expect((await asUser(alice, () => actions.get.handler({ id })))!.coverFileId).toBeNull()
+  })
+
+  it("can be removed", async () => {
+    const { id } = await asUser(alice, () => actions.create.handler({ title: "Cover off", body: "" }))
+    const file = await insertFile(alice)
+    await asUser(alice, () => actions.setCover.handler({ id, fileId: file }))
+    await asUser(alice, () => actions.setCover.handler({ id, fileId: null }))
+    expect((await asUser(alice, () => actions.get.handler({ id })))!.coverFileId).toBeNull()
+  })
+
+  it("must be a picture", async () => {
+    const { id } = await asUser(alice, () => actions.create.handler({ title: "PDF cover", body: "" }))
+    const pdf = await insertFile(alice, "application/pdf")
+    await expect(asUser(alice, () => actions.setCover.handler({ id, fileId: pdf }))).rejects.toThrow("picture")
+  })
+
+  it("can't point at someone else's file, even by a guessed id", async () => {
+    const bobsFile = await insertFile(bob)
+    const { id } = await asUser(alice, () => actions.create.handler({ title: "Sneaky", body: "" }))
+    // The action can't see Bob's file at all…
+    await expect(asUser(alice, () => actions.setCover.handler({ id, fileId: bobsFile }))).rejects.toThrow()
+    // …and the table refuses it directly too (foreign-key checks skip RLS; the policy doesn't).
+    expect(await pgError(as(alice, (sql) => sql`update notes_notes set cover_file_id = ${bobsFile} where id = ${id}`))).toBe("42501")
+    expect(
+      await pgError(as(alice, (sql) => sql`insert into notes_notes (title, cover_file_id) values ('forged', ${bobsFile})`)),
+    ).toBe("42501")
+  })
+
+  it("doesn't stop other edits of a note with a cover", async () => {
+    const { id } = await asUser(alice, () => actions.create.handler({ title: "Edit me", body: "" }))
+    const file = await insertFile(alice)
+    await asUser(alice, () => actions.setCover.handler({ id, fileId: file }))
+    await asUser(alice, () => actions.update.handler({ id, title: "Edited", body: "- [ ] still fine" }))
+    expect((await asUser(alice, () => actions.get.handler({ id })))!.title).toBe("Edited")
+  })
+})

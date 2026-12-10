@@ -4,13 +4,14 @@ import { and, desc, eq, ilike, like, ne, or, sql } from "drizzle-orm"
 import { asViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import type { Tx } from "@/db"
-import { notesNotes } from "@/db/schema"
+import { filesFiles, notesNotes } from "@/db/schema"
 import { likeContains } from "@/lib/sql-like"
 import { slugify } from "@/lib/tags"
 import {
   PUBLIC_NOTES_TAG,
   createNoteInput,
   listNotesInput,
+  noteCoverInput,
   noteIconInput,
   noteIdInput,
   notePublishingInput,
@@ -25,6 +26,7 @@ export const noteColumns = {
   body: notesNotes.body,
   pinned: notesNotes.pinned,
   icon: notesNotes.icon,
+  coverFileId: notesNotes.coverFileId,
   isPublic: notesNotes.isPublic,
   slug: notesNotes.slug,
   excerpt: notesNotes.excerpt,
@@ -38,6 +40,7 @@ type Row = {
   body: string
   pinned: boolean
   icon: string
+  coverFileId: string | null
   isPublic: boolean
   slug: string | null
   excerpt: string
@@ -52,6 +55,7 @@ function toNote(row: Row): Note {
     body: row.body,
     pinned: row.pinned,
     icon: row.icon,
+    coverFileId: row.coverFileId,
     updated_at: row.updatedAt.toISOString(),
     isPublic: row.isPublic,
     slug: row.slug,
@@ -205,6 +209,25 @@ export const actions = droppingPublicCache([PUBLIC_NOTES_TAG], {
         const [row] = await tx
           .update(notesNotes)
           .set({ icon })
+          .where(and(mine, eq(notesNotes.id, id)))
+          .returning({ id: notesNotes.id })
+        if (!row) throw new Error("Note not found")
+      }),
+  }),
+  setCover: defineAction({
+    description:
+      "Set a note's cover picture to one of the user's pictures in Files (by file id), or remove it with null.",
+    kind: "write",
+    input: noteCoverInput,
+    handler: ({ id, fileId }): Promise<void> =>
+      asViewer(async (tx) => {
+        if (fileId) {
+          const [file] = await tx.select({ mime: filesFiles.mime }).from(filesFiles).where(eq(filesFiles.id, fileId))
+          if (!file?.mime.startsWith("image/")) throw new Error("The cover has to be a picture from Files.")
+        }
+        const [row] = await tx
+          .update(notesNotes)
+          .set({ coverFileId: fileId })
           .where(and(mine, eq(notesNotes.id, id)))
           .returning({ id: notesNotes.id })
         if (!row) throw new Error("Note not found")

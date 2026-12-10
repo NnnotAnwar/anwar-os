@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm"
 import { boolean, check, index, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core"
 import { user } from "./auth"
+import { filesFiles } from "./files"
 
 // Module: notes. RLS policies, triggers and grants live in the SQL migrations
 // (the "read published" policy behind /writing: db/modules/notes.sql); Drizzle
@@ -18,6 +19,8 @@ export const notesNotes = pgTable(
     pinned: boolean("pinned").notNull().default(false),
     /** An emoji shown before the title (empty: none). */
     icon: text("icon").notNull().default(""),
+    /** A picture across the top, kept in Files (private; RLS checks it's the owner's own file). */
+    coverFileId: uuid("cover_file_id").references(() => filesFiles.id, { onDelete: "set null" }),
     /** Published on /writing/<slug> while true (the site owner's notes only, RLS). */
     isPublic: boolean("is_public").notNull().default(false),
     slug: text("slug"),

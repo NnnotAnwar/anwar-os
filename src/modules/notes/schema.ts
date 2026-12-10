@@ -32,6 +32,8 @@ export const noteIconInput = z.object({
   icon: z.string().trim().refine(isNoteIcon, "Pick a single emoji."),
 })
 
+export const noteCoverInput = z.object({ id: z.uuid(), fileId: z.uuid().nullable() })
+
 export const noteIdsInput = z.object({ ids: z.array(z.uuid()).min(1).max(200) })
 export const pinNotesInput = z.object({ ids: z.array(z.uuid()).min(1).max(200), pinned: z.boolean() })
 
@@ -67,6 +69,8 @@ export type Note = {
   pinned: boolean
   /** An emoji shown before the title, or "". */
   icon: string
+  /** The cover picture's Files id, or null. */
+  coverFileId: string | null
   updated_at: string
   isPublic: boolean
   slug: string | null

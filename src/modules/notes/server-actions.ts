@@ -7,6 +7,7 @@ import { FilesError } from "@/modules/files/actions"
 import { confirmImage, NotImageError, prepareImage } from "./images"
 import {
   createNoteInput,
+  noteCoverInput,
   noteIconInput,
   noteIdsInput,
   notePublishingInput,
@@ -71,6 +72,18 @@ export async function setNoteIcon(input: { id: string; icon: string }): Promise<
     return { ok: true }
   } catch {
     return { ok: false, error: "The icon wasn't saved. Check your connection and try again." }
+  }
+}
+
+/** The picture across the top: a Files picture's id (uploaded through prepare/confirmNoteImage), or null. */
+export async function setNoteCover(input: { id: string; fileId: string | null }): Promise<BulkResult> {
+  const parsed = noteCoverInput.safeParse(input)
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) }
+  try {
+    await actions.setCover.handler(parsed.data)
+    return { ok: true }
+  } catch {
+    return { ok: false, error: "The cover wasn't saved. Check your connection and try again." }
   }
 }
 
@@ -147,7 +160,7 @@ export async function prepareNoteImage(input: unknown): Promise<ImageResult<{ ur
 }
 
 /** Step 3: the uploaded picture is recorded in Files; its address goes into the note. */
-export async function confirmNoteImage(input: unknown): Promise<ImageResult<{ url: string; name: string }>> {
+export async function confirmNoteImage(input: unknown): Promise<ImageResult<{ id: string; url: string; name: string }>> {
   const parsed = confirmImageInput.safeParse(input)
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) }
   try {

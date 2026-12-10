@@ -470,6 +470,20 @@
       "when": 1796922573713,
       "tag": "0066_notes_icon",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796922776282,
+      "tag": "0067_notes_cover",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1796922777735,
+      "tag": "0068_notes_cover_rls",
+      "breakpoints": true
     }
   ]
 }

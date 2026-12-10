@@ -25,7 +25,7 @@ import { ArrowDown, ArrowUp } from "@/components/icons"
 import { useResolvedTheme } from "@/components/theme/theme-provider"
 import { blocksToMarkdown, markdownToBlocks, remember, type NoteBlock } from "../lib/blocks"
 import { noteSchema } from "../lib/editor-schema"
-import { confirmNoteImage, prepareNoteImage } from "../server-actions"
+import { uploadNoteImage } from "../lib/upload-image"
 
 export type BlockEditorHandle = {
   /** Puts the caret at the start of the first block (Enter in the title). */
@@ -176,11 +176,5 @@ function MoveButton({ direction }: { direction: "up" | "down" }) {
 
 /** A picture from the editor: into Files → Notes (private), shown from the session-checked raw route. */
 async function uploadFile(file: File): Promise<string> {
-  const prepared = await prepareNoteImage({ name: file.name || "Picture", size: file.size, type: file.type })
-  if (!prepared.ok) throw new Error(prepared.error)
-  const put = await fetch(prepared.value.url, { method: "PUT", headers: { "Content-Type": prepared.value.mime }, body: file })
-  if (!put.ok) throw new Error(`Storage refused the picture (${put.status}).`)
-  const confirmed = await confirmNoteImage({ key: prepared.value.key, name: file.name || "Picture", folderId: prepared.value.folderId })
-  if (!confirmed.ok) throw new Error(confirmed.error)
-  return confirmed.value.url
+  return (await uploadNoteImage(file)).url
 }

@@ -42,5 +42,5 @@ export async function prepareImage(input: { name: string; size: number; type: st
 /** Records the uploaded picture; returns the address the note shows it from. */
 export async function confirmImage(input: { key: string; name: string; folderId: string }) {
   const file = await files.confirmUpload.handler(input)
-  return { url: `/app/files/file/${file.id}/raw`, name: file.name }
+  return { id: file.id, url: `/app/files/file/${file.id}/raw`, name: file.name }
 }
