@@ -6,8 +6,16 @@ import { asViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import type { Tx } from "@/db"
 import { cvEducation, cvExperience, cvLanguages, cvProfile, cvSkills } from "@/db/schema"
+import { planImport, writesFor, type ImportPlan } from "./lib/import-plan"
+import { parseLatexResume } from "./lib/latex"
 import {
   PUBLIC_CV_TAG,
+  educationFields,
+  experienceFields,
+  importLatexInput,
+  languageFields,
+  latexSourceInput,
+  skillFields,
   entryRefInput,
   moveEntryInput,
   profileInput,
@@ -209,6 +217,51 @@ export const actions = droppingPublicCache([PUBLIC_CV_TAG], {
         const order = [...ids.filter((id) => rows.some((r) => r.id === id)), ...rows.map((r) => r.id).filter((id) => !listed.has(id))]
         for (const [index, id] of order.entries()) {
           await tx.update(table).set({ sortOrder: index }).where(eq(table.id, id))
+        }
+      }),
+  }),
+  previewLatexImport: defineAction({
+    description:
+      "Read a LaTeX résumé (moderncv, Awesome-CV, Jake's template or a plain article with \\section + itemize) and say what importing it would do: profile fields it would fill or replace, contacts it would add, and per entry (key like experience:0) whether it's new or already in the CV. Changes nothing.",
+    kind: "read",
+    input: latexSourceInput,
+    handler: ({ source }): Promise<ImportPlan> => asViewer(async (tx) => planImport(parseLatexResume(source), await readCv(tx))),
+  }),
+  importLatex: defineAction({
+    description:
+      "Import a LaTeX résumé into the CV: creates the new entries whose keys are listed (keys from previewLatexImport), sets the listed profile fields from the file, and adds missing contacts when contacts is true. Entries the CV already has are never duplicated or changed; the published flag is left alone.",
+    kind: "write",
+    input: importLatexInput,
+    handler: ({ source, ...choice }): Promise<{ created: number; profileFields: number; contacts: number; cv: Cv }> =>
+      asViewer(async (tx) => {
+        const before = await readCv(tx)
+        // The plan is rebuilt here, inside the transaction: whatever the preview said,
+        // entries already in the CV now are skipped.
+        const writes = writesFor(planImport(parseLatexResume(source), before), choice)
+        if (writes.profile || writes.contacts.length) {
+          const contacts = [...(before.profile?.contacts ?? []), ...writes.contacts].slice(0, 12)
+          const set = { ...writes.profile, contacts }
+          await tx.insert(cvProfile).values(set).onConflictDoUpdate({ target: cvProfile.ownerId, set })
+        }
+        const fieldsFor = { experience: experienceFields, education: educationFields, skills: skillFields, languages: languageFields }
+        const next: Partial<Record<EntryKind, number>> = {}
+        let created = 0
+        for (const { kind, fields } of writes.entries) {
+          const parsed = fieldsFor[kind].safeParse({ ...fields, isPublic: true })
+          if (!parsed.success) continue
+          const table = entryTable(kind)
+          if (next[kind] === undefined) {
+            const [last] = await tx.select({ value: max(table.sortOrder) }).from(table).where(mine(table))
+            next[kind] = (last?.value ?? -1) + 1
+          }
+          await tx.insert(table).values({ ...(parsed.data as object), sortOrder: next[kind]++ } as never)
+          created++
+        }
+        return {
+          created,
+          profileFields: Object.keys(writes.profile ?? {}).length,
+          contacts: writes.contacts.length,
+          cv: await readCv(tx),
         }
       }),
   }),

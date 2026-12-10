@@ -89,6 +89,19 @@ export const moveEntryInput = entryRefInput.extend({ direction: z.enum(["up", "d
 export const reorderEntriesInput = z.object({ kind: z.enum(entryKinds), ids: z.array(z.uuid()).min(1).max(500) })
 export const setPublishedInput = z.object({ value: z.boolean() })
 
+/** A LaTeX résumé to preview (read) or import (write). Same file → same plan, so keys from the preview stay valid. */
+export const latexSourceInput = z.object({
+  source: z.string().max(300_000, "That file is over 300 KB; a résumé is far smaller."),
+})
+export const importLatexInput = latexSourceInput.extend({
+  /** Keys of the new entries to create, as the preview listed them ("experience:0"). */
+  entries: z.array(z.string().regex(/^(experience|education|skills|languages):\d+$/)).max(1000),
+  /** Profile fields to take from the file: empty ones are filled, filled ones replaced. */
+  profile: z.array(z.enum(["fullName", "headline", "location", "summary"])).max(4),
+  /** Add the file's contacts the CV doesn't have yet. */
+  contacts: z.boolean(),
+})
+
 export type Profile = Omit<ProfileInput, "contacts"> & { contacts: CvContact[]; updatedAt: string }
 export type Experience = z.infer<typeof experienceFields> & { id: string; updatedAt: string }
 export type Education = z.infer<typeof educationFields> & { id: string; updatedAt: string }
