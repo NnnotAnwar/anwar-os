@@ -179,3 +179,33 @@ async def test_stop_event_stops_polling_and_loops(monkeypatch):
     stop.set()  # what the SIGTERM handler does
     await asyncio.wait_for(task, 2)
     assert dp.stopped
+
+
+async def test_telegram_down_at_start_up_is_retried_and_the_heartbeat_runs_meanwhile(monkeypatch):
+    started = []
+
+    def fake_tasks(bot, api, chat_id, version, started_at, reminders=None):
+        async def forever():
+            started.append(version)
+            await asyncio.Event().wait()
+
+        return [asyncio.create_task(forever())]
+
+    monkeypatch.setattr(app, "background_tasks", fake_tasks)
+    monkeypatch.setattr(app, "STARTUP_RETRY_SECONDS", (0.01,))
+    bot = AsyncMock()
+    bot.delete_webhook.side_effect = [ConnectionResetError("reset by peer"), OSError("unreachable"), True]
+    dp = FakeDispatcher()
+    stop = asyncio.Event()
+    config = Config(bot_token="unused", api_url="http://web:3000", api_secret="x" * 32, owner_chat_id=OWNER, version="v1")
+
+    task = asyncio.create_task(app._poll_until_stopped(bot, dp, SimpleNamespace(), config, datetime.now(UTC), stop))
+    await asyncio.sleep(0.1)
+    assert started == ["v1"]  # the heartbeat loop did not wait for Telegram
+    assert bot.delete_webhook.await_count == 3
+    bot.set_my_commands.assert_awaited_once()
+    assert not task.done()  # still polling, not crashed
+
+    stop.set()
+    await asyncio.wait_for(task, 2)
+    assert dp.stopped

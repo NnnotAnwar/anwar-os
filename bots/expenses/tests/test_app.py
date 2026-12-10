@@ -52,6 +52,31 @@ async def test_stop_event_stops_polling_and_heartbeat(monkeypatch):
     assert dp.stopped
 
 
+async def test_telegram_down_at_start_up_is_retried_and_the_heartbeat_runs_meanwhile(monkeypatch):
+    beats = []
+
+    async def fake_heartbeat(api, version, started_at):
+        beats.append(version)
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(app, "heartbeat_loop", fake_heartbeat)
+    monkeypatch.setattr(app, "STARTUP_RETRY_SECONDS", (0.01,))
+    bot = AsyncMock()
+    bot.delete_webhook.side_effect = [ConnectionResetError("reset by peer"), OSError("unreachable"), True]
+    dp = FakeDispatcher()
+    stop = asyncio.Event()
+
+    task = asyncio.create_task(app._poll_until_stopped(bot, dp, object(), CONFIG, datetime.now(UTC), stop))
+    await asyncio.sleep(0.1)
+    assert beats == ["v1"]  # the heartbeat did not wait for Telegram
+    assert bot.delete_webhook.await_count == 3
+    assert not task.done()  # still polling, not crashed
+
+    stop.set()
+    await asyncio.wait_for(task, 2)
+    assert dp.stopped
+
+
 def test_build_dispatcher_wires_api_owner_and_routers():
     api = object()
     dp = fresh_dispatcher(api, owner_id=7)

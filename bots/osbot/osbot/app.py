@@ -148,6 +148,27 @@ async def run_bot(config: Config) -> None:
     log.info("stopped")
 
 
+# Waits between start-up attempts while Telegram can't be reached: 2, 4, 8 … 60 s.
+STARTUP_RETRY_SECONDS = (2, 4, 8, 15, 30, 60)
+
+
+async def _telegram(bot: Bot, dp: Dispatcher) -> None:
+    """Clears any webhook (retrying until Telegram answers), sets the profile, then polls."""
+    attempt = 0
+    while True:
+        try:
+            await bot.delete_webhook(drop_pending_updates=False)
+            break
+        except Exception as error:
+            wait = STARTUP_RETRY_SECONDS[min(attempt, len(STARTUP_RETRY_SECONDS) - 1)]
+            attempt += 1
+            log.warning(f"Telegram unreachable at start-up ({type(error).__name__}); retrying in {wait} s")
+            await asyncio.sleep(wait)
+    await set_up_profile(bot)
+    # aiogram retries polling errors itself, with its own backoff.
+    await dp.start_polling(bot, handle_signals=False, tasks_shutdown_timeout=SHUTDOWN_TIMEOUT_SECONDS)
+
+
 async def _poll_until_stopped(
     bot: Bot,
     dp: Dispatcher,
@@ -157,13 +178,10 @@ async def _poll_until_stopped(
     stop: asyncio.Event,
     reminders: ReminderMemory | None = None,
 ) -> None:
-    await bot.delete_webhook(drop_pending_updates=False)
-    await set_up_profile(bot)
-
-    polling = asyncio.create_task(
-        dp.start_polling(bot, handle_signals=False, tasks_shutdown_timeout=SHUTDOWN_TIMEOUT_SECONDS),
-        name="polling",
-    )
+    # Telegram comes first in its own task, so a Telegram outage at start-up
+    # neither kills the bot nor holds back the heartbeat to web (which is what
+    # the deploy waits for): it would roll a good image back over a network blip.
+    polling = asyncio.create_task(_telegram(bot, dp), name="polling")
     loops = background_tasks(bot, api, config.owner_chat_id, config.version, started_at, reminders)
     loops += digest_tasks(bot, api, config.owner_chat_id, dp.get("weekly") or WeeklyMemory())
     loops.append(ops_alerts_task(bot, api, config.owner_chat_id, config.app_url))
