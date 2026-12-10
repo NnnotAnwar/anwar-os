@@ -73,7 +73,7 @@ export const assistantMessages = pgTable(
   ],
 )
 
-export const assistantUsageKinds = ["chat", "receipt", "voice"] as const
+export const assistantUsageKinds = ["chat", "receipt", "voice", "inbox", "plan"] as const
 export type AssistantUsageKind = (typeof assistantUsageKinds)[number]
 
 /** One row per Claude API response (and per osbot voice message transcribed by ElevenLabs), for the monthly usage line and cost awareness. */
@@ -98,7 +98,7 @@ export const assistantUsage = pgTable(
   },
   (t) => [
     index("assistant_usage_owner_created_idx").on(t.ownerId, t.createdAt.desc()),
-    check("assistant_usage_kind", sql`${t.kind} in ('chat', 'receipt', 'voice')`),
+    check("assistant_usage_kind", sql`${t.kind} in ('chat', 'receipt', 'voice', 'inbox', 'plan')`),
     check(
       "assistant_usage_tokens_nonnegative",
       sql`${t.inputTokens} >= 0 and ${t.outputTokens} >= 0 and ${t.cacheReadTokens} >= 0 and ${t.cacheWriteTokens} >= 0 and ${t.audioSeconds} >= 0 and ${t.costMicroUsd} >= 0`,

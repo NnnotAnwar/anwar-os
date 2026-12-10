@@ -1,0 +1,2 @@
+ALTER TABLE "assistant_usage" DROP CONSTRAINT "assistant_usage_kind";--> statement-breakpoint
+ALTER TABLE "assistant_usage" ADD CONSTRAINT "assistant_usage_kind" CHECK ("assistant_usage"."kind" in ('chat', 'receipt', 'voice', 'inbox', 'plan'));
