@@ -5,7 +5,14 @@ import postgres from "postgres"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import type { Place } from "@/modules/weather/lib/places"
 
-const fake = vi.hoisted(() => ({ asked: [] as unknown[], down: false }))
+const fake = vi.hoisted(() => {
+  // The fake rain starts at 23:00: at noon there is always a spell ahead,
+  // whatever time the suite runs (Date only; timers stay real for the database).
+  const noon = new Date()
+  noon.setUTCHours(11, 0, 0, 0)
+  vi.useFakeTimers({ toFake: ["Date"], now: noon })
+  return { asked: [] as unknown[], down: false }
+})
 
 // The client caches with "use cache", which only exists inside Next: the parsed
 // forecast is served from here instead (a rainy afternoon, today in Prague).
