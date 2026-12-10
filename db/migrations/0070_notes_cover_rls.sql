@@ -1,4 +1,4 @@
--- Module: notes. A note's cover picture (cover_file_id, 0067) is a plain
+-- Module: notes. A note's cover picture (cover_file_id, 0069) is a plain
 -- foreign key to files_files(id). Foreign-key checks bypass RLS, so without
 -- this a guessed id could point a note at someone else's file. Insert and
 -- update now also require the cover to be the viewer's own file (same rule as

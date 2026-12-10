@@ -1,6 +1,6 @@
 {
-  "id": "a8aeb73a-ea95-4b75-9ba7-0114f4ab3135",
-  "prevId": "1de7e217-e5cc-4005-b42b-0ef6e57b59b4",
+  "id": "72112219-3142-467f-89a8-6ac44f531c9f",
+  "prevId": "60c21ecf-3b98-4eca-871d-d60f6cde3d9c",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -707,12 +707,6 @@
           "notNull": true,
           "default": "''"
         },
-        "parent_id": {
-          "name": "parent_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "cover_file_id": {
           "name": "cover_file_id",
           "type": "uuid",
@@ -761,27 +755,6 @@
         }
       },
       "indexes": {
-        "notes_notes_owner_parent_idx": {
-          "name": "notes_notes_owner_parent_idx",
-          "columns": [
-            {
-              "expression": "owner_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "notes_notes_owner_updated_idx": {
           "name": "notes_notes_owner_updated_idx",
           "columns": [
@@ -880,40 +853,12 @@
           ],
           "onDelete": "set null",
           "onUpdate": "no action"
-        },
-        "notes_notes_parent_fk": {
-          "name": "notes_notes_parent_fk",
-          "tableFrom": "notes_notes",
-          "tableTo": "notes_notes",
-          "columnsFrom": [
-            "owner_id",
-            "parent_id"
-          ],
-          "columnsTo": [
-            "owner_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "notes_notes_owner_id_key": {
-          "name": "notes_notes_owner_id_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "owner_id",
-            "id"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "notes_notes_not_own_parent": {
-          "name": "notes_notes_not_own_parent",
-          "value": "\"notes_notes\".\"parent_id\" is distinct from \"notes_notes\".\"id\""
-        },
         "notes_notes_title_length": {
           "name": "notes_notes_title_length",
           "value": "char_length(\"notes_notes\".\"title\") between 1 and 200"
