@@ -5,6 +5,7 @@ import { z } from "zod"
 import { Skeleton } from "@/components/ui/skeleton"
 import { requireViewer } from "@/core/auth"
 import { actions } from "../actions"
+import { FreshEachVisit } from "../components/fresh-each-visit"
 import { NoteEditor } from "../components/note-editor"
 import { Page } from "@/components/motion"
 
@@ -34,25 +35,30 @@ async function NoteLoader({ params }: Pick<PageProps<"/app/notes/[id]">, "params
   if (!note) notFound()
   const family = await actions.family.handler({ id: note.id })
 
+  // Each visit from a link starts from the saved note: Next keeps a page you
+  // left alive, so it would show the text as it was then (edits from another
+  // device missing). A refresh while typing doesn't remount it.
   return (
-    <NoteEditor
-      // Remount when navigating between notes so editor state never leaks across.
-      key={note.id}
-      mode="edit"
-      id={note.id}
-      initialTitle={note.title}
-      initialBody={note.body}
-      initialPinned={note.pinned}
-      initialIcon={note.icon}
-      initialCoverFileId={note.coverFileId}
-      parentId={note.parentId}
-      ancestors={family.ancestors}
-      pagesInside={family.children}
-      initialUpdatedAt={note.updated_at}
-      initialPublishing={{ isPublic: note.isPublic, slug: note.slug, excerpt: note.excerpt, publishedAt: note.publishedAt }}
-      timezone={viewer.timezone}
-      locale={viewer.locale}
-    />
+    <FreshEachVisit>
+      <NoteEditor
+        // Remount when navigating between notes so editor state never leaks across.
+        key={note.id}
+        mode="edit"
+        id={note.id}
+        initialTitle={note.title}
+        initialBody={note.body}
+        initialPinned={note.pinned}
+        initialIcon={note.icon}
+        initialCoverFileId={note.coverFileId}
+        parentId={note.parentId}
+        ancestors={family.ancestors}
+        pagesInside={family.children}
+        initialUpdatedAt={note.updated_at}
+        initialPublishing={{ isPublic: note.isPublic, slug: note.slug, excerpt: note.excerpt, publishedAt: note.publishedAt }}
+        timezone={viewer.timezone}
+        locale={viewer.locale}
+      />
+    </FreshEachVisit>
   )
 }
 

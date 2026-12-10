@@ -13,6 +13,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { amendQueued, onItemSynced, queueCapture } from "@/lib/offline/client"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
+import { titleFromBody } from "../lib/title"
 import { countWords, taskProgress } from "../lib/checklist"
 import { createNote, deleteNotes, pinNotes, saveNote } from "../server-actions"
 import type { BlockEditorHandle } from "./block-editor"
@@ -99,7 +100,7 @@ function PlainBody({
 
 /**
  * One editor for new and existing notes. Everything autosaves: a new note is
- * created as soon as it has a title, and the URL switches to it in place
+ * created as soon as it has a title (or its first line becomes one), and the URL switches to it in place
  * (history.replaceState) so the editor never remounts mid-sentence.
  *
  * The body is a block editor (./block-editor, BlockNote): what you see is
@@ -165,6 +166,15 @@ export function NoteEditor(props: Props) {
   const persist = useCallback(async (): Promise<void> => {
     clearTimeout(timer.current)
     while (inFlight.current) await inFlight.current
+    // A new note written straight into the body, with no title: its first line
+    // becomes the title (shown in the field), so it still saves.
+    if (!idRef.current && !latest.current.title.trim()) {
+      const derived = titleFromBody(latest.current.body)
+      if (derived) {
+        latest.current = { ...latest.current, title: derived }
+        setTitle(derived)
+      }
+    }
     const snapshot = { ...latest.current }
     if (snapshot.title === saved.current.title && snapshot.body === saved.current.body) return
     if (!snapshot.title.trim()) {

@@ -7,17 +7,32 @@
   /* 16px: iOS doesn't zoom into a field this size when it gets focus. */
   font-size: 1rem;
   line-height: 1.75rem;
-  /* Room for the drag handle and + on the left, where a mouse can reach them. */
   padding-inline: 0;
   padding-bottom: 30vh;
 }
 
-@media (pointer: fine) {
+/* The side menu (+ and the drag handle) hangs in the margin left of the text.
+   It needs a mouse and 3.25rem of margin: a 48rem column next to the 16rem
+   sidebar has that from about 74rem wide. Anywhere else it showed half off
+   screen, so it's hidden there: Enter makes a new block, / opens the block
+   menu, and the formatting bar has move up / down. */
+@media (pointer: fine) and (min-width: 74rem) {
   .note-blocks .bn-editor {
     padding-inline: 3.25rem 0;
   }
   .note-blocks {
     margin-left: -3.25rem;
+  }
+}
+@media not all and (pointer: fine) and (min-width: 74rem) {
+  .note-blocks .bn-side-menu {
+    display: none;
+  }
+  /* The formatting bar wraps onto a second row instead of hiding move up /
+     down past the right edge. */
+  .bn-formatting-toolbar {
+    flex-wrap: wrap;
+    max-width: calc(100vw - 1rem);
   }
 }
 
@@ -78,8 +93,15 @@
   }
 }
 
-/* Move up / down are for a phone; a mouse drags the handle instead. */
-@media (pointer: fine) {
+/* The keyboard shortcuts in the / menu mean nothing on a phone. */
+@media (pointer: coarse) {
+  .bn-suggestion-menu-item[role="option"] > div.text-xs {
+    display: none;
+  }
+}
+
+/* Move up / down stand in for the drag handle where it's hidden (above). */
+@media (pointer: fine) and (min-width: 74rem) {
   .bn-toolbar .note-move-button {
     display: none;
   }
