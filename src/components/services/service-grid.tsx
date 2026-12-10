@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react"
 import { getServices, loadBadges, type Service } from "@/core/services"
 import { cn } from "@/lib/utils"
 import { ServiceCard } from "./service-card"
@@ -41,11 +42,17 @@ export async function ServiceGrid({
   if (list.length === 0) return null
   const badges = await loadBadges(list)
 
+  // Tiles share the row between them (up to 4 a row on phones, 6 wider), so
+  // four pinned services fill it instead of leaving two empty slots.
+  const tiles = { "--tiles-sm": Math.min(list.length, 4), "--tiles": Math.min(list.length, 6) } as CSSProperties
   return (
     <ul
+      style={variant === "tile" ? tiles : undefined}
       className={cn(
         "grid gap-2.5",
-        variant === "tile" ? "grid-cols-4 sm:grid-cols-6" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4",
+        variant === "tile"
+          ? "grid-cols-[repeat(var(--tiles-sm),minmax(0,1fr))] sm:grid-cols-[repeat(var(--tiles),minmax(0,1fr))]"
+          : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4",
         className,
       )}
     >
