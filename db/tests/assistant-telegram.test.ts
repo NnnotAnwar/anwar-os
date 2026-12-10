@@ -29,6 +29,10 @@ const app = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} })
 
 const run = randomBytes(4).toString("hex")
 const alice = `test-assistant-tg-${run}`
+// The osbot route acts as the site owner; on a fresh database (CI) there is
+// none, so the route tests get a stand-in owner, removed afterwards.
+const standInOwner = `test-assistant-tg-owner-${run}`
+let createdOwner = false
 
 const aliceViewer = {
   id: alice,
@@ -99,6 +103,13 @@ const telegramChats = () => as((sql) => sql<{ id: string; title: string }[]>`sel
 
 beforeAll(async () => {
   await admin`insert into auth."user" (id, name, email, email_verified) values (${alice}, 'Alice', ${`${alice}@test.local`}, true)`
+  const [row] = await admin`select app.site_owner_id() as id`
+  if (!row?.id) {
+    createdOwner = true
+    await admin`
+      insert into auth."user" (id, name, email, email_verified, role)
+      values (${standInOwner}, 'Owner', ${`${standInOwner}@test.local`}, true, 'owner')`
+  }
 })
 
 afterAll(async () => {
@@ -106,6 +117,7 @@ afterAll(async () => {
   delete process.env.ANTHROPIC_API_KEY
   delete process.env.ASSISTANT_MONTHLY_LIMIT_USD
   await admin`delete from auth."user" where id = ${alice}`
+  if (createdOwner) await admin`delete from auth."user" where id = ${standInOwner}`
   await Promise.all([admin.end(), app.end()])
 })
 
