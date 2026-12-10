@@ -36,7 +36,7 @@ const ctx = {
 }
 
 /** A stand-in for Claude's structured answer: the text block of the response. */
-function answer(suggestions: Record<string, unknown>[]) {
+function answer(suggestions: unknown[]) {
   return JSON.stringify({ suggestions })
 }
 

@@ -162,12 +162,13 @@ function Review({ proposal, items, onDone }: { proposal: SortProposal; items: In
   return (
     <>
       {/* The body scrolls, not the sheet: the sheet's glass edge is drawn by a pseudo-element that would scroll away. */}
-      <div className="relative grid max-h-[calc(100svh-13rem)] gap-3 overflow-y-auto overscroll-contain p-4 max-sm:max-h-[calc(92svh-12rem)]">
+      <div className="relative flex max-h-[calc(100svh-13rem)] flex-col gap-3 overflow-y-auto overscroll-contain p-4 max-sm:max-h-[calc(92svh-12rem)]">
         <p className="text-meta text-muted-foreground tabular-nums" aria-live="polite">
           {ids.length} item{ids.length === 1 ? "" : "s"} · {picked.length} to file · {kept} stay in the inbox
           {proposal.remaining > 0 && ` · ${proposal.remaining} newer left for the next round`}
         </p>
-        <ul className="glass divide-y divide-hairline overflow-hidden rounded-xl">
+        {/* shrink-0: a clipped (overflow-hidden) list would otherwise be squeezed to fit instead of scrolling. */}
+        <ul className="glass shrink-0 divide-y divide-hairline overflow-hidden rounded-xl">
           {ids.map((id) => (
             <ReviewRow key={id} item={byId.get(id)!} row={rows[id]!} proposal={proposal} onChange={(patch) => update(id, patch)} />
           ))}
