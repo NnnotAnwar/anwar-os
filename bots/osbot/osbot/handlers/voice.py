@@ -22,6 +22,7 @@ import asyncio
 import io
 import logging
 import re
+from collections import OrderedDict
 
 from aiogram import Bot, F, Router, types
 from aiogram.types import ReplyParameters
@@ -39,6 +40,18 @@ log = logging.getLogger(__name__)
 # Telegram lets bots download files up to 20 MB; 5 minutes of voice is ~1–2 MB.
 MAX_BYTES = 4 * 1024 * 1024
 ASK_PREFIX = re.compile(r"^\s*/ask(?:@\w+)?\b[\s,.:;!-]*", re.IGNORECASE)
+# The whole transcript behind each recent "🎙 Heard" card, by (chat, message): the
+# card shows only the start of a long one (texts.HEARD_MAX), and "Ask the
+# assistant instead" should send all of it. Kept in memory, the last few only;
+# after a restart the button falls back to the text on the card.
+FULL_TEXT: OrderedDict[tuple[int, int], str] = OrderedDict()
+FULL_TEXT_KEEP = 50
+
+
+def _remember(chat_id: int, message_id: int, transcript: str) -> None:
+    FULL_TEXT[(chat_id, message_id)] = transcript
+    while len(FULL_TEXT) > FULL_TEXT_KEEP:
+        FULL_TEXT.popitem(last=False)
 
 
 async def download(bot: Bot, file_id: str) -> bytes:
@@ -93,6 +106,7 @@ async def on_voice(message: types.Message, bot: Bot, api: OsbotApi, targets: Cap
     shown = await bot.send_message(
         message.chat.id, texts.heard_text(transcript), reply_parameters=ReplyParameters(message_id=message.message_id), reply_markup=heard_keyboard()
     )
+    _remember(message.chat.id, shown.message_id, transcript)
     # Replies to the transcript, so Undo and Try again find the text (capture._original).
     under = ReplyParameters(message_id=shown.message_id)
     await targets.get()  # refreshes the default if it's stale
@@ -113,6 +127,10 @@ async def on_voice(message: types.Message, bot: Bot, api: OsbotApi, targets: Cap
 async def ask_instead(callback: types.CallbackQuery, api: OsbotApi, asking: asyncio.Lock) -> None:
     card = accessible(callback)
     transcript = texts.voice_transcript(card.text) if card is not None else None
+    if card is not None and transcript is not None:
+        full = FULL_TEXT.get((card.chat.id, card.message_id))
+        if full is not None and full.startswith(transcript.removesuffix("…").rstrip()):
+            transcript = full
     if card is None or transcript is None:
         await callback.answer(texts.GONE, show_alert=True)
         return

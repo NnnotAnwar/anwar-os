@@ -162,6 +162,19 @@ async def test_ask_instead_sends_the_transcript_to_the_assistant():
     assert tg.session.last("SendMessage").text == "Rent is due."
 
 
+async def test_ask_instead_sends_the_whole_of_a_long_transcript(downloads: AsyncMock):
+    long = "word " * 1000 + "the end"
+    tg = voice_tg(long)
+    await tg.send(**voice_message())
+    shown = tg.session.of("SendMessage")[-2].text
+    assert "the end" not in shown  # the card shows only the start
+    tg.api.capture.assert_awaited_once_with("inbox", long.strip())
+    plain = shown.replace("<b>", "").replace("</b>", "")
+    heard = bot_message(plain, message_id=HEARD_ID, reply_markup={"inline_keyboard": [[{"text": texts.VOICE_ASK_BUTTON, "callback_data": "vc:ask"}]]})
+    await tg.press("vc:ask", message=heard)
+    tg.api.assistant.assert_awaited_once_with(long.strip())
+
+
 async def test_ask_instead_on_something_else_is_gone():
     tg = voice_tg()
     await tg.press("vc:ask", message=bot_message("card"))
