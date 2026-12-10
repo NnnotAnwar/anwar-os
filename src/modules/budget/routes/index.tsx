@@ -72,6 +72,16 @@ async function Body({ searchParams }: Pick<Props, "searchParams">) {
             </p>
           </div>
         )}
+        {(overview.incomeMinor > 0 || overview.expenseMinor > 0) && (
+          <Link
+            href={`/app/budget/flow${month === current ? "" : `?month=${month}`}`}
+            transitionTypes={NAV_FORWARD}
+            className="text-caption flex items-center gap-0.5 justify-self-start rounded text-text-accent outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            Where it went: money flow
+            <ArrowUpRight className="size-3" />
+          </Link>
+        )}
         <FxNoteLine note={overview.fx} today={overview.today} locale={locale} unavailableText={null} />
         {overview.otherCurrencies.length > 0 && (
           <p className="text-caption text-muted-foreground tabular-nums">{leftOutText(overview.otherCurrencies, locale)}</p>
