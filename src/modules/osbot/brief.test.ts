@@ -122,6 +122,18 @@ describe("morningBrief", () => {
     })
   })
 
+  it("carries the weather line, and drops it when the forecast fails or the module is off", async () => {
+    expect((await morningBrief("Europe/Prague")).weather).toBeNull()
+    state.modules.add("weather")
+    const line = { place: "Prague", emoji: "🌧", high: 8, low: 3, spell: "rain from 15:00" }
+    state.actions["weather.brief"] = line
+    expect((await morningBrief("Europe/Prague")).weather).toEqual(line)
+    state.actions["weather.brief"] = () => Promise.reject(new Error("Open-Meteo answered 503"))
+    const brief = await morningBrief("Europe/Prague")
+    expect(brief.weather).toBeNull()
+    expect(brief.events).toHaveLength(1)
+  })
+
   it("falls back to the savings plan without limits", async () => {
     state.actions["budget.limits"] = { month: "2026-11", items: [] }
     state.actions["budget.getPlan"] = { plan: { currency: "CZK", monthlyContributionMinor: 1_000_000 }, rows: [] }

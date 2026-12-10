@@ -1,2 +1,0 @@
-ALTER TABLE "notes_notes" ADD COLUMN "cover_file_id" uuid;--> statement-breakpoint
-ALTER TABLE "notes_notes" ADD CONSTRAINT "notes_notes_cover_file_id_files_files_id_fk" FOREIGN KEY ("cover_file_id") REFERENCES "public"."files_files"("id") ON DELETE set null ON UPDATE no action;

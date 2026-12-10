@@ -481,43 +481,29 @@
     {
       "idx": 68,
       "version": "7",
-      "when": 1796922573713,
-      "tag": "0068_notes_icon",
+      "when": 1796923969377,
+      "tag": "0068_weather_settings",
       "breakpoints": true
     },
     {
       "idx": 69,
       "version": "7",
-      "when": 1796922776282,
-      "tag": "0069_notes_cover",
+      "when": 1796923971231,
+      "tag": "0069_weather_settings_rls",
       "breakpoints": true
     },
     {
       "idx": 70,
       "version": "7",
-      "when": 1796922777735,
-      "tag": "0070_notes_cover_rls",
+      "when": 1796924633036,
+      "tag": "0070_notes_pages",
       "breakpoints": true
     },
     {
       "idx": 71,
       "version": "7",
-      "when": 1796922991758,
-      "tag": "0071_notes_nested",
-      "breakpoints": true
-    },
-    {
-      "idx": 72,
-      "version": "7",
-      "when": 1796923347728,
-      "tag": "0072_notes_trash",
-      "breakpoints": true
-    },
-    {
-      "idx": 73,
-      "version": "7",
-      "when": 1796923348418,
-      "tag": "0073_notes_trash_rls",
+      "when": 1796924642695,
+      "tag": "0071_notes_pages_rls",
       "breakpoints": true
     }
   ]

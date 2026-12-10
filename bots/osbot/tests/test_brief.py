@@ -21,6 +21,7 @@ BRIEF = {
     "date": DAY,
     "label": "Wednesday 25 Nov",
     "timezone": "Europe/Prague",
+    "weather": {"place": "Prague", "emoji": "🌧", "high": 8, "low": 3, "spell": "rain from 15:00"},
     "events": [
         {"title": "Standup", "location": "", "allDay": False, "start": "", "end": "", "time": "09:00 – 09:15"},
         {"title": "Dentist <Dr. A>", "location": "Vinohradská 1", "allDay": False, "start": "", "end": "", "time": "14:00 – 15:00"},
@@ -74,6 +75,7 @@ CLEAR = {
 def test_the_card_lists_the_day():
     text = brief_text(BRIEF)
     assert text.splitlines()[0] == "☀️ <b>Wednesday 25 Nov</b>"
+    assert text.splitlines()[1] == "🌧 8° / 3°, rain from 15:00"
     assert "📅 <b>Calendar</b> · 2 events" in text
     assert "<code>14:00 – 15:00</code>  Dentist &lt;Dr. A&gt; · <i>Vinohradská 1</i>" in text
     assert "✅ <b>Tasks</b> · 1 due today\n<b>1.</b> Call the bank · <i>10:00</i>" in text
@@ -92,6 +94,17 @@ def test_an_empty_day_is_a_clear_day_with_the_money_and_plan():
     assert "🌤 Nothing planned — a clear day." in text
     assert "Calendar" not in text and "Tasks" not in text and "Tap" not in text
     assert f"Plan: save 10{NBSP}000{NBSP}CZK a month · so far +12{NBSP}000{NBSP}CZK ✓" in text
+
+
+def test_the_weather_line_on_a_dry_cold_day_and_without_a_forecast():
+    dry = brief_text({**CLEAR, "weather": {"place": "Prague", "emoji": "☀️", "high": 1, "low": -4.4, "spell": None}})
+    assert dry.splitlines()[1] == "☀️ 1° / −4°"
+    odd = brief_text({**CLEAR, "weather": {"place": "X", "emoji": "", "high": 0, "low": 0, "spell": "<rain>"}})
+    assert odd.splitlines()[1] == "🌡 0° / 0°, &lt;rain&gt;"
+    for missing in ({**CLEAR, "weather": None}, {k: v for k, v in CLEAR.items() if k != "weather"}):
+        text = brief_text(missing)
+        assert text.splitlines()[1] == ""
+        assert "°" not in text
 
 
 def test_without_budget_there_is_no_money_line():

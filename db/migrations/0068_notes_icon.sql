@@ -1,2 +1,0 @@
-ALTER TABLE "notes_notes" ADD COLUMN "icon" text DEFAULT '' NOT NULL;--> statement-breakpoint
-ALTER TABLE "notes_notes" ADD CONSTRAINT "notes_notes_icon_length" CHECK (char_length("notes_notes"."icon") <= 16);

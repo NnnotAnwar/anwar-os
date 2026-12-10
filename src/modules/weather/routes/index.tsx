@@ -1,0 +1,92 @@
+import { Suspense } from "react"
+import { Page } from "@/components/motion"
+import { PageHeader } from "@/components/shell/page-header"
+import { Skeleton } from "@/components/ui/skeleton"
+import { requireViewer } from "@/core/auth"
+import { cn } from "@/lib/utils"
+import { currentWeather } from "../actions"
+import { AsOf } from "../components/as-of"
+import { ConditionIcon } from "../components/condition-icon"
+import { PlacePicker } from "../components/place-picker"
+import { NextDays, NowBlock, SpellNote } from "../components/weather-parts"
+import { condition, degrees, LIKELY_PERCENT, type WeatherToday } from "../lib/forecast"
+
+export default function WeatherPage() {
+  return (
+    <Page>
+      <div className="mx-auto grid w-full max-w-3xl gap-4">
+        <PageHeader eyebrow="Outside" title="Weather" description="Now, the rest of today hour by hour, and the next few days. Also on Today and in osbot's morning brief." />
+        <Suspense fallback={<Skeleton className="h-64 rounded-xl" />}>
+          <Body />
+        </Suspense>
+      </div>
+    </Page>
+  )
+}
+
+async function Body() {
+  const viewer = await requireViewer()
+  const { place, weather } = await currentWeather()
+  return (
+    <>
+      <section aria-label="Now" className="glass grid gap-4 rounded-xl p-4 md:p-5">
+        {weather ? (
+          <>
+            <NowBlock w={weather} place={place.name} size="lg" />
+            <SpellNote spell={weather.spell} />
+            <AsOf fetchedAt={weather.fetchedAt} timeZone={weather.timezone} locale={viewer.locale} />
+          </>
+        ) : (
+          <p className="text-meta text-muted-foreground">The forecast for {place.name} is unavailable right now. It&apos;ll be back once Open-Meteo answers again.</p>
+        )}
+      </section>
+      {weather && weather.hours.length > 0 && <Hours w={weather} />}
+      {weather && weather.next.length > 0 && (
+        <section aria-labelledby="next-days" className="glass grid gap-3 rounded-xl p-4 md:p-5">
+          <h2 id="next-days" className="text-card-title">
+            Next days
+          </h2>
+          <NextDays days={weather.next} locale={viewer.locale} />
+        </section>
+      )}
+      <section id="place" aria-labelledby="place-title" className="glass grid scroll-mt-20 gap-3 rounded-xl p-4 md:p-5">
+        <h2 id="place-title" className="text-card-title">
+          Place
+        </h2>
+        <PlacePicker key={`${place.latitude},${place.longitude}`} place={place} saved={place.saved} />
+      </section>
+    </>
+  )
+}
+
+/** The rest of today: hour, sky, temperature and a bar for the chance of precipitation. */
+function Hours({ w }: { w: WeatherToday }) {
+  return (
+    <section aria-labelledby="hours-title" className="glass grid gap-3 rounded-xl p-4 md:p-5">
+      <h2 id="hours-title" className="text-card-title">
+        Rest of today
+      </h2>
+      <ol className="-mx-1 flex snap-x gap-1 overflow-x-auto px-1 pb-1">
+        {w.hours.map((h) => {
+          const c = condition(h.code, h.isDay)
+          const chance = h.chance ?? 0
+          return (
+            <li key={h.time} className="grid w-12 shrink-0 snap-start justify-items-center gap-1.5 rounded-lg py-2 text-center">
+              <span className="text-caption text-muted-foreground tabular-nums">{h.time.slice(11, 16)}</span>
+              <ConditionIcon icon={c.icon} label={c.label} className="size-5" />
+              <span className="text-small tabular-nums">{degrees(h.temp)}</span>
+              <span className="grid h-8 w-1.5 items-end overflow-hidden rounded-full bg-track" aria-hidden>
+                <span className={cn("block w-full rounded-full", chance >= LIKELY_PERCENT ? "bg-sky-500 dark:bg-sky-400" : "bg-sky-500/40 dark:bg-sky-400/40")} style={{ height: `${chance}%` }} />
+              </span>
+              <span className={cn("text-caption tabular-nums", chance >= LIKELY_PERCENT ? "text-sky-700 dark:text-sky-300" : "text-muted-foreground")}>
+                <span className="sr-only">Chance of rain </span>
+                {h.chance === null ? "–" : `${chance}%`}
+              </span>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}
+
