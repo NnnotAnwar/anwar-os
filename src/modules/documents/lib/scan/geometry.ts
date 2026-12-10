@@ -1,3 +1,5 @@
+import type { DocumentKind } from "../../schema"
+
 // Finding a card in a photo and flattening it, in plain TypeScript on pixel
 // arrays (no OpenCV): the scanner runs on the phone and the photo never leaves
 // it. Pure functions, unit-tested in geometry.test.ts.
@@ -270,10 +272,11 @@ export function orderCorners(points: Point[]): Quad {
 }
 
 /**
- * Where the corners start when no card is found: just inside the photo's
- * edges, so a photo that's already only the card stays whole.
+ * Where the corners start when no card is found: the photo's own corners, so a
+ * photo that's already only the card (straightened before) stays whole and
+ * only takes the card's proportions.
  */
-export function defaultQuad(width: number, height: number, inset = 0.02): Quad {
+export function defaultQuad(width: number, height: number, inset = 0): Quad {
   const dx = width * inset
   const dy = height * inset
   return [
@@ -400,18 +403,35 @@ export function rotateQuad(q: Quad, turns = 1): Quad {
 }
 
 /**
- * The flat card's size for `quad`: landscape (a card photographed sideways is
- * turned), its measured proportions snapped to a card's or a passport page's
- * when close, `long` pixels wide.
+ * The proportions a kind of document really has: a passport's data page, or an
+ * ID-1 card (ID, residence permit, driving licence, insurance card). "Other"
+ * can be anything, so null (use what was measured).
  */
-export function outputFor(quad: Quad, long = 1600): { quad: Quad; width: number; height: number } {
+export function ratioFor(kind: DocumentKind | null | undefined): number | null {
+  if (!kind || kind === "other") return null
+  return kind === "passport" ? PASSPORT_RATIO : CARD_RATIO
+}
+
+/**
+ * The flat card's size for `quad`: landscape (a card photographed sideways is
+ * turned), `long` pixels wide, in `ratio` when the kind of document is known.
+ * Otherwise its measured proportions, snapped to a card's or a passport page's
+ * when close (a photo at an angle measures a few percent off, so the kind wins
+ * whenever it's known).
+ */
+export function outputFor(quad: Quad, long = 1600, known?: number | null): { quad: Quad; width: number; height: number } {
   let q = quad
   let { ratio } = measure(q)
   if (ratio < 1) {
     q = rotateQuad(q, 1)
     ratio = 1 / ratio
   }
-  for (const known of [CARD_RATIO, PASSPORT_RATIO]) if (Math.abs(ratio - known) / known < 0.08) ratio = known
+  if (known) ratio = known
+  else {
+    // The closer of the two, when within 8 %: never the passport page for a card that measures in between.
+    const nearest = [CARD_RATIO, PASSPORT_RATIO].sort((a, b) => Math.abs(ratio - a) - Math.abs(ratio - b))[0]!
+    if (Math.abs(ratio - nearest) / nearest < 0.08) ratio = nearest
+  }
   return { quad: q, width: long, height: Math.round(long / ratio) }
 }
 

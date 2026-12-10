@@ -77,17 +77,19 @@ const looksLikeMrz = (text: string) => /<{3,}/.test(text.replace(/\s/g, ""))
 
 /**
  * The text on one flattened card photo, plus an MRZ-only pass over its lower
- * part. A photo that reads badly and shows no MRZ is tried upside down too;
- * `rotated` says the half-turned one read better.
+ * part. Unless an MRZ reads the right way up, the photo is read upside down
+ * too (a card's back has little ordinary text, so a good score alone proves
+ * nothing) and `rotated` says the half-turned one read better. `turn: false`:
+ * the owner already set the orientation; read it as it is.
  */
-export async function readPhoto(img: Pixels, onProgress?: (p: OcrProgress) => void): Promise<PhotoText> {
+export async function readPhoto(img: Pixels, onProgress?: (p: OcrProgress) => void, { turn = true }: { turn?: boolean } = {}): Promise<PhotoText> {
   listener = onProgress ?? null
   try {
     const w = await getWorker()
     const upright = await readOnce(w, img)
-    if (looksLikeMrz(upright.mrzText) || upright.confidence >= 60) return { ...upright, rotated: false }
+    if (!turn || looksLikeMrz(upright.mrzText)) return { ...upright, rotated: false }
     const turned = await readOnce(w, rotate180(img))
-    const better = looksLikeMrz(turned.mrzText) || turned.confidence > upright.confidence + 10
+    const better = looksLikeMrz(turned.mrzText) || turned.confidence > upright.confidence + 5
     return better ? { ...turned, rotated: true } : { ...upright, rotated: false }
   } finally {
     listener = null

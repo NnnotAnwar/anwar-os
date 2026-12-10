@@ -7,6 +7,8 @@ import {
   measure,
   orderCorners,
   outputFor,
+  PASSPORT_RATIO,
+  ratioFor,
   rotate180,
   warp,
   type Pixels,
@@ -130,12 +132,16 @@ describe("detectCard", () => {
     expect(out.width).toBeGreaterThan(out.height)
   })
 
-  it("falls back to an inset rectangle when there's no card", () => {
+  it("falls back to the whole photo when there's no card", () => {
     const flat: Pixels = { width: 300, height: 200, data: new Uint8ClampedArray(300 * 200 * 4).fill(128) }
     const { quad, found } = detectCard(flat)
     expect(found).toBe(false)
-    expect(quad[0].x).toBeGreaterThan(0)
-    expect(quad[2].x).toBeLessThan(300)
+    expect(quad).toEqual([
+      { x: 0, y: 0 },
+      { x: 300, y: 0 },
+      { x: 300, y: 200 },
+      { x: 0, y: 200 },
+    ])
   })
 })
 
@@ -176,6 +182,26 @@ describe("geometry", () => {
     const out = outputFor(q)
     expect(out.width / out.height).toBeCloseTo(CARD_RATIO, 2)
     expect(measure(q).ratio).toBeCloseTo(1600 / 980, 3)
+  })
+
+  it("uses the kind's real proportions when known, whatever was measured", () => {
+    // A driving licence shot at an angle measures 1.45: closer to a passport page, but it's a card.
+    const q: Quad = [
+      { x: 0, y: 0 },
+      { x: 1450, y: 0 },
+      { x: 1450, y: 1000 },
+      { x: 0, y: 1000 },
+    ]
+    expect(ratioFor("driving_licence")).toBeCloseTo(CARD_RATIO, 5)
+    expect(ratioFor("residence_permit")).toBeCloseTo(CARD_RATIO, 5)
+    expect(ratioFor("passport")).toBeCloseTo(PASSPORT_RATIO, 5)
+    expect(ratioFor("other")).toBeNull()
+    expect(ratioFor(null)).toBeNull()
+    const card = outputFor(q, 1600, ratioFor("driving_licence"))
+    expect(card).toMatchObject({ width: 1600, height: 1009 })
+    // Unknown kind: the nearer of the two known shapes.
+    expect(outputFor(q).height).toBe(Math.round(1600 / PASSPORT_RATIO))
+    expect(outputFor([{ x: 0, y: 0 }, { x: 1530, y: 0 }, { x: 1530, y: 1000 }, { x: 0, y: 1000 }]).height).toBe(1009)
   })
 
   it("maps the output rectangle's corners onto the quad", () => {

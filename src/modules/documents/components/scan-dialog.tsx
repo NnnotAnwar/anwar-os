@@ -1,15 +1,15 @@
 "use client"
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react"
-import { ArrowsLeftRight, Crop, Loader2Icon, Plus, Scan, Trash2 } from "@/components/icons"
+import { ArrowsClockwise, ArrowsLeftRight, Crop, Loader2Icon, Plus, Scan, Trash2 } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
 import { rawHref } from "@/modules/files/lib/links"
-import { detectCard, outputFor, rotate180, warp, type Pixels, type Point, type Quad } from "../lib/scan/geometry"
+import { detectCard, outputFor, ratioFor, rotate180, warp, type Pixels, type Point, type Quad } from "../lib/scan/geometry"
 import { readPhoto, releaseOcr, type OcrProgress, type PhotoText } from "../lib/scan/ocr"
 import { readCard, type ScanReading } from "../lib/scan/read"
-import { kindLabels, type AttachedFile, type DocumentSide } from "../schema"
+import { kindLabels, type AttachedFile, type DocumentKind, type DocumentSide } from "../schema"
 import { cameraAvailable, ScanCamera, type Capture } from "./scan-camera"
 import { uploadScan } from "./upload-scan"
 
@@ -21,7 +21,8 @@ import { uploadScan } from "./upload-scan"
 /** Enough pixels for sharp text on the card; more only costs memory on a phone. */
 const MAX_SIDE = 2400
 
-type Shot = { id: string; name: string; url: string; revoke: boolean; pixels: Pixels; quad: Quad; found: boolean }
+/** One photo being scanned. `flipped`: the owner says the card is upside down in it (no guessing then). */
+type Shot = { id: string; name: string; url: string; revoke: boolean; pixels: Pixels; quad: Quad; found: boolean; flipped?: boolean }
 
 /** What a scan gives back: the uploaded photos with their sides, and what it read. */
 export type ScanResult = { files: AttachedFile[]; reading: ScanReading; replaced: AttachedFile | null }
@@ -74,10 +75,13 @@ const sideLabel: Record<DocumentSide, string> = { front: "Front", back: "Back" }
 
 export function ScanDialog({
   start,
+  kindHint = null,
   onClose,
   onDone,
 }: {
   start: ScanStart | null
+  /** The document's kind when it's already known (editing one): sets the card's proportions if the scan can't tell. */
+  kindHint?: DocumentKind | null
   onClose: () => void
   onDone: (result: ScanResult) => void
 }) {
@@ -179,14 +183,20 @@ export function ScanDialog({
         setBusy(`Straightening the ${side}…`)
         setProgress(null)
         await new Promise((r) => setTimeout(r, 0))
-        const out = outputFor(s.quad)
+        // A first flat copy to read; the kind it reveals may change the proportions below.
+        const out = outputFor(s.quad, 1600, ratioFor(kindHint))
         let flat = warp(s.pixels, out.quad, out.width, out.height)
+        if (s.flipped) flat = rotate180(flat)
         let text: PhotoText = { text: "", mrzText: "", confidence: 0, rotated: false }
         try {
-          text = await readPhoto(flat, (p: OcrProgress) => {
-            setBusy(p.stage === "loading" ? "Loading the reader (once, about 4 MB)…" : `Reading the ${side}…`)
-            setProgress(p.progress)
-          })
+          text = await readPhoto(
+            flat,
+            (p: OcrProgress) => {
+              setBusy(p.stage === "loading" ? "Loading the reader (once, about 4 MB)…" : `Reading the ${side}…`)
+              setProgress(p.progress)
+            },
+            { turn: !s.flipped },
+          )
         } catch (e) {
           console.warn("documents: OCR failed", e)
         }
@@ -197,6 +207,17 @@ export function ScanDialog({
       const now = new Date()
       const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
       const reading = readCard(texts, today)
+      // The card's real proportions, once its kind is known (a card measures a few percent off at an angle).
+      const ratio = ratioFor(reading.kind ?? kindHint)
+      if (ratio) {
+        shots.forEach((s, i) => {
+          if (Math.abs(flats[i]!.width / flats[i]!.height - ratio) < 0.01) return
+          const out = outputFor(s.quad, 1600, ratio)
+          let flat = warp(s.pixels, out.quad, out.width, out.height)
+          if (s.flipped !== texts[i]!.rotated) flat = rotate180(flat)
+          flats[i] = flat
+        })
+      }
       // The MRZ is on a card's back, and on a passport's data page (its front).
       const sides = flats.map((_, i) => sideAt(i))
       if (flats.length === 2 && reading.mrzPhoto !== null) {
@@ -311,6 +332,16 @@ export function ScanDialog({
               <Button type="button" variant="ghost" className="h-11 md:h-9" onClick={() => setQuad(whole(shot.pixels))}>
                 <Crop />
                 Use the whole photo
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                aria-pressed={Boolean(shot.flipped)}
+                className={cn("h-11 md:h-9", shot.flipped && "text-text-accent")}
+                onClick={() => setShots((list) => list.map((s, i) => (i === current ? { ...s, flipped: !s.flipped } : s)))}
+              >
+                <ArrowsClockwise />
+                {shot.flipped ? "Upside down: will turn it" : "Upside down?"}
               </Button>
               {!replacing && (
                 <Button

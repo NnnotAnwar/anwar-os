@@ -345,7 +345,7 @@ export function DocumentForm({ document }: { document: DocumentDetail | null }) 
         </Field>
 
         <Attachments files={files} onChange={setFiles} onBusy={setUploading} onStraighten={(file) => setScanning({ replace: file })} />
-        <ScanDialog start={scanning} onClose={() => setScanning(null)} onDone={applyScan} />
+        <ScanDialog start={scanning} kindHint={document ? kind : null} onClose={() => setScanning(null)} onDone={applyScan} />
         {errorFor("files")}
 
         {errorFor("form")}
