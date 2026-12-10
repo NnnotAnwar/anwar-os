@@ -54,7 +54,7 @@ const handlers: Record<OutboxKind, Handler> = {
     return runModuleAction("tasks", "quickAdd", { ...input, listId: input.listId ?? null, id, today })
   },
   note: (payload, { id }) => {
-    const input = z.object({ title: z.string(), body: z.string() }).parse(payload)
+    const input = z.object({ title: z.string(), body: z.string(), parentId: z.uuid().nullish() }).parse(payload)
     return runModuleAction("notes", "create", { ...input, id })
   },
   // An existing note edited offline: its latest text (the editor amends one

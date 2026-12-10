@@ -32,6 +32,7 @@ async function NoteLoader({ params }: Pick<PageProps<"/app/notes/[id]">, "params
   const { id } = await params
   const [viewer, note] = await Promise.all([requireViewer(), getNote(id)])
   if (!note) notFound()
+  const family = await actions.family.handler({ id: note.id })
 
   return (
     <NoteEditor
@@ -44,6 +45,9 @@ async function NoteLoader({ params }: Pick<PageProps<"/app/notes/[id]">, "params
       initialPinned={note.pinned}
       initialIcon={note.icon}
       initialCoverFileId={note.coverFileId}
+      parentId={note.parentId}
+      ancestors={family.ancestors}
+      pagesInside={family.children}
       initialUpdatedAt={note.updated_at}
       initialPublishing={{ isPublic: note.isPublic, slug: note.slug, excerpt: note.excerpt, publishedAt: note.publishedAt }}
       timezone={viewer.timezone}

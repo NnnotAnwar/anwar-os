@@ -2,12 +2,13 @@
 
 import { revalidatePath, updateTag } from "next/cache"
 import { z } from "zod"
-import { actions, NoteSlugTakenError } from "./actions"
+import { actions, NoteMoveError, NoteSlugTakenError } from "./actions"
 import { FilesError } from "@/modules/files/actions"
 import { confirmImage, NotImageError, prepareImage } from "./images"
 import {
   createNoteInput,
   noteCoverInput,
+  moveNoteInput,
   noteIconInput,
   noteIdsInput,
   notePublishingInput,
@@ -16,6 +17,7 @@ import {
   setPinnedInput,
   updateNoteInput,
   type Note,
+  type PageNode,
 } from "./schema"
 
 // Autosave and pinning don't revalidate: the editor owns its state while open, and
@@ -32,7 +34,12 @@ function firstIssue(error: { issues: { message: string }[] }) {
 
 /** Creates without navigating: the editor swaps its URL in place and keeps typing. */
 /** `id`: made by the editor, so a retry (or the offline outbox) can't create the note twice. */
-export async function createNote(input: { id?: string; title: string; body: string }): Promise<SaveResult> {
+export async function createNote(input: {
+  id?: string
+  title: string
+  body: string
+  parentId?: string | null
+}): Promise<SaveResult> {
   const parsed = createNoteInput.safeParse(input)
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) }
 
@@ -84,6 +91,26 @@ export async function setNoteCover(input: { id: string; fileId: string | null })
     return { ok: true }
   } catch {
     return { ok: false, error: "The cover wasn't saved. Check your connection and try again." }
+  }
+}
+
+/** Every page with where it sits, for the Move dialog. */
+export async function listPages(): Promise<PageNode[]> {
+  const notes = await actions.list.handler({ limit: 200 })
+  return notes.map((n) => ({ id: n.id, title: n.title, icon: n.icon, parentId: n.parentId }))
+}
+
+/** Puts a note inside another one, or back at the top level (null). */
+export async function moveNote(input: { id: string; parentId: string | null }): Promise<BulkResult> {
+  const parsed = moveNoteInput.safeParse(input)
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) }
+  try {
+    await actions.move.handler(parsed.data)
+    revalidatePath("/app/notes", "layout")
+    return { ok: true }
+  } catch (error) {
+    if (error instanceof NoteMoveError) return { ok: false, error: error.message }
+    return { ok: false, error: "The note wasn't moved. Check your connection and try again." }
   }
 }
 

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { ChevronDown, FolderOpen, ListChecks, Pin, PinOff, Plus, SearchDuo, Trash2, CheckSquare, Globe } from "@/components/icons"
+import { ChevronDown, ChevronRightIcon, FilePlus, FolderOpen, ListChecks, Pin, PinOff, Plus, SearchDuo, Trash2, CheckSquare, Globe } from "@/components/icons"
 import { NAV_FORWARD } from "@/components/motion"
 import { pendingRemovals, usePendingRemovals } from "@/components/list/pending"
 import { RowContextMenu } from "@/components/list/row-menu"
@@ -17,11 +17,12 @@ import { removeWithUndo } from "@/lib/undo-toast"
 import { formatRelative } from "@/lib/time"
 import { cn } from "@/lib/utils"
 import { taskProgress } from "../lib/checklist"
-import { excerpt, type Note } from "../schema"
+import { excerpt, pageTree, type Note } from "../schema"
 import { deleteNotes, pinNotes } from "../server-actions"
 import { NotesSearch } from "./notes-search"
 
 const COLLAPSE_KEY = "notes:pinned-collapsed"
+const OPEN_KEY = "notes:open-pages"
 
 /**
  * The notes list: pinned on top (collapsible), then everything else. Swipe a
@@ -44,6 +45,8 @@ export function NotesBrowser({
   const [pinOverride, setPinOverride] = useState<Map<string, boolean>>(new Map())
   const [, startTransition] = useTransition()
   const [collapsed, setCollapsed] = useState(false)
+  /** Pages whose pages inside are showing. */
+  const [openPages, setOpenPages] = useState<Set<string>>(new Set())
   const list = useRef<HTMLDivElement>(null)
   const filter = useRef<HTMLInputElement>(null)
   const nowDate = new Date(now)
@@ -53,8 +56,22 @@ export function NotesBrowser({
       // Restoring a saved preference after hydration; there is nothing to subscribe to.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (localStorage.getItem(COLLAPSE_KEY) === "1") setCollapsed(true)
+      const open = JSON.parse(localStorage.getItem(OPEN_KEY) ?? "[]")
+      if (Array.isArray(open)) setOpenPages(new Set(open.filter((v) => typeof v === "string")))
     } catch {}
   }, [])
+
+  function toggleOpen(id: string) {
+    setOpenPages((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      try {
+        localStorage.setItem(OPEN_KEY, JSON.stringify([...next]))
+      } catch {}
+      return next
+    })
+  }
 
   const visible = useMemo(
     () =>
@@ -63,9 +80,14 @@ export function NotesBrowser({
         .map((n) => (pinOverride.has(n.id) ? { ...n, pinned: pinOverride.get(n.id)! } : n)),
     [notes, removed, pinOverride],
   )
+  // Pages inside other pages show under them (a search lists matches flat).
+  // Pinned ones also show on top, wherever they sit.
+  const tree = useMemo(() => pageTree(query ? [] : visible), [query, visible])
   const pinned = query ? [] : visible.filter((n) => n.pinned)
-  const rest = query ? visible : visible.filter((n) => !n.pinned)
-  const ordered = [...(collapsed ? [] : pinned), ...rest]
+  const rest = query ? visible : tree.roots.filter((n) => !n.pinned)
+  const shown = (notes: Note[]): Note[] =>
+    notes.flatMap((n) => [n, ...(openPages.has(n.id) ? shown(tree.children.get(n.id) ?? []) : [])])
+  const ordered = [...new Map([...(collapsed ? [] : shown(pinned)), ...shown(rest)].map((n) => [n.id, n])).values()]
   const selection = useSelection(ordered.map((n) => n.id))
   const byId = new Map(visible.map((n) => [n.id, n]))
 
@@ -155,6 +177,12 @@ export function NotesBrowser({
         onSelect: () => setPinned([note.id], !note.pinned),
         shortcut: "P",
       },
+      {
+        id: "inside",
+        label: "New page inside",
+        icon: FilePlus,
+        onSelect: () => router.push(`/app/notes/new?parent=${note.id}`),
+      },
       { id: "select", label: "Select", icon: CheckSquare, onSelect: () => selection.toggle(note.id), shortcut: "X" },
       { id: "delete", label: "Delete", icon: Trash2, tone: "destructive", onSelect: () => remove([note.id]), shortcut: "⌫" },
     ]
@@ -215,6 +243,9 @@ export function NotesBrowser({
               actionsFor={actionsFor}
               onPin={(n) => setPinned([n.id], !n.pinned)}
               onDelete={(n) => remove([n.id])}
+              pages={tree.children}
+              openPages={openPages}
+              onToggle={toggleOpen}
             />
           )}
         </section>
@@ -236,6 +267,9 @@ export function NotesBrowser({
             actionsFor={actionsFor}
             onPin={(n) => setPinned([n.id], !n.pinned)}
             onDelete={(n) => remove([n.id])}
+            pages={tree.children}
+            openPages={openPages}
+            onToggle={toggleOpen}
           />
         </section>
       )}
@@ -287,6 +321,10 @@ function NoteRows({
   actionsFor,
   onPin,
   onDelete,
+  pages,
+  openPages,
+  onToggle,
+  depth = 0,
 }: {
   id?: string
   notes: Note[]
@@ -297,22 +335,49 @@ function NoteRows({
   actionsFor: (note: Note) => RowAction[]
   onPin: (note: Note) => void
   onDelete: (note: Note) => void
+  /** Each page's pages inside (empty while searching). */
+  pages: Map<string, Note[]>
+  openPages: Set<string>
+  onToggle: (id: string) => void
+  depth?: number
 }) {
+  const tree = pages.size > 0
   return (
-    <ul id={id} className="glass divide-y divide-hairline overflow-hidden rounded-xl">
+    <ul
+      id={id}
+      className={cn("divide-y divide-hairline", depth === 0 ? "glass overflow-hidden rounded-xl" : "border-t border-hairline")}
+    >
       {notes.map((note) => {
         const preview = excerpt(note.body, query)
         const progress = taskProgress(note.body)
         const actions = actionsFor(note)
         const checked = selection.has(note.id)
+        const inside = pages.get(note.id) ?? []
+        const open = inside.length > 0 && openPages.has(note.id)
         return (
           <li key={note.id} data-row-id={note.id}>
             <SwipeRow
               disabled={selection.active}
-              leading={{ ...actions[1]!, label: note.pinned ? "Unpin" : "Pin", onSelect: () => onPin(note) }}
-              trailing={[{ ...actions[3]!, onSelect: () => onDelete(note) }]}
+              leading={{ ...actions.find((a) => a.id === "pin")!, label: note.pinned ? "Unpin" : "Pin", onSelect: () => onPin(note) }}
+              trailing={[{ ...actions.find((a) => a.id === "delete")!, onSelect: () => onDelete(note) }]}
             >
-              <RowContextMenu actions={actions} label={note.title}>
+              <div className="flex items-stretch" style={depth ? { paddingLeft: `${depth * 1.25}rem` } : undefined}>
+                {tree && (
+                  <span className="flex w-9 shrink-0 items-center justify-end">
+                    {inside.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => onToggle(note.id)}
+                        aria-expanded={open}
+                        aria-label={`${open ? "Hide" : "Show"} ${inside.length} ${inside.length === 1 ? "page" : "pages"} inside “${note.title}”`}
+                        className="grid size-8 place-items-center rounded-md text-muted-foreground outline-none hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                      >
+                        <ChevronRightIcon className={cn("size-3.5 transition-transform duration-200 motion-reduce:transition-none", open && "rotate-90")} />
+                      </button>
+                    )}
+                  </span>
+                )}
+              <RowContextMenu actions={actions} label={note.title} render={<div className="min-w-0 flex-1" />}>
                 <Link
                   data-row-primary
                   href={`/app/notes/${note.id}`}
@@ -328,7 +393,9 @@ function NoteRows({
                   }}
                   aria-describedby={checked ? `sel-${note.id}` : undefined}
                   className={cn(
-                    "flex min-h-14 items-center gap-3 px-4 py-2.5 outline-none hover:bg-white/40 focus-visible:bg-white/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset dark:hover:bg-white/5 dark:focus-visible:bg-white/5",
+                    "flex min-h-14 items-center gap-3 py-2.5 pr-4 outline-none",
+                    tree ? "pl-1" : "pl-4",
+                    "hover:bg-white/40 focus-visible:bg-white/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset dark:hover:bg-white/5 dark:focus-visible:bg-white/5",
                     checked && "bg-secondary hover:bg-secondary",
                   )}
                 >
@@ -372,7 +439,23 @@ function NoteRows({
                   )}
                 </Link>
               </RowContextMenu>
+              </div>
             </SwipeRow>
+            {open && (
+              <NoteRows
+                notes={inside}
+                locale={locale}
+                now={now}
+                selection={selection}
+                actionsFor={actionsFor}
+                onPin={onPin}
+                onDelete={onDelete}
+                pages={pages}
+                openPages={openPages}
+                onToggle={onToggle}
+                depth={depth + 1}
+              />
+            )}
           </li>
         )
       })}

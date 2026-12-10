@@ -5,7 +5,7 @@ import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { ArrowLeft, Pin, PinOff, Trash2 } from "@/components/icons"
+import { ArrowLeft, FilePlus, MoveInto, Pin, PinOff, Trash2 } from "@/components/icons"
 import { NAV_BACK } from "@/components/motion"
 import { pendingRemovals } from "@/components/list/pending"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -18,6 +18,8 @@ import { createNote, deleteNotes, pinNotes, saveNote } from "../server-actions"
 import type { BlockEditorHandle } from "./block-editor"
 import { AddCoverButton, NoteCover, useNoteCover } from "./note-cover"
 import { AddIconButton, NoteIcon } from "./note-icon"
+import { NoteMove } from "./note-move"
+import type { PageLink } from "../schema"
 import { NotePreview } from "./note-preview"
 import { NotePublishing, type Publishing } from "./note-publishing"
 import { useOutbox } from "@/components/offline/use-outbox"
@@ -26,7 +28,11 @@ type Props = {
   timezone: string
   locale: string
 } & (
-  | { mode: "create" }
+  | {
+      mode: "create"
+      /** A page made inside another one: that page, with the pages it sits in first. */
+      parentTrail?: PageLink[]
+    }
   | {
       mode: "edit"
       id: string
@@ -35,6 +41,10 @@ type Props = {
       initialPinned: boolean
       initialIcon: string
       initialCoverFileId: string | null
+      /** Where it sits (current: these follow a move, via a refresh). */
+      parentId: string | null
+      ancestors: PageLink[]
+      pagesInside: PageLink[]
       initialUpdatedAt: string
       initialPublishing: Publishing
     }
@@ -116,6 +126,9 @@ export function NoteEditor(props: Props) {
   const [pinned, setPinned] = useState(initial.pinned)
   const [icon, setIcon] = useState(props.mode === "edit" ? props.initialIcon : "")
   const [iconOpen, setIconOpen] = useState(false)
+  const [moveOpen, setMoveOpen] = useState(false)
+  const trail = props.mode === "edit" ? props.ancestors : (props.parentTrail ?? [])
+  const parentId = props.mode === "edit" ? props.parentId : (props.parentTrail?.at(-1)?.id ?? null)
   const cover = useNoteCover(id, props.mode === "edit" ? props.initialCoverFileId : null)
   /** The block editor has loaded and drawn the note (until then it shows as text). */
   const [editorReady, setEditorReady] = useState(false)
@@ -163,9 +176,9 @@ export function NoteEditor(props: Props) {
     const keepOnDevice = async (noteId: string) => {
       try {
         if (queued.current) {
-          if (!(await amendQueued(noteId, snapshot))) return false
+          if (!(await amendQueued(noteId, { ...snapshot, parentId }))) return false
         } else {
-          await queueCapture("note", snapshot, noteId)
+          await queueCapture("note", { ...snapshot, parentId }, noteId)
           queued.current = true
         }
       } catch (error) {
@@ -213,7 +226,7 @@ export function NoteEditor(props: Props) {
       try {
         result = idRef.current
           ? await saveNote({ id: idRef.current, ...snapshot })
-          : await createNote({ id: newId.current!, ...snapshot })
+          : await createNote({ id: newId.current!, ...snapshot, parentId })
       } catch (error) {
         // Didn't get through (offline, or a deploy changed the action): the text waits on the device.
         if (!idRef.current && (await keepOnDevice(newId.current!))) return
@@ -242,7 +255,7 @@ export function NoteEditor(props: Props) {
       inFlight.current = null
     })
     return inFlight.current
-  }, [adopt, setId])
+  }, [adopt, setId, parentId])
 
   // The waiting note was sent (by this tab, another one or the service worker):
   // carry on as an ordinary note, and send once more whatever was typed while
@@ -376,6 +389,21 @@ export function NoteEditor(props: Props) {
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger
+                  render={<Button variant="ghost" size="icon-lg" onClick={() => setMoveOpen(true)} aria-label="Move to another page" />}
+                >
+                  <MoveInto />
+                </TooltipTrigger>
+                <TooltipContent>Move to…</TooltipContent>
+              </Tooltip>
+              <NoteMove
+                noteId={id}
+                parentId={parentId}
+                open={moveOpen}
+                onOpenChange={setMoveOpen}
+                onMoved={() => router.refresh()}
+              />
+              <Tooltip>
+                <TooltipTrigger
                   render={
                     <Button
                       variant="ghost"
@@ -395,36 +423,53 @@ export function NoteEditor(props: Props) {
         </div>
       </div>
 
-      <div className="grid gap-3">
-        {id && (
-          <div className="group/look grid gap-1">
-            {cover.fileId && (
-              <NoteCover fileId={cover.fileId} busy={cover.busy} onChange={cover.pick} onRemove={() => void cover.remove()} />
-            )}
-            {icon && (
-              <button
-                type="button"
-                onClick={() => setIconOpen(true)}
-                aria-label={`Icon ${icon}. Change it`}
-                className={cn(
-                  "-ml-1 justify-self-start rounded-lg px-1 text-5xl leading-tight outline-none hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50",
-                  cover.fileId && "relative -mt-10 ml-3",
-                )}
-              >
-                {icon}
-              </button>
-            )}
-            {(!icon || !cover.fileId) && (
-              // On a mouse they show while the pointer is over the top of the note; on touch always.
-              <div className="-ml-2.5 flex gap-1 transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/look:opacity-100 pointer-fine:focus-within:opacity-100">
-                {!icon && <AddIconButton onClick={() => setIconOpen(true)} />}
-                {!cover.fileId && <AddCoverButton busy={cover.busy} onClick={cover.pick} />}
-              </div>
-            )}
-            {cover.picker}
-            <NoteIcon noteId={id} icon={icon} onChange={setIcon} open={iconOpen} onOpenChange={setIconOpen} />
-          </div>
+      <div className="group/look grid gap-3">
+        {trail.length > 0 && (
+          <nav aria-label="Pages it sits in" className="text-caption -mb-1 flex min-w-0 flex-wrap items-center gap-x-1 text-muted-foreground">
+            {trail.map((page, i) => (
+              <span key={page.id} className="flex min-w-0 items-center gap-1">
+                {i > 0 && <span aria-hidden>/</span>}
+                <Link href={`/app/notes/${page.id}`} className="max-w-48 truncate rounded hover:text-foreground hover:underline">
+                  {page.icon && `${page.icon} `}
+                  {page.title}
+                </Link>
+              </span>
+            ))}
+          </nav>
         )}
+        <div className="grid gap-1">
+          {cover.fileId && (
+            <NoteCover fileId={cover.fileId} busy={cover.busy} onChange={cover.pick} onRemove={() => void cover.remove()} />
+          )}
+          {icon && (
+            <button
+              type="button"
+              onClick={() => setIconOpen(true)}
+              aria-label={`Icon ${icon}. Change it`}
+              className={cn(
+                "-ml-1 justify-self-start rounded-lg px-1 text-5xl leading-tight outline-none hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50",
+                cover.fileId && "relative -mt-10 ml-3",
+              )}
+            >
+              {icon}
+            </button>
+          )}
+          {(!icon || !cover.fileId) && (
+            // On a mouse they show while the pointer is over the note's head; on touch always.
+            // A new note keeps their room before it's saved, so the title doesn't jump when it is.
+            <div
+              className={cn(
+                "-ml-2.5 flex gap-1 transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/look:opacity-100 pointer-fine:focus-within:opacity-100",
+                !id && "invisible",
+              )}
+            >
+              {!icon && <AddIconButton onClick={() => setIconOpen(true)} />}
+              {!cover.fileId && <AddCoverButton busy={cover.busy} onClick={cover.pick} />}
+            </div>
+          )}
+          {cover.picker}
+          {id && <NoteIcon noteId={id} icon={icon} onChange={setIcon} open={iconOpen} onOpenChange={setIconOpen} />}
+        </div>
         <label htmlFor="note-title" className="sr-only">
           Title
         </label>
@@ -460,6 +505,29 @@ export function NoteEditor(props: Props) {
         </div>
       </div>
 
+      {props.mode === "edit" && props.pagesInside.length > 0 && (
+        <section aria-labelledby="pages-inside" className="grid gap-1">
+          <h2 id="pages-inside" className="text-eyebrow text-muted-foreground">
+            Pages inside
+          </h2>
+          <ul className="grid">
+            {props.pagesInside.map((page) => (
+              <li key={page.id}>
+                <Link
+                  href={`/app/notes/${page.id}`}
+                  className="-mx-2 flex min-h-10 items-center gap-2 rounded-lg px-2 outline-none hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <span aria-hidden className="w-5 text-center">
+                    {page.icon || "📄"}
+                  </span>
+                  <span className="truncate underline decoration-hairline underline-offset-4">{page.title}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <footer className="text-caption flex items-center gap-2 border-t border-hairline pt-2 text-muted-foreground tabular-nums">
         <span>
           {words} {words === 1 ? "word" : "words"}
@@ -468,6 +536,15 @@ export function NoteEditor(props: Props) {
           <span>
             · {progress.done} of {progress.total} done
           </span>
+        )}
+        {id && (
+          <Link
+            href={`/app/notes/new?parent=${id}`}
+            className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "-mr-2 ml-auto text-muted-foreground")}
+          >
+            <FilePlus />
+            Page inside
+          </Link>
         )}
       </footer>
 

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm"
-import { boolean, check, index, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core"
+import { boolean, check, foreignKey, index, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core"
 import { user } from "./auth"
 import { filesFiles } from "./files"
 
@@ -20,6 +20,8 @@ export const notesNotes = pgTable(
     /** An emoji shown before the title (empty: none). */
     icon: text("icon").notNull().default(""),
     /** A picture across the top, kept in Files (private; RLS checks it's the owner's own file). */
+    /** The page this one sits inside (same owner); null at the top level. */
+    parentId: uuid("parent_id"),
     coverFileId: uuid("cover_file_id").references(() => filesFiles.id, { onDelete: "set null" }),
     /** Published on /writing/<slug> while true (the site owner's notes only, RLS). */
     isPublic: boolean("is_public").notNull().default(false),
@@ -31,6 +33,15 @@ export const notesNotes = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    // The parent link includes owner_id, so a page can only sit inside its owner's own pages.
+    unique("notes_notes_owner_id_key").on(t.ownerId, t.id),
+    foreignKey({
+      name: "notes_notes_parent_fk",
+      columns: [t.ownerId, t.parentId],
+      foreignColumns: [t.ownerId, t.id],
+    }).onDelete("cascade"),
+    index("notes_notes_owner_parent_idx").on(t.ownerId, t.parentId),
+    check("notes_notes_not_own_parent", sql`${t.parentId} is distinct from ${t.id}`),
     index("notes_notes_owner_updated_idx").on(t.ownerId, t.pinned.desc(), t.updatedAt.desc()),
     uniqueIndex("notes_notes_owner_slug_key").on(t.ownerId, t.slug),
     index("notes_notes_published_idx").on(t.ownerId, t.publishedAt.desc()).where(sql`${t.isPublic}`),

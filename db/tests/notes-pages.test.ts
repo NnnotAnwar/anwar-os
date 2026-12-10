@@ -135,3 +135,42 @@ describe("cover", () => {
     expect((await asUser(alice, () => actions.get.handler({ id })))!.title).toBe("Edited")
   })
 })
+
+describe("pages inside pages", () => {
+  it("creates inside a page, lists the family and moves back out", async () => {
+    const top = await asUser(alice, () => actions.create.handler({ title: "Trip", body: "" }))
+    const mid = await asUser(alice, () => actions.create.handler({ title: "Packing", body: "", parentId: top.id }))
+    const leaf = await asUser(alice, () => actions.create.handler({ title: "Shoes", body: "", parentId: mid.id }))
+    const family = await asUser(alice, () => actions.family.handler({ id: leaf.id }))
+    expect(family.ancestors.map((p) => p.title)).toEqual(["Trip", "Packing"])
+    expect((await asUser(alice, () => actions.family.handler({ id: top.id }))).children.map((p) => p.title)).toEqual(["Packing"])
+    await asUser(alice, () => actions.move.handler({ id: leaf.id, parentId: null }))
+    expect((await asUser(alice, () => actions.get.handler({ id: leaf.id })))!.parentId).toBeNull()
+  })
+
+  it("won't put a page inside itself or a page inside it", async () => {
+    const top = await asUser(alice, () => actions.create.handler({ title: "A", body: "" }))
+    const child = await asUser(alice, () => actions.create.handler({ title: "B", body: "", parentId: top.id }))
+    await expect(asUser(alice, () => actions.move.handler({ id: top.id, parentId: child.id }))).rejects.toThrow("inside itself")
+    await expect(asUser(alice, () => actions.move.handler({ id: top.id, parentId: top.id }))).rejects.toThrow("inside itself")
+    expect(await pgError(as(alice, (sql) => sql`update notes_notes set parent_id = id where id = ${top.id}`))).toBe("23514")
+  })
+
+  it("only nests inside the owner's own pages", async () => {
+    const bobs = await asUser(bob, () => actions.create.handler({ title: "Bob's", body: "" }))
+    // Through the action: a parent that isn't yours means the top level…
+    const made = await asUser(alice, () => actions.create.handler({ title: "Lost", body: "", parentId: bobs.id }))
+    expect((await asUser(alice, () => actions.get.handler({ id: made.id })))!.parentId).toBeNull()
+    await expect(asUser(alice, () => actions.move.handler({ id: made.id, parentId: bobs.id }))).rejects.toThrow()
+    // …and the table can't link it either (the parent link includes the owner).
+    expect(await pgError(as(alice, (sql) => sql`update notes_notes set parent_id = ${bobs.id} where id = ${made.id}`))).toBe("23503")
+    expect((await asUser(bob, () => actions.family.handler({ id: bobs.id }))).children).toEqual([])
+  })
+
+  it("deleting a page for good deletes the pages inside it", async () => {
+    const top = await asUser(alice, () => actions.create.handler({ title: "Gone", body: "" }))
+    const child = await asUser(alice, () => actions.create.handler({ title: "Gone too", body: "", parentId: top.id }))
+    await as(alice, (sql) => sql`delete from notes_notes where id = ${top.id}`)
+    expect(await asUser(alice, () => actions.get.handler({ id: child.id }))).toBeNull()
+  })
+})

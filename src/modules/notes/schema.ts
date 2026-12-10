@@ -11,6 +11,8 @@ export const createNoteInput = z.object({
   id: z.uuid().optional(),
   title: noteFields.title,
   body: noteFields.body.default(""),
+  /** Create it inside this page (the user's own); top level when missing or gone. */
+  parentId: z.uuid().nullish(),
 })
 
 export const updateNoteInput = z.object({ id: z.uuid(), ...noteFields })
@@ -30,6 +32,12 @@ export function isNoteIcon(value: string) {
 export const noteIconInput = z.object({
   id: z.uuid(),
   icon: z.string().trim().refine(isNoteIcon, "Pick a single emoji."),
+})
+
+export const moveNoteInput = z.object({
+  id: z.uuid(),
+  /** The page to put it inside, or null for the top level. */
+  parentId: z.uuid().nullable(),
 })
 
 export const noteCoverInput = z.object({ id: z.uuid(), fileId: z.uuid().nullable() })
@@ -71,12 +79,52 @@ export type Note = {
   icon: string
   /** The cover picture's Files id, or null. */
   coverFileId: string | null
+  /** The page it sits inside, or null at the top level. */
+  parentId: string | null
   updated_at: string
   isPublic: boolean
   slug: string | null
   excerpt: string
   /** ISO timestamp, set on the first publish. */
   publishedAt: string | null
+}
+
+/** A page as a link: breadcrumbs, the pages inside one. */
+export type PageLink = { id: string; title: string; icon: string }
+
+/** Every page with where it sits: the Move dialog's choices. */
+export type PageNode = PageLink & { parentId: string | null }
+
+/**
+ * Notes as a tree: the top-level ones (or whose parent isn't in the list) and
+ * each one's pages inside, in list order.
+ */
+export function pageTree<T extends { id: string; parentId: string | null }>(notes: T[]) {
+  const ids = new Set(notes.map((n) => n.id))
+  const children = new Map<string, T[]>()
+  const roots: T[] = []
+  for (const note of notes) {
+    if (note.parentId && ids.has(note.parentId)) {
+      const list = children.get(note.parentId) ?? []
+      list.push(note)
+      children.set(note.parentId, list)
+    } else roots.push(note)
+  }
+  return { roots, children }
+}
+
+/** The note and every page inside it, at any depth. */
+export function withDescendants(id: string, children: Map<string, { id: string }[]>) {
+  const out = new Set([id])
+  const stack = [id]
+  while (stack.length) {
+    for (const child of children.get(stack.pop()!) ?? []) {
+      if (out.has(child.id)) continue
+      out.add(child.id)
+      stack.push(child.id)
+    }
+  }
+  return out
 }
 
 /** What visitors see on /writing: no private flags. */

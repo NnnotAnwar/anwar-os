@@ -11,6 +11,7 @@ import {
   PUBLIC_NOTES_TAG,
   createNoteInput,
   listNotesInput,
+  moveNoteInput,
   noteCoverInput,
   noteIconInput,
   noteIdInput,
@@ -18,6 +19,7 @@ import {
   setPinnedInput,
   updateNoteInput,
   type Note,
+  type PageLink,
 } from "./schema"
 
 export const noteColumns = {
@@ -27,6 +29,7 @@ export const noteColumns = {
   pinned: notesNotes.pinned,
   icon: notesNotes.icon,
   coverFileId: notesNotes.coverFileId,
+  parentId: notesNotes.parentId,
   isPublic: notesNotes.isPublic,
   slug: notesNotes.slug,
   excerpt: notesNotes.excerpt,
@@ -41,6 +44,7 @@ type Row = {
   pinned: boolean
   icon: string
   coverFileId: string | null
+  parentId: string | null
   isPublic: boolean
   slug: string | null
   excerpt: string
@@ -56,6 +60,7 @@ function toNote(row: Row): Note {
     pinned: row.pinned,
     icon: row.icon,
     coverFileId: row.coverFileId,
+    parentId: row.parentId,
     updated_at: row.updatedAt.toISOString(),
     isPublic: row.isPublic,
     slug: row.slug,
@@ -67,6 +72,30 @@ function toNote(row: Row): Note {
 // The "read published" policy lets everyone see the site owner's published
 // notes, so private queries must also say "only mine" (same as links, ideas).
 const mine = eq(notesNotes.ownerId, sql`app.current_user_id()`)
+
+export class NoteMoveError extends Error {}
+
+/** The page and the pages it sits inside, from the top down to it. Only the viewer's own. */
+async function pagePath(tx: Tx, id: string): Promise<PageLink[]> {
+  const rows = await tx.execute<{ id: string; title: string; icon: string }>(sql`
+    with recursive chain as (
+      select id, parent_id, title, icon, 0 as depth from notes_notes
+      where id = ${id} and owner_id = app.current_user_id()
+      union all
+      select n.id, n.parent_id, n.title, n.icon, c.depth + 1
+      from notes_notes n join chain c on n.id = c.parent_id
+      where c.depth < 64 and n.owner_id = app.current_user_id()
+    )
+    select id, title, icon from chain order by depth desc`)
+  return rows.map((r) => ({ id: r.id, title: r.title, icon: r.icon }))
+}
+
+/** The parent to use: the given one if it's the viewer's own note, else the top level. */
+async function ownParent(tx: Tx, parentId: string | null | undefined) {
+  if (!parentId) return null
+  const [row] = await tx.select({ id: notesNotes.id }).from(notesNotes).where(and(mine, eq(notesNotes.id, parentId)))
+  return row ? row.id : null
+}
 
 export class NoteSlugTakenError extends Error {
   constructor() {
@@ -141,9 +170,11 @@ export const actions = droppingPublicCache([PUBLIC_NOTES_TAG], {
           if (existing) return { id: existing.id, updatedAt: existing.updatedAt.toISOString() }
         }
         // owner_id defaults to app.current_user_id(); RLS checks it matches.
+        // A parent that's gone by now (deleted while this waited offline) means the top level.
+        const parentId = await ownParent(tx, input.parentId)
         const [row] = await tx
           .insert(notesNotes)
-          .values(input)
+          .values({ ...input, parentId })
           .returning({ id: notesNotes.id, updatedAt: notesNotes.updatedAt })
         return { id: row!.id, updatedAt: row!.updatedAt.toISOString() }
       }),
@@ -198,6 +229,42 @@ export const actions = droppingPublicCache([PUBLIC_NOTES_TAG], {
     handler: ({ id, pinned }): Promise<void> =>
       asViewer(async (tx) => {
         await tx.update(notesNotes).set({ pinned }).where(and(mine, eq(notesNotes.id, id)))
+      }),
+  }),
+  family: defineAction({
+    description:
+      "The pages a note sits inside (from the top level down) and the pages directly inside it. Notes can nest like pages.",
+    kind: "read",
+    input: noteIdInput,
+    handler: ({ id }): Promise<{ ancestors: PageLink[]; children: PageLink[] }> =>
+      asViewer(async (tx) => {
+        const path = await pagePath(tx, id)
+        const children = await tx
+          .select({ id: notesNotes.id, title: notesNotes.title, icon: notesNotes.icon })
+          .from(notesNotes)
+          .where(and(mine, eq(notesNotes.parentId, id)))
+          .orderBy(notesNotes.createdAt)
+        return { ancestors: path.slice(0, -1), children }
+      }),
+  }),
+  move: defineAction({
+    description:
+      "Put a note inside another note (parentId), or back at the top level (null). A note can't go inside itself or a page inside it.",
+    kind: "write",
+    input: moveNoteInput,
+    handler: ({ id, parentId }): Promise<void> =>
+      asViewer(async (tx) => {
+        if (parentId) {
+          const path = await pagePath(tx, parentId)
+          if (!path.length) throw new NoteMoveError("That page no longer exists.")
+          if (path.some((p) => p.id === id)) throw new NoteMoveError("A page can't go inside itself.")
+        }
+        const [row] = await tx
+          .update(notesNotes)
+          .set({ parentId })
+          .where(and(mine, eq(notesNotes.id, id)))
+          .returning({ id: notesNotes.id })
+        if (!row) throw new NoteMoveError("Note not found")
       }),
   }),
   setIcon: defineAction({
