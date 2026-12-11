@@ -55,7 +55,7 @@ Everything private stays private; what's public is chosen item by item.
 | Today | The day at a glance: calendar, due tasks, reminders and widgets from every module, in your order (Edit Today: drag, hide, reset) |
 | Tasks | Lists, due dates, priorities and repeats, typed in plain words |
 | Inbox | Capture now, sort later (also the PWA share target); **Sort with AI** suggests where each item goes and a clean title, and nothing is filed until you accept |
-| Notes | Block editor (slash menu, drag handles, checklists, images) that still saves Markdown; emoji icons, covers, pages inside pages, a trash with restore; works offline |
+| Notes | Block editor (slash menu, drag handles, checklists, images) that still saves Markdown; on a phone the formatting bar sits above the keyboard; emoji icons, covers, pages inside pages, a trash with restore (a note trashed while open offers it right there); works offline |
 | Calendar | Events, recurrence, reminders and an ICS feed; subscribe to other calendars by ICS link (Shiftella shifts become Work events, kept in sync every 15 min, read-only here); overdue tasks show on today |
 | Budget | Accounts, categories, monthly limits per category, plans, goals, subscriptions and recurring payments; a money-flow (Sankey) chart from income to spending |
 | Weather | Now, the rest of today by the hour and the next days (Open-Meteo, cached) for a chosen place; a Today tile and a line in the morning brief |
