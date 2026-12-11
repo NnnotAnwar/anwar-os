@@ -12,9 +12,8 @@ import io
 import logging
 import re
 from collections.abc import Sequence
-from typing import Any
-
 from datetime import timedelta
+from typing import Any
 
 from aiogram import F, Router, types
 from aiogram.filters import Command, CommandObject, CommandStart

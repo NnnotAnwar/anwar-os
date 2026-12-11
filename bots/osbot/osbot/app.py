@@ -15,20 +15,20 @@ from aiogram.types import BotCommand
 
 from . import BOT_NAME, error_report, texts
 from .api import OsbotApi
+from .brief import BriefMemory, brief_task
+from .budget_limits import limits_task
+from .closing import ClosingMemory, closing_task
 from .config import DEFAULT_APP_URL, Config
 from .digest import WeeklyMemory, digest_tasks
 from .documents import documents_task
 from .files_check import files_check_task
 from .fmt import set_timezone
 from .habits import habits_task
-from .journal import JournalMemory, journal_task
-from .brief import BriefMemory, brief_task
-from .closing import ClosingMemory, closing_task
 from .handlers import make_routers, on_error
-from .monthly import MonthlyMemory, monthly_task
+from .journal import JournalMemory, journal_task
 from .loops import background_tasks
 from .middleware import OwnerOnlyMiddleware
-from .budget_limits import limits_task
+from .monthly import MonthlyMemory, monthly_task
 from .ops_alerts import ops_alerts_task
 from .snooze import ReminderMemory
 from .targets import CaptureTargets

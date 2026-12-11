@@ -13,6 +13,7 @@ from expenses_bot.api import BudgetApi
 
 from .fake_budget import SECRET, FakeBudget
 
+
 @pytest.fixture
 async def budget():
     """`budget.fake` is the in-memory Budget, `budget.api` the bot's client pointed at it."""

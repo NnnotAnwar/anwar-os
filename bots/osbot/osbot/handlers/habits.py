@@ -10,11 +10,11 @@ from aiogram.filters import Command
 from .. import texts
 from ..api import OsbotApi
 from ..brief import is_brief
-from . import brief
 from ..errors import describe
 from ..habits import HabitCb, habits_keyboard, habits_text, toggled_toast
 from ..keyboards import RetryCb, retry_keyboard
 from ..tg import accessible, edit, typing
+from . import brief
 
 log = logging.getLogger(__name__)
 

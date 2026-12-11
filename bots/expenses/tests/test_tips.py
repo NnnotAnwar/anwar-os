@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from expenses_bot.handlers import expense, tips as tips_handlers
+from expenses_bot.handlers import expense
+from expenses_bot.handlers import tips as tips_handlers
 from expenses_bot.tips import TipsCb, TipsMemory, answer_amount, prompt_day, prompt_text, tips_once
 
 from .tg import USER_ID, fake_bot, fake_callback, fake_message, last_text, new_state

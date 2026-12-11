@@ -4,9 +4,9 @@ from .expense import router as expense_router
 from .fallback import on_error
 from .fallback import router as fallback_router
 from .limits import router as limits_router
+from .receipt import router as receipt_router
 from .subscriptions import router as subscriptions_router
 from .tips import router as tips_router
-from .receipt import router as receipt_router
 
 # Order matters: commands and menu buttons first (they work in any state), then text
 # input for an edit in progress, then receipt photos (and their amount edit), then

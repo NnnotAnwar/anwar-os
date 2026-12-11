@@ -21,9 +21,9 @@ from .api import BudgetApi
 from .config import Config
 from .handlers import on_error, routers
 from .heartbeat import heartbeat_loop
-from .tips import TipsMemory, tips_loop
 from .middleware import OwnerOnlyMiddleware
 from .profile import setup_bot_profile
+from .tips import TipsMemory, tips_loop
 
 log = logging.getLogger(__name__)
 

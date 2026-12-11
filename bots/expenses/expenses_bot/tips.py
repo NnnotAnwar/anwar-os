@@ -19,13 +19,13 @@ import logging
 import time
 from dataclasses import dataclass
 from datetime import date, datetime
+from html import escape
 from typing import Any
 
 from aiogram.filters.callback_data import CallbackData
 from aiogram.types import ForceReply, InlineKeyboardButton, InlineKeyboardMarkup
 
 from .money import format_amount, parse_amount
-from html import escape
 
 log = logging.getLogger(__name__)
 
