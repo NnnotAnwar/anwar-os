@@ -15,7 +15,7 @@ import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { titleFromBody } from "../lib/title"
 import { countWords, taskProgress } from "../lib/checklist"
-import { createNote, deleteNotes, pinNotes, saveNote } from "../server-actions"
+import { createNote, deleteNotes, pinNotes, restoreNote, saveNote } from "../server-actions"
 import type { BlockEditorHandle } from "./block-editor"
 import { AddCoverButton, NoteCover, useNoteCover } from "./note-cover"
 import { AddIconButton, NoteIcon } from "./note-icon"
@@ -61,6 +61,8 @@ type Status =
   /** Created offline: waiting in the outbox (src/lib/offline) under its future id. */
   | { kind: "local" }
   | { kind: "error"; message: string }
+  /** Moved to the trash (here or elsewhere) while open: nothing saves until it's restored. */
+  | { kind: "trashed" }
 
 const AUTOSAVE_MS = 800
 
@@ -136,7 +138,7 @@ export function NoteEditor(props: Props) {
   const [status, setStatus] = useState<Status>(
     props.mode === "edit" ? { kind: "saved", at: props.initialUpdatedAt } : { kind: "draft" },
   )
-  const [, startTransition] = useTransition()
+  const [pending, startTransition] = useTransition()
   const blocks = useRef<BlockEditorHandle>(null)
 
   // Refs mirror state for the save queue, which runs outside React's render cycle.
@@ -249,7 +251,7 @@ export function NoteEditor(props: Props) {
         return
       }
       if (!result.ok) {
-        setStatus({ kind: "error", message: result.error })
+        setStatus(!("id" in result) && result.trashed ? { kind: "trashed" } : { kind: "error", message: result.error })
         return
       }
       saved.current = snapshot
@@ -316,7 +318,8 @@ export function NoteEditor(props: Props) {
   }, [persist])
 
   // Leaving the page: warn on a full unload, and flush on in-app navigation.
-  const unsaved = status.kind === "dirty" || status.kind === "saving" || (status.kind === "error" && id !== null)
+  const unsaved =
+    status.kind === "dirty" || status.kind === "saving" || status.kind === "trashed" || (status.kind === "error" && id !== null)
   useEffect(() => {
     if (!unsaved) return
     const onBeforeUnload = (e: BeforeUnloadEvent) => e.preventDefault()
@@ -337,6 +340,18 @@ export function NoteEditor(props: Props) {
         return void toast.error(result.error)
       }
       toast.success(next ? "Pinned to Today" : "Unpinned")
+    })
+  }
+
+  /** Out of the trash, then whatever was typed meanwhile is saved. */
+  function restore() {
+    if (!id) return
+    startTransition(async () => {
+      const result = await restoreNote({ id })
+      if (!result.ok) return void toast.error(result.error)
+      setStatus({ kind: "dirty" })
+      await persist()
+      toast.success("Restored from the trash")
     })
   }
 
@@ -432,6 +447,21 @@ export function NoteEditor(props: Props) {
           )}
         </div>
       </div>
+
+      {status.kind === "trashed" && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm"
+        >
+          <p className="min-w-0 flex-1">
+            <span className="font-medium">This note is in the trash.</span>{" "}
+            <span className="text-muted-foreground">What you type here is kept on this page and saved once you restore it.</span>
+          </p>
+          <Button size="sm" onClick={restore} disabled={pending}>
+            Restore
+          </Button>
+        </div>
+      )}
 
       <div className="group/look grid gap-3">
         {trail.length > 0 && (
@@ -590,6 +620,8 @@ function SaveStatus({ status, timezone, locale }: { status: Status; timezone: st
         return "Saved on this device · syncs when you're online"
       case "error":
         return status.message
+      case "trashed":
+        return "In the trash · not saved"
     }
   })()
 
@@ -600,6 +632,7 @@ function SaveStatus({ status, timezone, locale }: { status: Status; timezone: st
       className={cn(
         "text-caption min-w-0 truncate text-muted-foreground max-sm:order-last max-sm:hidden max-sm:basis-full",
         status.kind === "error" && "text-destructive max-sm:block max-sm:whitespace-normal",
+        status.kind === "trashed" && "text-destructive",
         status.kind === "local" && "max-sm:block",
       )}
     >

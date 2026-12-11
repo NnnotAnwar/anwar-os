@@ -27,7 +27,10 @@ import {
 // Published notes are the exception: their edits drop the public cache
 // (PUBLIC_NOTES_TAG) so /writing and the feeds show them on the next load.
 
-export type SaveResult = { ok: true; id: string; updatedAt: string } | { ok: false; error: string }
+export type SaveResult =
+  | { ok: true; id: string; updatedAt: string }
+  /** `trashed`: the note was moved to the trash while open, so saving waits for a restore. */
+  | { ok: false; error: string; trashed?: true }
 
 function firstIssue(error: { issues: { message: string }[] }) {
   return error.issues[0]?.message ?? "Check the note and try again."
@@ -63,7 +66,7 @@ export async function saveNote(input: { id: string; title: string; body: string 
   } catch (error) {
     // Deleted (or deleted elsewhere) while open: retrying won't help, so say so.
     if (error instanceof Error && error.message === "Note not found") {
-      return { ok: false, error: "This note is in the trash, so changes can't be saved. Restore it from Trash to keep editing." }
+      return { ok: false, trashed: true, error: "This note is in the trash, so changes can't be saved until it's restored." }
     }
     return { ok: false, error: "Changes weren't saved. Check your connection; they'll retry on the next edit." }
   }
