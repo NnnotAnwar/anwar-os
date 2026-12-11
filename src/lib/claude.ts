@@ -16,7 +16,12 @@ import Anthropic from "@anthropic-ai/sdk"
 //   ASSISTANT_MONTHLY_LIMIT_USD  optional: refuse new chat turns once the estimated
 //                              spend this month (chat + receipts) reaches it
 //   RECEIPT_MODEL              receipt photos, default claude-haiku-5-5
-// The SDK also honours ANTHROPIC_BASE_URL (unused in production).
+//   AI_IN_DEV=1                `next dev` only: AI stays off locally without it, so a
+//                              key in .env.local (or a placeholder) never sends real,
+//                              billed requests by accident while testing
+// The API address is fixed: ANTHROPIC_BASE_URL from a developer's shell is ignored.
+
+const API_URL = "https://api.anthropic.com"
 
 export type Effort = "low" | "medium" | "high"
 
@@ -40,8 +45,9 @@ export function claudeConfig(env: Record<string, string | undefined> = process.e
   const effort = env.ASSISTANT_EFFORT?.trim()
   const maxTokens = Number(env.ASSISTANT_MAX_TOKENS)
   const limit = Number(env.ASSISTANT_MONTHLY_LIMIT_USD)
+  const offInDev = env.NODE_ENV === "development" && env.AI_IN_DEV !== "1"
   return {
-    apiKey: env.ANTHROPIC_API_KEY?.trim() || null,
+    apiKey: offInDev ? null : env.ANTHROPIC_API_KEY?.trim() || null,
     chatModel: model(env.ASSISTANT_MODEL, "claude-sonnet-5-5"),
     chatEffort: effort === "medium" || effort === "high" ? effort : "low",
     maxTokens: Number.isInteger(maxTokens) && maxTokens >= 1024 && maxTokens <= 64_000 ? maxTokens : 8192,
@@ -58,7 +64,11 @@ export function isClaudeEnabled(): boolean {
 /** Thrown when AI is used without a key; callers turn it into "Add ANTHROPIC_API_KEY on the server". */
 export class ClaudeDisabledError extends Error {
   constructor() {
-    super("AI is off: add ANTHROPIC_API_KEY on the server.")
+    super(
+      process.env.NODE_ENV === "development"
+        ? "AI is off in development: set ANTHROPIC_API_KEY and AI_IN_DEV=1 in .env.local."
+        : "AI is off: add ANTHROPIC_API_KEY on the server.",
+    )
   }
 }
 
@@ -70,7 +80,7 @@ export function claudeClient(): Anthropic {
   if (override) return override
   const { apiKey } = claudeConfig()
   if (!apiKey) throw new ClaudeDisabledError()
-  if (cached?.key !== apiKey) cached = { key: apiKey, client: new Anthropic({ apiKey, timeout: 120_000 }) }
+  if (cached?.key !== apiKey) cached = { key: apiKey, client: new Anthropic({ apiKey, baseURL: API_URL, timeout: 120_000 }) }
   return cached.client
 }
 
