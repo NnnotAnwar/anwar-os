@@ -36,6 +36,19 @@
   }
 }
 
+/* The bar docked above a phone's keyboard: one row that scrolls sideways. */
+.note-dock .bn-formatting-toolbar {
+  flex-wrap: nowrap;
+  max-width: none;
+  width: 100%;
+  overflow-x: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  scrollbar-width: none;
+}
+
 /* Headings one step below the title, like the preview and /writing. */
 .note-blocks [data-content-type="heading"] {
   --level: 1.5rem;

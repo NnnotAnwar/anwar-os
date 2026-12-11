@@ -2,7 +2,7 @@
 
 import "@blocknote/shadcn/style.css"
 import "./block-editor.css"
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react"
+import { useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore, type Ref } from "react"
 import { filterSuggestionItems } from "@blocknote/core"
 import {
   BasicTextStyleButton,
@@ -102,6 +102,7 @@ export default function BlockEditor({
   }))
 
   const { resolvedTheme } = useResolvedTheme()
+  const touch = useTouchScreen()
 
   return (
     <div
@@ -130,8 +131,98 @@ export default function BlockEditor({
             )
           }
         />
-        <FormattingToolbarController formattingToolbar={NoteToolbar} />
+        {touch ? <KeyboardToolbar /> : <FormattingToolbarController formattingToolbar={NoteToolbar} />}
       </BlockNoteView>
+    </div>
+  )
+}
+
+const touchQuery = "(pointer: coarse)"
+
+function useTouchScreen() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia(touchQuery)
+      query.addEventListener("change", onChange)
+      return () => query.removeEventListener("change", onChange)
+    },
+    () => window.matchMedia(touchQuery).matches,
+    () => false,
+  )
+}
+
+/** A menu or popover the bar opened (block type, link): the bar stays while it's in use. They
+ * open inside the editor's own container (`.bn-container`), focusing their wrapper first. */
+const OPENED_FROM_BAR = ".bn-container, [role=menu], [role=listbox], [role=dialog]"
+
+/**
+ * On a touch screen the formatting bar sits just above the keyboard while the
+ * note's text has focus, like Notes and Notion. Floating over the selection it
+ * jumped about as the caret moved and the keyboard slid in.
+ */
+function KeyboardToolbar() {
+  const editor = useBlockNoteEditor()
+  const bar = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  const [bottom, setBottom] = useState(0)
+
+  // Open while the text (or the bar, or a menu it opened) has focus.
+  useEffect(() => {
+    let frame = 0
+    const check = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const active = document.activeElement
+        const inBar = !!active && !!bar.current?.contains(active)
+        setOpen((was) => editor.isFocused() || inBar || (was && !!active?.closest(OPENED_FROM_BAR)))
+      })
+    }
+    document.addEventListener("focusin", check)
+    document.addEventListener("focusout", check)
+    return () => {
+      cancelAnimationFrame(frame)
+      document.removeEventListener("focusin", check)
+      document.removeEventListener("focusout", check)
+    }
+  }, [editor])
+
+  // The keyboard covers the bottom of the layout viewport: sit on top of it.
+  useEffect(() => {
+    const viewport = window.visualViewport
+    if (!open || !viewport) return
+    const place = () => setBottom(Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop)))
+    place()
+    viewport.addEventListener("resize", place)
+    viewport.addEventListener("scroll", place)
+    return () => {
+      viewport.removeEventListener("resize", place)
+      viewport.removeEventListener("scroll", place)
+    }
+  }, [open])
+
+  // The browser keeps the caret above the keyboard, not above the bar: nudge it up when it hides behind.
+  useEffect(() => {
+    if (!open) return
+    const clear = () => {
+      const range = window.getSelection()?.rangeCount ? window.getSelection()!.getRangeAt(0) : null
+      const caret = range?.getClientRects()[0] ?? range?.getBoundingClientRect()
+      const top = bar.current?.getBoundingClientRect().top
+      if (!caret || !caret.height || top === undefined) return
+      if (caret.bottom > top - 8) window.scrollBy({ top: caret.bottom - top + 24 })
+    }
+    return editor.onSelectionChange(() => requestAnimationFrame(clear))
+  }, [open, editor])
+
+  if (!open) return null
+  return (
+    <div
+      ref={bar}
+      className="note-dock fixed inset-x-0 z-50 border-t border-hairline bg-background/95 backdrop-blur"
+      style={{ bottom, paddingBottom: bottom === 0 ? "env(safe-area-inset-bottom)" : undefined }}
+      // A tap on the bar keeps the focus (and the keyboard) in the text.
+      onMouseDown={(e) => e.preventDefault()}
+    >
+      <NoteToolbar />
     </div>
   )
 }
