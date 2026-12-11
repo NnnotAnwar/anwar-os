@@ -17,7 +17,9 @@ const app = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} })
 
 const run = randomBytes(4).toString("hex")
 const alice = `test-fx-alice-${run}`
-const startedAt = new Date()
+// The database's own clock, as created_at is: a faked or skewed JS clock can't
+// make the clean-up below delete cache rows from before this run.
+const startedAt = admin<{ now: Date }[]>`select now()`.then(([row]) => row!.now)
 const pragueToday = todayIn("Europe/Prague")
 
 async function pgError(promise: Promise<unknown>) {
@@ -87,8 +89,9 @@ afterAll(async () => {
   await admin`delete from budget_transactions where owner_id = ${alice}`
   await admin`delete from auth."user" where id = ${alice}`
   // Everything this run put into the shared cache (fake rates must not outlive it).
-  await admin`delete from budget_fx_rates where created_at >= ${startedAt} or currency in ('XTA', 'XTB')`
-  await admin`delete from budget_fx_days where checked_at >= ${startedAt} or day between '2003-01-01' and '2004-12-31'`
+  const since = await startedAt
+  await admin`delete from budget_fx_rates where created_at >= ${since} or currency in ('XTA', 'XTB')`
+  await admin`delete from budget_fx_days where checked_at >= ${since} or day between '2003-01-01' and '2004-12-31'`
   await Promise.all([admin.end(), app.end()])
 })
 

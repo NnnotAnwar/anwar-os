@@ -72,10 +72,10 @@ async function goal(viewer: string, title: string, extra: { year?: number } = {}
   return row!.id
 }
 
-async function task(viewer: string, title: string, extra: { projectId?: string; spawnedFrom?: string; done?: boolean } = {}) {
+async function task(viewer: string, title: string, extra: { projectId?: string; spawnedFrom?: string; done?: boolean | Date } = {}) {
   const [row] = await as(viewer, (sql) => sql<{ id: string }[]>`
     insert into tasks_tasks (title, project_id, spawned_from, done_at)
-    values (${`${title} ${run}`}, ${extra.projectId ?? null}, ${extra.spawnedFrom ?? null}, ${extra.done ? new Date() : null})
+    values (${`${title} ${run}`}, ${extra.projectId ?? null}, ${extra.spawnedFrom ?? null}, ${extra.done instanceof Date ? extra.done : extra.done ? new Date() : null})
     returning id`)
   return row!.id
 }
@@ -185,7 +185,8 @@ describe("goals actions", () => {
 
       const ship = await actions.create.handler({ title: `Ship ${run}`, year: 2031, why: "Because", targetValue: null, targetUnit: "", currentValue: 0 })
       const p = await project(owner, "Linked project")
-      const direct = await task(owner, "Direct", { done: true })
+      // Done a minute earlier, so "most recently done" never ties on the same millisecond.
+      const direct = await task(owner, "Direct", { done: new Date(Date.now() - 60_000) })
       await task(owner, "In project", { projectId: p })
       await task(owner, "In project done", { projectId: p, done: true })
       await task(owner, "Unrelated")
