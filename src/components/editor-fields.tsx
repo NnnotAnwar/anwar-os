@@ -50,7 +50,7 @@ export function Toggle({
   const id = useId()
   return (
     <div className="flex items-start gap-3">
-      {/* The switch is iOS-sized on phones; its label reaches a 44px hit area. */}
+      {/* The switch is iOS-sized on phones; its label reaches a 44px hit area around it (the switch itself stays on top, so a tap on it is a tap on it). */}
       <label htmlFor={id} className="relative mt-0.5 inline-flex shrink-0 after:absolute after:-inset-2 max-md:mt-0">
         <input
           id={id}
@@ -60,11 +60,11 @@ export function Toggle({
           disabled={disabled}
           onChange={(e) => onChange(e.target.checked)}
           aria-describedby={description ? `${id}-d` : undefined}
-          className="peer h-5 w-9 cursor-pointer appearance-none rounded-full max-md:h-7 max-md:w-12 bg-muted-foreground/30 transition-colors outline-none checked:bg-primary focus-visible:ring-3 focus-visible:ring-accent-500/40 disabled:cursor-not-allowed disabled:opacity-50"
+          className="peer relative z-1 h-5 w-9 cursor-pointer appearance-none rounded-full max-md:h-7 max-md:w-12 bg-muted-foreground/30 transition-colors outline-none checked:bg-primary focus-visible:ring-3 focus-visible:ring-accent-500/40 disabled:cursor-not-allowed disabled:opacity-50"
         />
         <span
           aria-hidden
-          className="pointer-events-none absolute top-0.5 left-0.5 size-4 rounded-full bg-white shadow-sm transition-transform duration-200 ease-(--ease-out) peer-checked:translate-x-4 max-md:size-6 max-md:peer-checked:translate-x-5"
+          className="pointer-events-none absolute top-0.5 left-0.5 z-2 size-4 rounded-full bg-white shadow-sm transition-transform duration-200 ease-(--ease-out) peer-checked:translate-x-4 max-md:size-6 max-md:peer-checked:translate-x-5"
         />
       </label>
       <span className="grid gap-0.5 max-md:pt-0.5">

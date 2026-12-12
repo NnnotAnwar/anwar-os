@@ -1,6 +1,6 @@
 "use client"
 
-import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { useActionState, useEffect, useRef, useSyncExternalStore } from "react"
 import Link from "next/link"
 import {
   Briefcase,
@@ -47,19 +47,6 @@ const topics: Record<ContactTopic, { icon: AppIcon; hint: string; placeholder: s
 const initial: ContactFormState = { status: "idle", values: emptyValues }
 const noSubscribe = () => () => {}
 
-// The server refuses a token used within 3 s of being issued (TOKEN.minAgeMs in
-// ../token, which is server-only). With JavaScript, a send that early waits out
-// the rest (shown as sending) instead of coming back with "That was very quick".
-const TOKEN_MIN_AGE_MS = 3_000
-
-/** Milliseconds until `token` (`<nonce>.<issued ms>.<HMAC>`) is old enough to send; 0 when it is, or unreadable. */
-function tokenWait(token: string, now = Date.now()) {
-  const issued = Number(token.split(".")[1])
-  if (!Number.isFinite(issued)) return 0
-  // A little extra for clock drift between this device and the server; capped, so a clock behind can't stall it.
-  return Math.min(TOKEN_MIN_AGE_MS + 500, Math.max(0, TOKEN_MIN_AGE_MS - (now - issued) + 500))
-}
-
 /**
  * The public contact form. A plain HTML form posting to a server function, so
  * it works without JavaScript (the server then answers with a redirect and the
@@ -72,16 +59,10 @@ export function ContactForm({ token: initialToken, notice }: { token: string; no
   // "1" once hydrated: tells the server this browser runs scripts, so it answers with state instead of a redirect.
   const js = useSyncExternalStore(noSubscribe, () => "1", () => "")
   const errorRef = useRef<HTMLDivElement>(null)
-  const formRef = useRef<HTMLFormElement>(null)
-  // Waiting for the spam-check token to come of age (only ever a few seconds).
-  const [holding, setHolding] = useState(false)
-  const released = useRef(false)
-  const hold = useRef<number | undefined>(undefined)
 
   useEffect(() => {
     if (state.status === "error" || state.status === "confirm") errorRef.current?.focus()
   }, [state])
-  useEffect(() => () => window.clearTimeout(hold.current), [])
 
   if (state.status === "sent") return <Sent state={state} />
 
@@ -91,31 +72,9 @@ export function ContactForm({ token: initialToken, notice }: { token: string; no
   const invalid = (field: ContactField) => (error?.field === field ? true : undefined)
   const describedBy = (field: ContactField, hint?: string) =>
     cn(hint, error?.field === field && "contact-error") || undefined
-  const busy = pending || holding
-
-  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    if (released.current) {
-      released.current = false
-      return
-    }
-    if (holding) {
-      e.preventDefault()
-      return
-    }
-    const wait = tokenWait(token)
-    if (wait === 0) return
-    // Too soon after the page loaded: keep what was typed, look busy, send when the token is ready.
-    e.preventDefault()
-    setHolding(true)
-    hold.current = window.setTimeout(() => {
-      setHolding(false)
-      released.current = true
-      formRef.current?.requestSubmit()
-    }, wait)
-  }
 
   return (
-    <form ref={formRef} action={action} onSubmit={onSubmit} aria-busy={busy || undefined} className="glass grid gap-5 rounded-xl p-4 md:p-6">
+    <form action={action} className="glass grid gap-5 rounded-xl p-4 md:p-6">
       <fieldset className="grid gap-2" aria-describedby={describedBy("topic")}>
         <legend className="text-card-title mb-2.5">What is it about?</legend>
         <div className="grid gap-2 sm:grid-cols-3">
@@ -264,9 +223,9 @@ export function ContactForm({ token: initialToken, notice }: { token: string; no
           </Link>
           .
         </p>
-        <Button type="submit" size="lg" disabled={busy} className="max-sm:h-11 max-sm:w-full sm:min-w-44">
-          {busy ? <Loader2Icon className="animate-spin" /> : <Send />}
-          {busy ? "Sending…" : "Send message"}
+        <Button type="submit" size="lg" disabled={pending} className="max-sm:h-11 max-sm:w-full sm:min-w-44">
+          {pending ? <Loader2Icon className="animate-spin" /> : <Send />}
+          {pending ? "Sending…" : "Send message"}
         </Button>
       </div>
 
