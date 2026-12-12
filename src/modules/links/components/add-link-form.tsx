@@ -66,6 +66,7 @@ export function AddLinkForm({ autoFocus }: { autoFocus?: boolean }) {
         <label htmlFor="add-link" className="sr-only">
           Paste a link to save
         </label>
+        {/* w-0 + flex-1: an input's own 20-character width depends on the font and pushed a 375 px page wider on Linux. */}
         <input
           ref={input}
           id="add-link"
@@ -90,7 +91,7 @@ export function AddLinkForm({ autoFocus }: { autoFocus?: boolean }) {
           placeholder="e.g. https://react.dev/learn"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "add-link-error" : undefined}
-          className="h-11 min-w-0 flex-1 rounded-lg border border-field-border bg-field md:h-9 px-3 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm"
+          className="h-11 w-0 min-w-0 flex-1 rounded-lg border border-field-border bg-field md:h-9 px-3 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm"
         />
         <Button
           type="button"
