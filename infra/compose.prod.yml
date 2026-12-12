@@ -124,6 +124,10 @@ services:
       ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
       VOICE_MODEL: ${VOICE_MODEL:-}
       VOICE_MONTHLY_LIMIT_MINUTES: ${VOICE_MONTHLY_LIMIT_MINUTES:-}
+      # Shiftella app opens (/app/analytics/shiftella): its usage-export function
+      # and the bearer token both sides share. Empty = "Shiftella isn't connected".
+      SHIFTELLA_USAGE_URL: ${SHIFTELLA_USAGE_URL:-}
+      SHIFTELLA_USAGE_TOKEN: ${SHIFTELLA_USAGE_TOKEN:-}
     expose:
       - "3000"
     networks:

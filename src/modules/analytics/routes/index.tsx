@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/shell/page-header"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { actions } from "../actions"
+import { AnalyticsNav } from "../components/analytics-nav"
 import { DailyBars, formatDay, RankedList } from "../components/charts"
 import { change, deviceLabels, pageLabel, parseRange, RANGES, type RangeDays, type SiteStats } from "../schema"
 
@@ -29,6 +30,7 @@ export default function AnalyticsPage({ searchParams }: PageProps<"/app/analytic
             </NextLink>
           }
         />
+        <AnalyticsNav current="/app/analytics" />
         <Suspense
           fallback={
             <SkeletonExit>
@@ -47,7 +49,7 @@ export default function AnalyticsPage({ searchParams }: PageProps<"/app/analytic
 
 function RangePicker({ days }: { days: RangeDays }) {
   return (
-    <nav aria-label="Period" className="segmented self-start">
+    <nav aria-label="Period" className="segmented justify-self-start">
       {RANGES.map((d) => (
         <NextLink
           key={d}

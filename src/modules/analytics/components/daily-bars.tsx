@@ -18,11 +18,17 @@ export function DailyBars({
   daily,
   height = "h-40",
   axis = true,
+  noun = ["view", "views"],
+  zone = "UTC",
   className,
 }: {
   daily: DailyViews[]
   height?: string
   axis?: boolean
+  /** What a bar counts, singular and plural (the site's views; Shiftella's devices). */
+  noun?: readonly [string, string]
+  /** The time zone the days are in, shown under the chart. */
+  zone?: string
   className?: string
 }) {
   const total = daily.reduce((sum, d) => sum + d.views, 0)
@@ -30,11 +36,11 @@ export function DailyBars({
   const start = daily[0] ? formatDay(daily[0].day) : ""
   return (
     <figure className={cn("grid gap-1.5", className)}>
-      <Bars bars={dailyBars(daily)} height={height} axis={axis} start={start} className={cn(weekly && "max-md:hidden")} />
-      {weekly && <Bars bars={weeklyBars(daily)} height={height} axis={axis} start={start} className="md:hidden" />}
+      <Bars bars={dailyBars(daily)} height={height} axis={axis} start={start} noun={noun} zone={zone} className={cn(weekly && "max-md:hidden")} />
+      {weekly && <Bars bars={weeklyBars(daily)} height={height} axis={axis} start={start} noun={noun} zone={zone} className="md:hidden" />}
       <table className="sr-only">
         <caption>
-          Views per day, {total} in total
+          {noun[1].charAt(0).toUpperCase() + noun[1].slice(1)} per day, {total} in total
         </caption>
         <tbody>
           {daily.map((d) => (
@@ -54,12 +60,16 @@ function Bars({
   height,
   axis,
   start,
+  noun,
+  zone,
   className,
 }: {
   bars: Bar[]
   height: string
   axis: boolean
   start: string
+  noun: readonly [string, string]
+  zone: string
   className?: string
 }) {
   const [active, setActive] = useState<number | null>(null)
@@ -93,7 +103,7 @@ function Bars({
               <span
                 key={b.key}
                 className="group relative flex h-full flex-1 items-end"
-                title={axis ? undefined : `${b.label}: ${b.views} ${b.views === 1 ? "view" : "views"}`}
+                title={axis ? undefined : `${b.label}: ${b.views} ${b.views === 1 ? noun[0] : noun[1]}`}
               >
                 <span
                   className={cn(
@@ -112,12 +122,12 @@ function Bars({
         <p className="text-caption flex justify-between gap-3 pr-8 text-muted-foreground tabular-nums">
           {shown ? (
             <span className="min-w-0 truncate text-foreground">
-              {shown.label}: {shown.views.toLocaleString("en")} {shown.views === 1 ? "view" : "views"}
+              {shown.label}: {shown.views.toLocaleString("en")} {shown.views === 1 ? noun[0] : noun[1]}
             </span>
           ) : (
             <span>{start}</span>
           )}
-          <span className="shrink-0">Today (UTC)</span>
+          <span className="shrink-0">Today ({zone})</span>
         </p>
       )}
     </div>

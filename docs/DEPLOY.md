@@ -1048,3 +1048,23 @@ are capped at 5 minutes, 20 per 10 minutes, and `VOICE_MONTHLY_LIMIT_MINUTES` pe
 (default 120 minutes ≈ $0.40); past it osbot says this month's voice minutes are used up.
 Voice does not count toward `ASSISTANT_MONTHLY_LIMIT_USD`. Migration `0073_voice_usage`
 adds `assistant_usage.audio_seconds` and the `voice` kind.
+
+## 21. Shiftella usage in Analytics
+
+`/app/analytics/shiftella` shows how many devices open the Shiftella app: per day, by
+platform, country, system and app version. Shiftella counts the opens anonymously in its
+own Supabase (`app_open_daily`) and serves only aggregates from its `usage-export` edge
+function; no device id, IP or account ever reaches this server. Web fetches it server-side
+with a bearer token and caches the answer for 15 minutes; the browser never sees the token.
+
+1. Generate one token (`openssl rand -hex 32`) and set it in both places yourself:
+   - Shiftella's Supabase project → Edge Functions → Secrets → `USAGE_EXPORT_TOKEN`;
+   - `infra/.env` here:
+   ```bash
+   SHIFTELLA_USAGE_URL=https://<project-ref>.supabase.co/functions/v1/usage-export
+   SHIFTELLA_USAGE_TOKEN=<the same token>
+   dc up -d web
+   ```
+2. Check: **Analytics → Shiftella** shows the numbers. "Shiftella isn't connected" means
+   the variables are empty; "Shiftella didn't answer" means the function is down, not
+   deployed, or the tokens differ (it answers 401).

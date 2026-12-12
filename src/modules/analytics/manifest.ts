@@ -13,6 +13,7 @@ export const analytics = defineModule({
   shortcuts: [
     { label: "Last 7 days", href: "/app/analytics?range=7", icon: ChartBar },
     { label: "Last 90 days", href: "/app/analytics?range=90", icon: ChartBar },
+    { label: "Shiftella", href: "/app/analytics/shiftella", icon: ChartBar, hint: "Devices opening the app" },
     { label: "Writing", href: "/writing", icon: PenNib, hint: "Your published notes" },
     { label: "Your site", href: "/", icon: Globe, hint: "What visitors see" },
   ],

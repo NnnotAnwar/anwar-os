@@ -64,7 +64,7 @@ Everything private stays private; what's public is chosen item by item.
 | Documents | Passports, permits, licences and insurance with expiry reminders; a phone scanner that straightens the card and reads dates and MRZ |
 | Habits | Daily habits on chosen weekdays with streaks, ticked off on Today or in Telegram |
 | Journal | One line a day with a mood; a year heatmap, and on a phone a date field to open any past day |
-| Analytics | Views of the public site without cookies; on a phone the 90-day chart groups by week and a tap shows the count |
+| Analytics | Views of the public site without cookies; on a phone the 90-day chart groups by week and a tap shows the count; a Shiftella tab with how many devices open the Shiftella app (platforms, countries, systems, app versions), from Shiftella's anonymous counts |
 | Files | Knowledge base: folders, uploads to object storage, markdown documents |
 | Links, Ideas, Projects, CV | Private by default, publish item by item to the public site; the CV can be imported from a LaTeX résumé, and on a phone its live preview opens in a sheet |
 | Goals | A few goals per year, counted by a number or by linked tasks and projects; progress on Today |
