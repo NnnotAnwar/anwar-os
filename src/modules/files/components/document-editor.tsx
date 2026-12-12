@@ -172,7 +172,7 @@ export function DocumentEditor(props: Props) {
                 aria-selected={view === key}
                 onClick={() => setView(key)}
                 className={cn(
-                  "text-small flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
+                  "text-small flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-muted-foreground outline-none pointer-coarse:min-h-11 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
                   view === key && "segment-active text-foreground",
                 )}
               >
@@ -184,7 +184,7 @@ export function DocumentEditor(props: Props) {
           <SaveStatus status={status} timezone={props.timezone} locale={props.locale} />
           {id && (
             <AlertDialog busy={pending}>
-              <AlertDialogTrigger render={<Button variant="ghost" size="icon" aria-label="Delete document" className="ml-auto" />}>
+              <AlertDialogTrigger render={<Button variant="ghost" size="icon" aria-label="Delete document" className="ml-auto max-md:size-11" />}>
                 <Trash2 />
               </AlertDialogTrigger>
               <AlertDialogContent className="glass glass-menu">
@@ -228,7 +228,7 @@ export function DocumentEditor(props: Props) {
               onChange={(e) => edit({ body: e.target.value })}
               placeholder={"e.g. ## Checklist\n- [ ] Passport\n- [ ] Tickets"}
               spellCheck
-              className="field-sizing-content min-h-[50svh] w-full resize-none bg-transparent font-mono text-sm leading-6 outline-none placeholder:text-muted-foreground/60"
+              className="field-sizing-content min-h-[50svh] w-full resize-none bg-transparent font-mono text-sm leading-6 outline-none placeholder:text-muted-foreground/60 max-md:text-base"
             />
           </>
         ) : body.trim() ? (

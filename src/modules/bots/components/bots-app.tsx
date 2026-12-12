@@ -97,12 +97,12 @@ export function BotsApp({
             ))}
           </ul>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setEditing("new")} className="min-h-11 sm:min-h-9">
+            <Button variant="outline" onClick={() => setEditing("new")} className="min-h-11 md:min-h-9">
               <Plus />
               Add a bot
             </Button>
             {shown.length < 2 && (
-              <Button variant="ghost" onClick={addKnown} disabled={adding} className="min-h-11 sm:min-h-9">
+              <Button variant="ghost" onClick={addKnown} disabled={adding} className="min-h-11 md:min-h-9">
                 Add the built-in bots
               </Button>
             )}
@@ -180,7 +180,7 @@ function BotCard({
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger
-                render={<Button variant="ghost" size="icon" className="-mt-1 -mr-1 size-11 sm:size-8" aria-label={`${bot.name} options`} />}
+                render={<Button variant="ghost" size="icon" className="-mt-1 -mr-1 size-11 md:size-8" aria-label={`${bot.name} options`} />}
               >
                 <MoreHorizontal />
               </DropdownMenuTrigger>
@@ -205,7 +205,7 @@ function BotCard({
           {bot.serviceName && (
             <NextLink
               href={`/app/ops#service-${bot.serviceName}`}
-              className="text-caption -mx-2 -mb-1 flex min-h-11 items-center gap-2 rounded-lg px-2 text-muted-foreground outline-none hover:bg-track focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-9"
+              className="text-caption -mx-2 -mb-1 flex min-h-11 items-center gap-2 rounded-lg px-2 text-muted-foreground outline-none hover:bg-track focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-9"
             >
               {service && <span aria-hidden className={cn("size-2 rounded-full", toneDot[service.tone])} />}
               <span className="text-foreground">{bot.serviceName}</span>
@@ -234,7 +234,7 @@ function Stats({ stats: s, locale }: { stats: BotStats; locale: string }) {
   const money = Object.entries(s.amounts)
   return (
     <div className="grid gap-3">
-      <dl className="grid grid-cols-3 gap-3">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Metric label="Users" value={n(s.users)} />
         <Metric label="Active 7 d" value={n(s.active7d)} />
         <Metric label="Active 30 d" value={n(s.active30d)} />
@@ -254,7 +254,7 @@ function Metric({ label, value, className }: { label: string; value: string; cla
   return (
     <div className={cn("grid min-w-0 gap-0.5", className)}>
       <dt className="text-caption truncate text-muted-foreground">{label}</dt>
-      <dd className="text-body-strong truncate tabular-nums">{value}</dd>
+      <dd className="text-body-strong break-words tabular-nums">{value}</dd>
     </div>
   )
 }

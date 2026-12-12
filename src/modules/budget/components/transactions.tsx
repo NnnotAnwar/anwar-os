@@ -133,7 +133,7 @@ export function QuickAdd({
             <code>#tag</code>, <code>yesterday</code> or <code>14.11.</code>
           </span>
           {onDetails && (
-            <button type="button" onClick={onDetails} className="rounded text-text-accent outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
+            <button type="button" onClick={onDetails} className="relative touch-target rounded text-text-accent outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
               Full form
             </button>
           )}

@@ -112,7 +112,7 @@ export function RecurringBoard({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-9 text-muted-foreground"
+                  className="size-11 text-muted-foreground md:size-9"
                   onClick={() => toggle(item)}
                   aria-label={item.active ? `Pause ${item.note}` : `Resume ${item.note}`}
                 >

@@ -205,7 +205,7 @@ export function UploadPanel({ uploads, onClear }: { uploads: Upload[]; onClear: 
           </span>
         </button>
         {finished && (
-          <button type="button" onClick={onClear} className="text-caption rounded px-1 text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+          <button type="button" onClick={onClear} className="text-caption relative touch-target rounded px-1 text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
             Close
           </button>
         )}

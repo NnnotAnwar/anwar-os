@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, useTransition, type CSSProperties, 
 import { toast } from "sonner"
 import { Eye, EyeSlash, FileText, GripVertical, Plus, SidebarIcon, Trash2, X } from "@/components/icons"
 import { Field, fieldClass, SaveStatus, Toggle } from "@/components/editor-fields"
+import { Sheet } from "@/components/sheet"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { useAutosave } from "@/lib/use-autosave"
@@ -36,12 +37,14 @@ export function CvEditor({ cv, timezone, locale }: { cv: Cv } & Ctx) {
 function EditorBody({ cv, ctx, onImport }: { cv: Cv; ctx: Ctx; onImport: () => void }) {
   const [store] = useState(() => new CvPreviewStore())
   const [preview, setPreview] = useState(true)
+  // Below 1280px there's no room beside the editor: the preview opens in a sheet.
+  const [previewSheet, setPreviewSheet] = useState(false)
   const blank = !cv.profile && entryKinds.every((kind) => cv[kind].length === 0)
   return (
     <CvPreviewContext value={store}>
       <div className={cn("grid items-start gap-4", preview && "xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]")}>
         <div className="grid gap-4">
-          {blank ? (
+          {blank && (
             <section aria-labelledby="cv-import" className="glass flex flex-wrap items-center justify-between gap-3 rounded-xl p-4 md:p-5">
               <div className="grid gap-0.5">
                 <h2 id="cv-import" className="text-card-title">
@@ -54,14 +57,19 @@ function EditorBody({ cv, ctx, onImport }: { cv: Cv; ctx: Ctx; onImport: () => v
                 Import from LaTeX
               </Button>
             </section>
-          ) : (
-            <div className="-mb-2 flex justify-end">
+          )}
+          <div className={cn("-mb-2 flex justify-end gap-2", blank && "xl:hidden")}>
+            <Button variant="ghost" size="sm" onClick={() => setPreviewSheet(true)} className="max-md:h-11 xl:hidden">
+              <Eye />
+              Preview
+            </Button>
+            {!blank && (
               <Button variant="ghost" size="sm" onClick={onImport} className="max-md:h-11">
                 <FileText />
                 Import from LaTeX
               </Button>
-            </div>
-          )}
+            )}
+          </div>
           <ProfileCard profile={cv.profile} ctx={ctx} />
           {(Object.keys(sections) as EntryKind[]).map((kind) => (
             <EntrySection key={kind} kind={kind} entries={cv[kind] as unknown as Entry[]} ctx={ctx} />
@@ -97,6 +105,11 @@ function EditorBody({ cv, ctx, onImport }: { cv: Cv; ctx: Ctx; onImport: () => v
           </Button>
         )}
       </div>
+      <Sheet open={previewSheet} onOpenChange={setPreviewSheet} title="Preview" description="What visitors see on /cv" className="sm:max-w-2xl">
+        <div className="p-4">
+          <Preview store={store} />
+        </div>
+      </Sheet>
     </CvPreviewContext>
   )
 }
@@ -596,7 +609,7 @@ function EntryRow({
       type="button"
       {...grip(label)}
       className={cn(
-        "flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-track hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing max-md:size-10",
+        "flex size-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-track hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing max-md:size-11",
         dragging && "cursor-grabbing bg-track text-foreground",
       )}
     >

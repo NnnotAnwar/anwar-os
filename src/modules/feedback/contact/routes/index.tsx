@@ -63,7 +63,7 @@ async function InboxBody({ searchParams }: Pick<PageProps<"/app/feedback/contact
             aria-current={filter === f ? "page" : undefined}
             scroll={false}
             className={`text-small ${cn(
-              "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
+              "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11",
               filter === f && "segment-active text-foreground",
             )}`}
           >

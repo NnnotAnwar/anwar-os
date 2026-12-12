@@ -47,14 +47,14 @@ export function FilesSearch({ initialQuery }: { initialQuery: string }) {
         placeholder="Search names, tags and document text"
         aria-label="Search files and documents"
         // 16px on phones (max-md:text-base): iOS zooms the page into any field set smaller.
-        className="text-meta h-9 max-md:h-10 max-md:text-base w-full rounded-lg border border-field-border bg-field pr-9 pl-8.5 outline-none placeholder:text-muted-foreground focus-visible:border-accent-500 focus-visible:ring-3 focus-visible:ring-ring/20 [&::-webkit-search-cancel-button]:hidden"
+        className="text-meta h-9 max-md:h-11 max-md:text-base w-full rounded-lg border border-field-border bg-field pr-9 pl-8.5 max-md:pr-11 outline-none placeholder:text-muted-foreground focus-visible:border-accent-500 focus-visible:ring-3 focus-visible:ring-ring/20 [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
         <button
           type="button"
           onClick={() => update("")}
           aria-label="Clear search"
-          className="absolute top-1/2 right-2 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 md:right-2 md:size-6"
         >
           <X className="size-3.5" />
         </button>

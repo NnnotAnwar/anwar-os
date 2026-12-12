@@ -67,7 +67,7 @@ export function AccountsBoard({ accounts, locale, today, openNew }: { accounts: 
           aria-label={`Edit ${a.name}`}
         >
           <span className="text-body-strong truncate">{a.name}</span>
-          <span className="text-caption text-muted-foreground">
+          <span className="text-caption text-muted-foreground tabular-nums">
             {accountKindLabels[a.kind]} · {a.currency} · {a.transactionCount} {a.transactionCount === 1 ? "transaction" : "transactions"}
           </span>
         </button>
@@ -85,11 +85,11 @@ export function AccountsBoard({ accounts, locale, today, openNew }: { accounts: 
           <Link
             href={`/app/budget/transactions?account=${a.id}`}
             transitionTypes={NAV_FORWARD}
-            className="text-small flex h-9 items-center rounded-lg px-2.5 text-text-accent outline-none hover:bg-track focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="text-small flex h-11 items-center rounded-lg px-2.5 text-text-accent md:h-9 outline-none hover:bg-track focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             Transactions
           </Link>
-          <Button variant="ghost" size="sm" onClick={() => toggleArchive(a)} className="h-9 text-muted-foreground">
+          <Button variant="ghost" size="sm" onClick={() => toggleArchive(a)} className="h-11 text-muted-foreground md:h-9">
             <Inbox />
             {a.archived ? "Unarchive" : "Archive"}
           </Button>

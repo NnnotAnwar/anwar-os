@@ -34,7 +34,7 @@ export function BudgetNav() {
                 transitionTypes={NAV_TAB}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "text-small flex h-8 items-center rounded-lg px-3 whitespace-nowrap text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
+                  "text-small flex h-8 items-center pointer-coarse:min-h-11 rounded-lg px-3 whitespace-nowrap text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
                   active && "segment-active text-foreground",
                 )}
               >

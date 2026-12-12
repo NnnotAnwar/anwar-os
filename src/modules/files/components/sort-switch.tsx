@@ -23,7 +23,7 @@ export function SortSwitch({ folderId, sort, dir }: { folderId: string | null; s
             aria-current={active ? "true" : undefined}
             aria-label={`Sort by ${labels[key].toLowerCase()}${active ? `, ${dir === "asc" ? "ascending" : "descending"}` : ""}`}
             className={cn(
-              "text-small flex h-7 items-center gap-1 rounded-lg px-2.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
+              "text-small flex h-7 items-center gap-1 rounded-lg px-2.5 pointer-coarse:min-h-11 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
               active && "segment-active text-foreground",
             )}
           >

@@ -21,7 +21,7 @@ export function FlowPeriodSwitch({ period, current, details }: { period: MoneyFl
   const step = (by: number): MoneyFlowPeriod =>
     period.kind === "year" ? { kind: "year", year: period.year + by } : { kind: "month", month: shiftMonth(period.month, by) }
   const stepClass =
-    "flex size-9 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-track hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-4"
+    "flex size-11 items-center justify-center rounded-lg md:size-9 text-muted-foreground outline-none hover:bg-track hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-4"
   const unit = period.kind === "year" ? "year" : "month"
 
   return (
@@ -35,7 +35,7 @@ export function FlowPeriodSwitch({ period, current, details }: { period: MoneyFl
                 scroll={false}
                 aria-current={o.active ? "page" : undefined}
                 className={cn(
-                  "text-small flex h-8 items-center rounded-lg px-3 whitespace-nowrap text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
+                  "text-small flex h-8 items-center pointer-coarse:min-h-11 rounded-lg px-3 whitespace-nowrap text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
                   o.active && "segment-active text-foreground",
                 )}
               >
@@ -66,7 +66,7 @@ export function FlowPeriodSwitch({ period, current, details }: { period: MoneyFl
               onChange={(e) => {
                 if (isMonth(e.target.value)) router.push(flowHref({ kind: "month", month: e.target.value }, details), { scroll: false })
               }}
-              className="text-small h-9 rounded-lg border border-field-border bg-field px-2.5 tabular-nums outline-none focus-visible:border-accent-500 focus-visible:ring-3 focus-visible:ring-accent-500/20 md:h-8 dark:[color-scheme:dark]"
+              className="text-small h-11 min-w-0 rounded-lg border border-field-border bg-field px-2.5 tabular-nums max-md:text-base outline-none focus-visible:border-accent-500 focus-visible:ring-3 focus-visible:ring-accent-500/20 md:h-8 dark:[color-scheme:dark]"
             />
           </>
         )}

@@ -71,6 +71,15 @@ function DeployForm({ service, onDeploy }: { service: AgentService; onDeploy: (s
 
   const tag = typed.trim() || picked
   const valid = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/.test(tag)
+  // Says which rule a typed tag breaks, not just a red border.
+  const tagError =
+    typed === "" || valid
+      ? null
+      : tag.length > 128
+        ? "A tag is at most 128 characters."
+        : /^[.-]/.test(tag)
+          ? "A tag can't start with a dot or a dash."
+          : "Use only letters, digits, dots, dashes and underscores."
   const now = new Date()
 
   return (
@@ -154,8 +163,14 @@ function DeployForm({ service, onDeploy }: { service: AgentService; onDeploy: (s
           autoCapitalize="off"
           autoCorrect="off"
           spellCheck={false}
-          aria-invalid={typed !== "" && !valid}
+          aria-invalid={tagError !== null}
+          aria-describedby={tagError ? "deploy-tag-error" : undefined}
         />
+        {tagError && (
+          <span id="deploy-tag-error" className="text-caption text-destructive">
+            {tagError}
+          </span>
+        )}
       </label>
 
       <Button type="submit" size="lg" disabled={!valid || tag === service.tag}>

@@ -59,7 +59,7 @@ export function CategoriesBoard({ categories }: { categories: Category[] }) {
           <h2 id={`cat-${kind}`} className="text-eyebrow text-text-accent">
             {title}
           </h2>
-          <Button variant="ghost" size="sm" className="h-9" onClick={() => setEditing({ mode: "create", kind, parentId: null })}>
+          <Button variant="ghost" size="sm" className="h-11 md:h-9" onClick={() => setEditing({ mode: "create", kind, parentId: null })}>
             <Plus />
             Add
           </Button>
@@ -99,7 +99,7 @@ export function CategoriesBoard({ categories }: { categories: Category[] }) {
                 <div className="min-w-0 flex-1">
                   <Row category={c} onEdit={() => setEditing({ mode: "edit", category: c })} />
                 </div>
-                <Button variant="ghost" size="sm" className="h-9" onClick={() => toggleArchive(c)}>
+                <Button variant="ghost" size="sm" className="h-11 md:h-9" onClick={() => toggleArchive(c)}>
                   Unarchive
                 </Button>
               </li>

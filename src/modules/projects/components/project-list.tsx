@@ -15,6 +15,8 @@ import { StatusPill } from "./status-pill"
 /** A linked service's state from Ops ("Running · 1a2b3c4"). */
 export type DeployState = { label: string; ok: boolean; down: boolean }
 
+const reorderTouch = "pointer-coarse:size-11 pointer-coarse:[&_svg:not([class*='size-'])]:size-4"
+
 export function ProjectList({
   projects,
   locale,
@@ -68,10 +70,12 @@ export function ProjectList({
     <ol className="glass divide-y divide-hairline overflow-hidden rounded-xl" aria-busy={pending}>
       {optimistic.map((project, index) => (
         <li key={project.id} className="flex items-center gap-2 px-2 py-2 sm:px-3">
-          <div className="flex flex-col">
+          {/* Stacked 24px arrows with a pointer; on touch, one row of two 44px buttons that are hard to mis-tap. */}
+          <div className="flex flex-col pointer-coarse:flex-row">
             <Button
               variant="ghost"
               size="icon-xs"
+              className={reorderTouch}
               onClick={() => move(project.id, "up")}
               disabled={index === 0}
               aria-label={`Move “${project.title}” up`}
@@ -81,6 +85,7 @@ export function ProjectList({
             <Button
               variant="ghost"
               size="icon-xs"
+              className={reorderTouch}
               onClick={() => move(project.id, "down")}
               disabled={index === optimistic.length - 1}
               aria-label={`Move “${project.title}” down`}

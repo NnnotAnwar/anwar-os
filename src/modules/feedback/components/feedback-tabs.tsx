@@ -17,7 +17,7 @@ export async function FeedbackTabs({ current }: { current: "feedback" | "contact
           href={t.href}
           aria-current={current === t.id ? "page" : undefined}
           className={`text-small ${cn(
-            "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
+            "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 pointer-coarse:min-h-11 whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
             current === t.id && "segment-active text-foreground",
           )}`}
         >

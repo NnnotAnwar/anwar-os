@@ -84,7 +84,7 @@ export function AlertSettingsCard({
             <Button
               variant="outline"
               size="sm"
-              className="min-h-11 sm:min-h-8"
+              className="min-h-11 md:min-h-8"
               disabled={saving}
               onClick={() => void save({ ...settings, mutedUntil: null }, "Alerts unmuted", settings)}
             >
@@ -99,7 +99,7 @@ export function AlertSettingsCard({
                 key={m.hours}
                 variant="outline"
                 size="sm"
-                className="min-h-11 min-w-11 sm:min-h-8"
+                className="min-h-11 min-w-11 md:min-h-8"
                 disabled={saving}
                 onClick={() =>
                   void save(

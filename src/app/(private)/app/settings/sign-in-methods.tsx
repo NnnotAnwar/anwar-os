@@ -105,7 +105,7 @@ function ReauthNotice() {
       <p className="min-w-0 flex-1 text-meta text-muted-foreground">
         To add a passkey or change Google, confirm it&apos;s you first.
       </p>
-      <Button size="lg" className="h-11 sm:h-9" onClick={() => startTransition(() => confirmIdentity())} disabled={pending}>
+      <Button size="lg" className="h-11 md:h-9" onClick={() => startTransition(() => confirmIdentity())} disabled={pending}>
         Confirm it&apos;s you
       </Button>
     </div>
@@ -186,7 +186,7 @@ function GoogleRow({ methods, locked, settle, onStale }: RowProps & { methods: M
       action={
         connected ? (
           <AlertDialog open={open} onOpenChange={setOpen} busy={pending}>
-            <AlertDialogTrigger render={<Button variant="ghost" className="h-11 sm:h-8" disabled={locked} />}>
+            <AlertDialogTrigger render={<Button variant="ghost" className="h-11 md:h-8" disabled={locked} />}>
               Disconnect
             </AlertDialogTrigger>
             <AlertDialogContent>
@@ -205,7 +205,7 @@ function GoogleRow({ methods, locked, settle, onStale }: RowProps & { methods: M
             </AlertDialogContent>
           </AlertDialog>
         ) : (
-          <Button variant="outline" className="h-11 sm:h-8" onClick={connect} disabled={locked || pending}>
+          <Button variant="outline" className="h-11 md:h-8" onClick={connect} disabled={locked || pending}>
             {pending ? "Opening Google…" : "Connect"}
           </Button>
         )
@@ -252,7 +252,7 @@ function PasskeysRow({ passkeys, locked, settle, onStale }: RowProps & { passkey
           : "Sign in with Face ID, Touch ID, Windows Hello or a security key. Fastest, and can't be phished."
       }
       action={
-        <Button variant={passkeys.length ? "outline" : "default"} className="h-11 sm:h-8" onClick={add} disabled={locked || adding}>
+        <Button variant={passkeys.length ? "outline" : "default"} className="h-11 md:h-8" onClick={add} disabled={locked || adding}>
           {adding ? "Waiting…" : "Add passkey"}
         </Button>
       }
@@ -324,13 +324,13 @@ function PasskeyRow({ passkey, settle }: { passkey: PasskeyItem; settle: RowProp
         </div>
       )}
       {!editing && (
-        <Button variant="ghost" size="icon" className="size-11 sm:size-8" aria-label={`Rename ${passkey.name}`} onClick={() => setEditing(true)}>
+        <Button variant="ghost" size="icon" className="size-11 md:size-8" aria-label={`Rename ${passkey.name}`} onClick={() => setEditing(true)}>
           <Pencil />
         </Button>
       )}
       <AlertDialog open={open} onOpenChange={setOpen} busy={open && pending}>
         <AlertDialogTrigger
-          render={<Button variant="ghost" size="icon" className="size-11 sm:size-8" aria-label={`Remove ${passkey.name}`} />}
+          render={<Button variant="ghost" size="icon" className="size-11 md:size-8" aria-label={`Remove ${passkey.name}`} />}
         >
           <Trash2 />
         </AlertDialogTrigger>

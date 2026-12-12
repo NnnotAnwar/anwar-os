@@ -215,7 +215,7 @@ function LimitForm({
       {limit && (
         <Link
           href={`/app/budget/transactions?category=${limit.categoryId}&month=${data.month}`}
-          className="text-meta inline-flex items-center gap-1.5 text-text-accent underline-offset-4 outline-none hover:underline focus-visible:underline [&_svg]:size-4"
+          className="text-meta relative touch-target inline-flex items-center gap-1.5 text-text-accent underline-offset-4 outline-none hover:underline focus-visible:underline [&_svg]:size-4"
         >
           <Gauge />
           {formatMonth(data.month, locale)}: {formatMoney(limit.spentMinor, data.baseCurrency, locale)} spent · see the transactions

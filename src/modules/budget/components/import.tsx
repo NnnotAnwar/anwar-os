@@ -126,7 +126,7 @@ export function ImportWizard({ accounts, locale }: { accounts: AccountOption[]; 
           1. Your data
         </h2>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="text-small inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3 text-primary-foreground outline-none focus-within:ring-3 focus-within:ring-ring/50 hover:bg-primary/80 [&_svg]:size-4">
+          <label className="text-small inline-flex h-11 cursor-pointer md:h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-primary-foreground outline-none focus-within:ring-3 focus-within:ring-ring/50 hover:bg-primary/80 [&_svg]:size-4">
             <Upload />
             Choose a CSV file
             <input
@@ -151,7 +151,7 @@ export function ImportWizard({ accounts, locale }: { accounts: AccountOption[]; 
           onChange={(e) => reset(e.target.value)}
           rows={6}
           placeholder={"Datum;Částka;Poznámka\n16.11.2026;-1 234,50;Albert\n15.11.2026;45 000,00;Výplata"}
-          className="font-mono text-xs"
+          className="font-mono text-xs max-md:text-base"
           spellCheck={false}
         />
         <p className="text-caption text-muted-foreground">
@@ -164,7 +164,7 @@ export function ImportWizard({ accounts, locale }: { accounts: AccountOption[]; 
           <h2 id="imp-map" className="text-card-title">
             2. Columns
           </h2>
-          <label className="text-meta flex min-h-9 items-center gap-2">
+          <label className="text-meta flex min-h-11 items-center gap-2 md:min-h-9">
             <input
               type="checkbox"
               checked={Boolean(header)}
@@ -196,7 +196,7 @@ export function ImportWizard({ accounts, locale }: { accounts: AccountOption[]; 
               </Field>
             ))}
           </div>
-          <label className="text-meta flex min-h-9 items-start gap-2">
+          <label className="text-meta flex min-h-11 items-start gap-2 md:min-h-9">
             <input type="checkbox" checked={flipSign} onChange={(e) => setFlipSign(e.target.checked)} className="mt-0.5 size-4 accent-[var(--color-accent-600)]" />
             <span>
               Spending is listed as positive numbers
@@ -275,7 +275,7 @@ export function ImportWizard({ accounts, locale }: { accounts: AccountOption[]; 
           )}
           <FormError>{error}</FormError>
           <div className="flex flex-wrap items-center justify-end gap-3">
-            <Link href="/app/budget/transactions" transitionTypes={NAV_FORWARD} className="text-small rounded text-text-accent outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
+            <Link href="/app/budget/transactions" transitionTypes={NAV_FORWARD} className="text-small relative touch-target rounded text-text-accent outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
               See transactions
             </Link>
             <Button size="lg" onClick={submit} disabled={pending || fresh.length === 0 || keys === null}>

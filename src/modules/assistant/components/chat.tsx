@@ -265,7 +265,7 @@ export function Chat(props: Props) {
           <p className="text-eyebrow text-text-accent">Assistant</p>
           <h1 className="text-heading truncate">{title}</h1>
         </div>
-        <Button variant="ghost" size="lg" onClick={() => setHistoryOpen(true)} aria-label="Chat history" className="size-10 px-0 md:h-9 md:w-auto md:px-2.5">
+        <Button variant="ghost" size="lg" onClick={() => setHistoryOpen(true)} aria-label="Chat history" className="size-11 px-0 md:h-9 md:w-auto md:px-2.5">
           <History />
           <span className="hidden md:inline">History</span>
         </Button>
@@ -273,7 +273,7 @@ export function Chat(props: Props) {
           href="/app/assistant"
           transitionTypes={NAV_FORWARD}
           aria-label="New chat"
-          className={cn(buttonVariants({ variant: "outline", size: "lg" }), "size-10 px-0 md:h-9 md:w-auto md:px-2.5", !conversationId && "pointer-events-none opacity-50")}
+          className={cn(buttonVariants({ variant: "outline", size: "lg" }), "size-11 px-0 md:h-9 md:w-auto md:px-2.5", !conversationId && "pointer-events-none opacity-50")}
           aria-disabled={!conversationId}
         >
           <Plus />
@@ -281,7 +281,7 @@ export function Chat(props: Props) {
         </Link>
       </header>
 
-      <section aria-label="Messages" aria-live="polite" aria-busy={streaming} className="grid flex-1 content-start gap-3">
+      <section aria-label="Messages" aria-live="polite" aria-busy={streaming} className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-3">
         {empty && <EmptyState model={props.model} onPick={(s) => {
               setText(s)
               textarea.current?.focus()
@@ -290,7 +290,7 @@ export function Chat(props: Props) {
           <Item key={item.id} item={item} />
         ))}
         {cards.length > 0 && (
-          <div className="grid gap-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
             {cards.map((card) => (
               <Card key={card.id} card={card} decision={decisions[card.id]} disabled={streaming} onDecide={(d) => decide(card, d)} />
             ))}
@@ -403,17 +403,17 @@ function Item({ item }: { item: UiItem }) {
   switch (item.type) {
     case "user":
       return (
-        <div className="ml-auto grid max-w-[85%] justify-items-end gap-1.5">
+        <div className="ml-auto grid max-w-[85%] min-w-0 grid-cols-[minmax(0,1fr)] justify-items-end gap-1.5">
           {item.image && (
             // eslint-disable-next-line @next/next/no-img-element -- the attached photo, inline
             <img src={item.image} alt="Attached photo" className="max-h-56 rounded-xl object-cover" />
           )}
-          {item.text && <p className="text-body rounded-xl bg-primary px-3.5 py-2 whitespace-pre-wrap text-primary-foreground">{item.text}</p>}
+          {item.text && <p className="text-body max-w-full rounded-xl bg-primary px-3.5 py-2 break-words whitespace-pre-wrap text-primary-foreground">{item.text}</p>}
         </div>
       )
     case "assistant":
       return (
-        <div className="grid max-w-full gap-1">
+        <div className="grid max-w-full min-w-0 grid-cols-[minmax(0,1fr)] gap-1">
           <Markdown source={item.text} images={false} breaks className="text-body grid gap-2 break-words [&_a]:text-text-accent [&_a]:underline [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_li]:ml-4 [&_ol]:list-decimal [&_ul]:list-disc" />
           {item.interrupted && <p className="text-caption text-muted-foreground">Stopped.</p>}
         </div>
@@ -468,13 +468,13 @@ function Card({
 }) {
   return (
     <div
-      className={cn("glass grid gap-3 rounded-xl p-4 [--glass-shadow:var(--shadow-glass-lg)]", card.destructive && "ring-1 ring-destructive/30")}
+      className={cn("glass grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 rounded-xl p-4 [--glass-shadow:var(--shadow-glass-lg)]", card.destructive && "ring-1 ring-destructive/30")}
       role="group"
       aria-label={card.title}
     >
       <p className={cn("text-body-strong", card.destructive && "text-destructive")}>{card.title}</p>
       {card.details.length > 0 && (
-        <dl className="text-meta grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+        <dl className="text-meta grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
           {card.details.map((d, i) => (
             <div key={i} className="contents">
               <dt className="text-muted-foreground">{d.label}</dt>

@@ -428,7 +428,7 @@ function FlowRow({
       <tr>
         <th scope="row" className="px-2 py-1.5 text-left font-medium">
           {link ? (
-            <Link href={link} transitionTypes={NAV_FORWARD} className="block rounded outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
+            <Link href={link} transitionTypes={NAV_FORWARD} className="relative touch-target block rounded outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
               {name}
             </Link>
           ) : (

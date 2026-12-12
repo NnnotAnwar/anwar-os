@@ -94,7 +94,7 @@ async function Body({ searchParams }: Pick<Props, "searchParams">) {
               <Link
                 href={flowHref(period, !details)}
                 scroll={false}
-                className="text-caption rounded text-text-accent outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="text-caption relative touch-target rounded text-text-accent outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 {details ? "Hide subcategories" : "Show subcategories"}
               </Link>
@@ -125,7 +125,7 @@ function EmptyState({ title, period, children }: { title: string; period: string
       <Link
         href="/app/budget/transactions?new=1"
         transitionTypes={NAV_FORWARD}
-        className="text-caption rounded text-text-accent outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="text-caption relative touch-target rounded text-text-accent outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
         aria-label={`Add a transaction (${period})`}
       >
         Add a transaction

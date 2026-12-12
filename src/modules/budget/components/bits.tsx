@@ -74,7 +74,7 @@ export function DirectionToggle({
           aria-checked={value === d}
           onClick={() => onChange(d)}
           className={cn(
-            "text-small h-9 flex-1 rounded-lg px-3 text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
+            "text-small h-9 flex-1 rounded-lg px-3 text-muted-foreground pointer-coarse:min-h-11 outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
             value === d && "segment-active text-foreground",
           )}
         >

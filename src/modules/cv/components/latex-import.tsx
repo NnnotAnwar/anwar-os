@@ -166,7 +166,7 @@ export function LatexImport({ open, onOpenChange, onImported }: { open: boolean;
             }}
             rows={fileName ? 3 : 5}
             placeholder={"\\documentclass{article}\n\\begin{document}\n\\section{Experience}\n…"}
-            className="max-h-48 font-mono text-xs"
+            className="max-h-48 font-mono text-xs max-md:text-base"
             spellCheck={false}
           />
           <p className="text-caption text-muted-foreground">
@@ -369,7 +369,7 @@ function EntryRow({ entry, compact, checked, onChange }: { entry: PlanEntry; com
       <label
         title={why || undefined}
         className={cn(
-          "text-meta flex min-h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-hairline bg-field py-1 pr-3 pl-2 has-[:checked]:border-accent-500/50",
+          "text-meta flex min-h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-full pointer-coarse:min-h-11 border border-hairline bg-field py-1 pr-3 pl-2 has-[:checked]:border-accent-500/50",
           skipped && "cursor-default text-muted-foreground",
         )}
       >

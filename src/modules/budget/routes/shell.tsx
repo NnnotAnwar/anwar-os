@@ -63,7 +63,7 @@ export function MonthSwitcher({
     return s ? `${basePath}?${s}` : basePath
   }
   const linkClass =
-    "flex size-9 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-track hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-4"
+    "flex size-11 items-center justify-center rounded-lg text-muted-foreground md:size-9 outline-none hover:bg-track hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-4"
   return (
     <div className="flex items-center gap-1">
       <Link href={href(shiftMonth(month, -1))} scroll={false} className={linkClass} aria-label="Previous month">
@@ -76,7 +76,7 @@ export function MonthSwitcher({
         <ChevronRight />
       </Link>
       {month !== current && (
-        <Link href={href(current)} scroll={false} className="text-caption ml-1 rounded px-1 text-text-accent outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
+        <Link href={href(current)} scroll={false} className="text-caption relative touch-target ml-1 rounded px-1 text-text-accent outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
           This month
         </Link>
       )}

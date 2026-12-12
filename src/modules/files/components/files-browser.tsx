@@ -376,7 +376,7 @@ export function FilesBrowser({
                           {selection.active ? <SelectCheck checked={checked} className="mx-1.5" /> : <ItemIcon item={row} />}
                           <span className="grid min-w-0 flex-1 gap-0.5">
                             <span className="text-body truncate">{row.name}</span>
-                            <span className="text-caption truncate text-muted-foreground sm:hidden">
+                            <span className="text-caption truncate text-muted-foreground tabular-nums sm:hidden">
                               {row.kind === "folder" ? "Folder" : `${formatBytes(row.size)} · ${formatDate(row.createdAt)}`}
                             </span>
                             {row.kind === "document" && row.excerpt && (
@@ -485,7 +485,7 @@ function RowMenu({ row, actions }: { row: Row; actions: RowAction[] }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="ghost" size="icon" aria-label={`Actions for ${row.name}`} className="shrink-0 text-muted-foreground max-sm:size-10" />
+          <Button variant="ghost" size="icon" aria-label={`Actions for ${row.name}`} className="shrink-0 text-muted-foreground max-md:size-11" />
         }
       >
         <MoreHorizontal />

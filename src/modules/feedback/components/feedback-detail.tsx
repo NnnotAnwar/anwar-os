@@ -83,24 +83,24 @@ export function FeedbackDetail({
       <div className="flex min-h-9 items-center gap-2">
         <NextLink
           href="/app/feedback"
-          className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "-ml-2 text-muted-foreground")}
+          className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "-ml-2 text-muted-foreground max-sm:h-11")}
         >
           <ArrowLeft />
           Feedback
         </NextLink>
         <div className="ml-auto flex items-center gap-1">
           {status === "spam" ? (
-            <Button variant="ghost" size="sm" onClick={() => changeStatus("read")}>
+            <Button variant="ghost" size="sm" className="max-sm:h-11" onClick={() => changeStatus("read")}>
               Not spam
             </Button>
           ) : (
-            <Button variant="ghost" size="sm" onClick={() => changeStatus("spam")}>
+            <Button variant="ghost" size="sm" className="max-sm:h-11" onClick={() => changeStatus("spam")}>
               <ShieldWarning />
               Mark spam
             </Button>
           )}
           <AlertDialog busy={deleting}>
-            <AlertDialogTrigger render={<Button variant="ghost" size="sm" className="hover:text-destructive" />}>
+            <AlertDialogTrigger render={<Button variant="ghost" size="sm" className="hover:text-destructive max-sm:h-11" />}>
               <Trash2 />
               Delete
             </AlertDialogTrigger>
@@ -167,7 +167,7 @@ export function FeedbackDetail({
               aria-checked={status === s}
               onClick={() => changeStatus(s)}
               className={`text-small ${cn(
-                "rounded-lg px-3 py-1.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
+                "rounded-lg px-3 py-1.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11",
                 status === s && "segment-active text-foreground",
               )}`}
             >

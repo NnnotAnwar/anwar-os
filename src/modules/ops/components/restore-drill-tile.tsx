@@ -67,7 +67,7 @@ export function RestoreDrillTile({ state, renderedAt, timezone, locale }: { stat
           href={latest.runUrl}
           target="_blank"
           rel="noreferrer"
-          className="text-caption inline-flex min-h-11 w-fit items-center gap-1 rounded text-text-accent outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-0"
+          className="text-caption inline-flex min-h-11 w-fit items-center gap-1 rounded text-text-accent outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-0"
         >
           Run log <ArrowUpRight className="size-3" />
         </a>

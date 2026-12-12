@@ -63,7 +63,7 @@ export function ApiTokens({ tokens, fresh, siteUrl }: { tokens: ApiTokenItem[]; 
       {reauthNeeded ? (
         <ReauthNotice />
       ) : (
-        <Button className="h-11 justify-self-start sm:h-9" onClick={() => setCreating(true)}>
+        <Button className="h-11 justify-self-start md:h-9" onClick={() => setCreating(true)}>
           <Plus />
           Create token
         </Button>
@@ -92,7 +92,7 @@ function ReauthNotice() {
     <div className="flex flex-wrap items-center gap-3 rounded-lg bg-muted/60 p-3">
       <Lock className="size-4 shrink-0 text-muted-foreground" />
       <p className="min-w-0 flex-1 text-meta text-muted-foreground">To create a token, confirm it&apos;s you first.</p>
-      <Button size="lg" className="h-11 sm:h-9" onClick={() => startTransition(() => confirmIdentity())} disabled={pending}>
+      <Button size="lg" className="h-11 md:h-9" onClick={() => startTransition(() => confirmIdentity())} disabled={pending}>
         Confirm it&apos;s you
       </Button>
     </div>
@@ -137,7 +137,7 @@ function TokenRow({ token }: { token: ApiTokenItem }) {
         </p>
       </div>
       <AlertDialog open={open} onOpenChange={setOpen} busy={pending}>
-        <AlertDialogTrigger render={<Button variant="ghost" className="h-11 shrink-0 self-center sm:h-8" />}>
+        <AlertDialogTrigger render={<Button variant="ghost" className="h-11 shrink-0 self-center md:h-8" />}>
           Revoke
         </AlertDialogTrigger>
         <AlertDialogContent>
@@ -256,7 +256,7 @@ function CreateDialog({
             </select>
           </div>
           <DialogFooter>
-            <Button type="submit" className="h-11 sm:h-9" disabled={pending || !name.trim()}>
+            <Button type="submit" className="h-11 md:h-9" disabled={pending || !name.trim()}>
               {pending ? "Creating…" : "Create token"}
             </Button>
           </DialogFooter>
@@ -285,9 +285,9 @@ function CopyField({ label, value, what = label }: { label: string; value: strin
           value={value}
           aria-label={label}
           onFocus={(e) => e.currentTarget.select()}
-          className="text-caption min-w-0 font-mono"
+          className="text-caption min-w-0 font-mono max-md:text-base"
         />
-        <Button type="button" variant="outline" className="h-11 w-11 shrink-0 sm:h-9 sm:w-9" onClick={() => copy(value, what)} aria-label={`Copy ${what.toLowerCase()}`}>
+        <Button type="button" variant="outline" className="h-11 w-11 shrink-0 md:h-9 md:w-9" onClick={() => copy(value, what)} aria-label={`Copy ${what.toLowerCase()}`}>
           <Copy />
         </Button>
       </div>
@@ -373,7 +373,7 @@ function RevealDialog({ token, siteUrl, onClose }: { token: CreatedToken | null;
           </div>
         )}
         <DialogFooter>
-          <Button className="h-11 sm:h-9" onClick={onClose}>
+          <Button className="h-11 md:h-9" onClick={onClose}>
             Done
           </Button>
         </DialogFooter>

@@ -66,7 +66,7 @@ async function Report({ searchParams }: Pick<PageProps<"/app/review">, "searchPa
               href={`/app/review/pdf?month=${report.month}`}
               target="_blank"
               rel="noopener"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11 [&_svg]:size-4"
+              className="press inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11 [&_svg]:size-4"
             >
               <FilePdf />
               PDF
@@ -198,7 +198,7 @@ function Sections({ report }: { report: MonthlyReport }) {
                     <span>
                       {t.count} active {t.count === 1 ? "subscription" : "subscriptions"}
                     </span>
-                    <span className="tabular-nums">{formatMoney(t.monthlyMinor, t.currency)} a month</span>
+                    <span className="text-right tabular-nums">{formatMoney(t.monthlyMinor, t.currency)} a month</span>
                   </li>
                 ))}
               </ul>
@@ -310,9 +310,13 @@ function CategoryList({ report }: { report: MonthlyReport }) {
                 <span className="size-2 shrink-0 rounded-full" style={{ background: c.color ?? "var(--color-accent-400)" }} aria-hidden />
                 <span className="truncate">{c.name}</span>
               </span>
-              <span className="shrink-0 tabular-nums">
-                {formatMoney(c.amountMinor, s.currency)}{" "}
-                <span className="text-meta text-muted-foreground">· {formatMoney(c.previousMinor, s.currency)}</span>
+              {/* On a phone last month's amount goes under this month's, so the name keeps its room. */}
+              <span className="shrink-0 text-right tabular-nums max-sm:grid max-sm:justify-items-end">
+                <span className="whitespace-nowrap">{formatMoney(c.amountMinor, s.currency)}</span>{" "}
+                <span className="text-meta whitespace-nowrap text-muted-foreground">
+                  <span className="max-sm:hidden">· </span>
+                  {formatMoney(c.previousMinor, s.currency)}
+                </span>
               </span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-track" aria-hidden>
@@ -339,9 +343,9 @@ function Row({ label, value, extra }: { label: string; value: number; extra?: Re
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="grid gap-0.5">
+    <div className="grid min-w-0 gap-0.5">
       <p className="text-caption text-muted-foreground">{label}</p>
-      <p className="text-body-strong tabular-nums">{value}</p>
+      <p className="text-body-strong break-words tabular-nums">{value}</p>
     </div>
   )
 }

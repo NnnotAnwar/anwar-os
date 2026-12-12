@@ -76,7 +76,7 @@ async function Body({ searchParams }: Pick<Props, "searchParams">) {
           <Link
             href={`/app/budget/flow${month === current ? "" : `?month=${month}`}`}
             transitionTypes={NAV_FORWARD}
-            className="text-caption flex items-center gap-0.5 justify-self-start rounded text-text-accent outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="text-caption relative touch-target flex items-center gap-0.5 justify-self-start rounded text-text-accent outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             Where it went: money flow
             <ArrowUpRight className="size-3" />
@@ -116,7 +116,10 @@ function Metric({ label, value, hint, accent }: { label: string; value: string; 
   return (
     <div className="grid min-w-0 content-start gap-1">
       <dt className="text-eyebrow text-muted-foreground">{label}</dt>
-      <dd className={cn("text-metric truncate", accent && "text-text-accent")}>{value}</dd>
+      {/* Long amounts step down a size and wrap rather than being cut with "…". */}
+      <dd className={cn("text-metric break-words", value.length > 15 ? "text-sm" : value.length > 13 && "text-base", accent && "text-text-accent")}>
+        {value}
+      </dd>
       {hint && <dd className="text-caption text-muted-foreground">{hint}</dd>}
     </div>
   )
@@ -134,7 +137,7 @@ function SpendingCard({ overview, locale, month }: { overview: Overview; locale:
         <Link
           href={`/app/budget/transactions${month === monthOf(overview.today) ? "" : `?month=${month}`}`}
           transitionTypes={NAV_FORWARD}
-          className="text-caption flex items-center gap-0.5 rounded text-text-accent outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="text-caption relative touch-target flex items-center gap-0.5 rounded text-text-accent outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           All transactions
           <ArrowUpRight className="size-3" />
@@ -196,7 +199,7 @@ function AccountsCard({ overview, locale }: { overview: Overview; locale: string
         <Link
           href="/app/budget/accounts"
           transitionTypes={NAV_FORWARD}
-          className="text-caption flex items-center gap-0.5 rounded text-text-accent outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="text-caption relative touch-target flex items-center gap-0.5 rounded text-text-accent outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           Accounts
           <ArrowUpRight className="size-3" />

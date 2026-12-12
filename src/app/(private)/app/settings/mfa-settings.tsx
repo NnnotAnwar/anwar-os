@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
+import { Copy } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -133,16 +134,20 @@ export function MfaSettings({ enabled }: { enabled: boolean }) {
             Can&apos;t scan? Enter this key manually: <code className="font-mono">{step.secret}</code>
           </p>
           <details className="text-sm">
-            <summary className="cursor-pointer font-medium">Backup codes</summary>
-            <p className="mt-2 text-muted-foreground">
+            <summary className="flex min-h-11 cursor-pointer items-center font-medium md:min-h-8">Backup codes</summary>
+            <p className="mt-1 text-muted-foreground">
               Each works once if you lose your phone. Store them in your password manager now; they won&apos;t
               be shown again.
             </p>
-            <ul className="mt-2 grid grid-cols-2 gap-1 font-mono text-xs sm:grid-cols-5">
+            <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-sm tabular-nums sm:grid-cols-5">
               {step.backupCodes.map((c) => (
                 <li key={c}>{c}</li>
               ))}
             </ul>
+            <Button type="button" variant="outline" className="mt-3 h-11 md:h-8" onClick={() => copyCodes(step.backupCodes)}>
+              <Copy />
+              Copy codes
+            </Button>
           </details>
           <div className="grid max-w-48 gap-1.5">
             <Label htmlFor="enroll-code">Code</Label>
@@ -168,5 +173,14 @@ export function MfaSettings({ enabled }: { enabled: boolean }) {
           </div>
         </form>
       )
+  }
+}
+
+async function copyCodes(codes: string[]) {
+  try {
+    await navigator.clipboard.writeText(codes.join("\n"))
+    toast.success("Backup codes copied")
+  } catch {
+    toast.error("Couldn't copy. Select the codes and copy them by hand.")
   }
 }

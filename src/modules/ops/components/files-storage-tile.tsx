@@ -163,13 +163,13 @@ export function FilesStorageTile({ initial, renderedAt, timezone, locale }: { in
 
         {configured && (
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={runCheck} disabled={busy !== null}>
+            <Button variant="outline" size="sm" className="min-h-11 md:min-h-8" onClick={runCheck} disabled={busy !== null}>
               <Refresh className={cn(busy === "check" && "animate-spin motion-reduce:animate-none")} />
               {busy === "check" ? "Checking…" : "Check now"}
             </Button>
             {deletable.length > 0 && (
               <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen} busy={busy === "delete"}>
-                <AlertDialogTrigger render={<Button variant="ghost" size="sm" className="hover:text-destructive" disabled={busy !== null} />}>
+                <AlertDialogTrigger render={<Button variant="ghost" size="sm" className="min-h-11 hover:text-destructive md:min-h-8" disabled={busy !== null} />}>
                   <Trash2 />
                   Delete orphans
                 </AlertDialogTrigger>

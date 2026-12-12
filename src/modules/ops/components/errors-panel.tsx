@@ -116,7 +116,7 @@ export function ErrorsPanel({ initial, renderedAt, timezone, locale }: { initial
 
       {view.resolved.length > 0 && (
         <details className="group/resolved">
-          <summary className="text-meta flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-8">
+          <summary className="text-meta flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-8">
             <ChevronDown className="size-3.5 transition-transform group-open/resolved:rotate-180" />
             Recently resolved ({view.resolved.length})
           </summary>
@@ -199,7 +199,7 @@ function ErrorRow({
       <div className="flex items-center gap-3 pl-10">
         <Sparkline series={series} label={`${count(day)} in the last 24 hours`} />
         <span className="text-caption flex-1 text-muted-foreground tabular-nums">{count(day)} in 24 h</span>
-        <Button variant="outline" size="sm" className="min-h-11 sm:min-h-8" disabled={busy} onClick={onResolve}>
+        <Button variant="outline" size="sm" className="min-h-11 md:min-h-8" disabled={busy} onClick={onResolve}>
           <Check />
           Resolve
         </Button>

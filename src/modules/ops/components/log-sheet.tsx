@@ -89,7 +89,7 @@ function LogView({ service }: { service: string }) {
         <Button
           variant={follow ? "secondary" : "outline"}
           size="sm"
-          className="min-h-11 sm:min-h-8"
+          className="min-h-11 md:min-h-8"
           aria-pressed={follow}
           onClick={() => {
             setFollow((f) => !f)
@@ -99,7 +99,7 @@ function LogView({ service }: { service: string }) {
           {follow ? <Pause /> : <Play />}
           {follow ? "Following" : "Follow"}
         </Button>
-        <Button variant="outline" size="sm" className="min-h-11 sm:min-h-8" onClick={load} disabled={loading}>
+        <Button variant="outline" size="sm" className="min-h-11 md:min-h-8" onClick={load} disabled={loading}>
           <Refresh className={cn(loading && "animate-spin")} />
           Refresh
         </Button>
@@ -108,7 +108,7 @@ function LogView({ service }: { service: string }) {
           <select
             value={tail}
             onChange={(e) => setTail(Number(e.target.value) as (typeof TAILS)[number])}
-            className="text-meta h-11 rounded-lg border border-field-border bg-field px-2 text-foreground sm:h-8"
+            className="text-meta h-11 rounded-lg border border-field-border bg-field px-2 text-foreground max-md:text-base md:h-8"
           >
             {TAILS.map((t) => (
               <option key={t} value={t}>

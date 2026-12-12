@@ -83,7 +83,7 @@ export function Breadcrumbs({ path, current }: { path: Folder[]; current?: strin
                   <DropdownMenu>
                     <DropdownMenuTrigger
                       aria-label={`${hidden.length} more folders`}
-                      className="flex h-7 min-w-9 items-center justify-center rounded-md hover:bg-track hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      className="relative touch-target flex h-7 min-w-9 items-center justify-center rounded-md hover:bg-track hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                     >
                       <MoreHorizontal className="size-4" />
                     </DropdownMenuTrigger>
@@ -109,11 +109,12 @@ export function Breadcrumbs({ path, current }: { path: Folder[]; current?: strin
                     transitionTypes={NAV_BACK}
                     {...dropProps(c.id)}
                     className={cn(
-                      "block truncate rounded px-1 py-1 hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+                      // The name truncates in an inner span: overflow on the link would clip its touch area.
+                      "relative touch-target block rounded px-1 py-1 hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
                       over === c.id && "bg-secondary text-text-accent ring-2 ring-accent-500/60",
                     )}
                   >
-                    {c.name}
+                    <span className="block truncate">{c.name}</span>
                   </Link>
                 )}
               </li>

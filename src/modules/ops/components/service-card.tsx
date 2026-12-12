@@ -115,23 +115,23 @@ export function ServiceCard({
           </dl>
 
           <div className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap" data-row-tools>
-            <Button variant="outline" size="sm" className="min-h-11 sm:min-h-8" onClick={() => handlers.logs(s)}>
+            <Button variant="outline" size="sm" className="min-h-11 md:min-h-8" onClick={() => handlers.logs(s)}>
               <Terminal />
               Logs
             </Button>
             {running ? (
-              <Button variant="outline" size="sm" className="min-h-11 sm:min-h-8" disabled={!!busy} onClick={() => handlers.restart(s)}>
+              <Button variant="outline" size="sm" className="min-h-11 md:min-h-8" disabled={!!busy} onClick={() => handlers.restart(s)}>
                 <Refresh className={cn(busy === "restart" && "animate-spin")} />
                 Restart
               </Button>
             ) : (
-              <Button size="sm" className="min-h-11 sm:min-h-8" disabled={!!busy} onClick={() => handlers.start(s)}>
+              <Button size="sm" className="min-h-11 md:min-h-8" disabled={!!busy} onClick={() => handlers.start(s)}>
                 <Play />
                 Start
               </Button>
             )}
             {!s.protected && (
-              <Button variant="outline" size="sm" className="min-h-11 sm:min-h-8" disabled={!!busy} onClick={() => handlers.deploy(s)}>
+              <Button variant="outline" size="sm" className="min-h-11 md:min-h-8" disabled={!!busy} onClick={() => handlers.deploy(s)}>
                 <Rocket />
                 Deploy
               </Button>
@@ -140,7 +140,7 @@ export function ServiceCard({
               <Button
                 variant="ghost"
                 size="sm"
-                className="min-h-11 text-muted-foreground hover:text-destructive sm:min-h-8"
+                className="min-h-11 text-muted-foreground hover:text-destructive md:min-h-8"
                 disabled={!!busy}
                 onClick={() => handlers.stop(s)}
               >
