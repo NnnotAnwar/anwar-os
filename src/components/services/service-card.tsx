@@ -107,12 +107,9 @@ function ServiceSheet({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          "glass glass-menu sheet gap-0 p-0 sm:max-w-md",
-          // Bottom sheet on phones, centred panel from 640px (Planuj Glass Modal).
-          "max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none max-sm:pb-[env(safe-area-inset-bottom)]",
+          "glass glass-menu gap-0 p-0 sm:max-w-md max-sm:pb-[env(safe-area-inset-bottom)]",
         )}
       >
-        <SheetHandle onDismiss={close} />
         <div className="flex items-start gap-3 p-4 pb-3 max-sm:pt-1">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground [&_svg]:size-5">
             {icon}
@@ -170,7 +167,7 @@ function ServiceSheet({
             disabled={pending}
             aria-pressed={pinned}
             className={cn(
-              "text-meta flex h-9 items-center gap-2 rounded-lg px-2.5 outline-none hover:bg-track focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 [&_svg]:size-4",
+              "text-meta flex h-11 items-center gap-2 md:h-9 rounded-lg px-2.5 outline-none hover:bg-track focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 [&_svg]:size-4",
               pinned ? "text-text-accent" : "text-muted-foreground",
             )}
           >
@@ -184,7 +181,7 @@ function ServiceSheet({
                 onClick={() => change("earlier")}
                 disabled={pending || pinnedIndex <= 0}
                 aria-label={`Move ${name} earlier`}
-                className="flex size-9 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-track focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-40 [&_svg]:size-4"
+                className="flex size-11 items-center justify-center rounded-lg text-muted-foreground md:size-9 outline-none hover:bg-track focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-40 [&_svg]:size-4"
               >
                 <ArrowLeft />
               </button>
@@ -193,7 +190,7 @@ function ServiceSheet({
                 onClick={() => change("later")}
                 disabled={pending || pinnedIndex >= pinnedCount - 1}
                 aria-label={`Move ${name} later`}
-                className="flex size-9 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-track focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-40 [&_svg]:size-4"
+                className="flex size-11 items-center justify-center rounded-lg text-muted-foreground md:size-9 outline-none hover:bg-track focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-40 [&_svg]:size-4"
               >
                 <ArrowRight />
               </button>
@@ -202,49 +199,5 @@ function ServiceSheet({
         </div>
       </DialogContent>
     </Dialog>
-  )
-}
-
-/**
- * The grab handle on phones. Dragging it down moves the sheet with the finger;
- * past 80 px (or a quick flick) it closes, otherwise it springs back.
- */
-export function SheetHandle({ onDismiss }: { onDismiss: () => void }) {
-  const [start, setStart] = useState<{ y: number; t: number } | null>(null)
-
-  function sheetOf(el: HTMLElement) {
-    return el.closest<HTMLElement>("[data-slot=dialog-content]")
-  }
-
-  return (
-    <div
-      aria-hidden
-      className="flex touch-none justify-center pt-2 pb-1 sm:hidden"
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId)
-        setStart({ y: e.clientY, t: e.timeStamp })
-      }}
-      onPointerMove={(e) => {
-        if (!start) return
-        const sheet = sheetOf(e.currentTarget)
-        if (sheet) sheet.style.transform = `translateY(${Math.max(0, e.clientY - start.y)}px)`
-      }}
-      onPointerUp={(e) => {
-        if (!start) return
-        const dy = e.clientY - start.y
-        const velocity = dy / Math.max(1, e.timeStamp - start.t)
-        const sheet = sheetOf(e.currentTarget)
-        setStart(null)
-        if (dy > 80 || velocity > 0.6) {
-          onDismiss()
-        } else if (sheet) {
-          sheet.style.transition = "transform 220ms var(--ease-out)"
-          sheet.style.transform = ""
-          setTimeout(() => (sheet.style.transition = ""), 240)
-        }
-      }}
-    >
-      <span className="h-1.5 w-10 rounded-full bg-muted-foreground/35" />
-    </div>
   )
 }

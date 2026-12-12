@@ -252,11 +252,11 @@ function Editor({ items, defaultOrder, onDone }: { items: EditableWidget[]; defa
                   checked={visible}
                   onChange={(e) => toggle(key, e.target.checked)}
                   aria-label={`Show ${w.title}`}
-                  className="peer h-5 w-9 cursor-pointer appearance-none rounded-full bg-muted-foreground/30 transition-colors outline-none checked:bg-primary focus-visible:ring-3 focus-visible:ring-accent-500/40"
+                  className="peer h-5 w-9 cursor-pointer appearance-none rounded-full bg-muted-foreground/30 transition-colors outline-none checked:bg-primary focus-visible:ring-3 focus-visible:ring-accent-500/40 max-md:h-7 max-md:w-12"
                 />
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute left-0.5 size-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4"
+                  className="pointer-events-none absolute left-0.5 size-4 rounded-full bg-white shadow-sm transition-transform duration-200 ease-(--ease-out) peer-checked:translate-x-4 max-md:size-6 max-md:peer-checked:translate-x-5"
                 />
               </label>
             </li>

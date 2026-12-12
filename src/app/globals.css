@@ -698,19 +698,19 @@
 }
 @media (width < 40rem) {
   .sheet[data-open] {
-    animation: sheet-in 280ms var(--ease-out) both !important;
+    animation: sheet-in 220ms var(--ease-out) both !important;
   }
   .sheet[data-closed] {
-    animation: sheet-out 200ms ease-in both !important;
+    animation: sheet-out 180ms ease-in both !important;
   }
   /* The dimmed, blurred backdrop keeps the sheet's pace: it used to clear in
      100ms, so the page snapped sharp while the sheet was still sliding away. */
   [data-slot="dialog-overlay"]:has(~ .sheet) {
-    animation-duration: 280ms;
+    animation-duration: 220ms;
     animation-timing-function: var(--ease-out);
   }
   [data-slot="dialog-overlay"][data-closed]:has(~ .sheet) {
-    animation-duration: 200ms;
+    animation-duration: 180ms;
     animation-timing-function: ease-in;
   }
 }

@@ -217,7 +217,7 @@ export function MoveDialog({
           <DialogTitle className="text-card-title">Move “{itemName}”</DialogTitle>
           <DialogDescription>Choose where it goes.</DialogDescription>
         </DialogHeader>
-        <ul className="-mx-1 grid max-h-[50vh] gap-0.5 overflow-y-auto">
+        <ul className="-mx-1 grid max-h-[50svh] gap-0.5 overflow-y-auto">
           {option(null, "Top level", 0, currentFolderId === null)}
           {rows.map(({ folder, depth }) =>
             option(folder.id, folder.name, depth + 1, blocked.has(folder.id) || folder.id === currentFolderId),

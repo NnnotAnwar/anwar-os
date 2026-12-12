@@ -56,9 +56,9 @@ async function FileLoader({ params }: Pick<PageProps<"/app/files/file/[id]">, "p
           {kind === "image" ? (
             // A presigned redirect; next/image can't optimise private, short-lived URLs.
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={rawHref(file.id, "inline")} alt={file.description || file.name} className="max-h-[70vh] w-auto rounded-lg object-contain" />
+            <img src={rawHref(file.id, "inline")} alt={file.description || file.name} className="max-h-[70svh] w-auto rounded-lg object-contain" />
           ) : kind === "pdf" ? (
-            <iframe src={rawHref(file.id, "inline")} title={`Preview of ${file.name}`} className="h-[70vh] w-full rounded-lg bg-white" />
+            <iframe src={rawHref(file.id, "inline")} title={`Preview of ${file.name}`} className="h-[70svh] w-full rounded-lg bg-white" />
           ) : (
             <div className="grid justify-items-center gap-2 p-8 text-center">
               <ItemIcon item={file} className="size-12 [&_svg]:size-6" />

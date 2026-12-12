@@ -21,7 +21,7 @@ export function CreateMenu({ items }: { items: CreateItem[] }) {
   if (items.length === 1) {
     const [only] = items
     return (
-      <Link href={only!.href} className={cn(buttonVariants(), "gap-1.5")}>
+      <Link href={only!.href} className={cn(buttonVariants(), "gap-1.5 max-sm:size-10 max-sm:px-0 [&_svg]:max-sm:size-5")}>
         <Plus />
         <span className="hidden sm:inline">{only!.label}</span>
         <span className="sr-only sm:hidden">{only!.label}</span>
@@ -31,11 +31,11 @@ export function CreateMenu({ items }: { items: CreateItem[] }) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={cn(buttonVariants(), "gap-1.5")} aria-label="Create something new">
+      <DropdownMenuTrigger className={cn(buttonVariants(), "gap-1.5 max-sm:size-10 max-sm:px-0 [&_svg]:max-sm:size-5")} aria-label="Create something new">
         <Plus />
         <span className="hidden sm:inline">New</span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48">
+      <DropdownMenuContent align="end" className="w-56 max-w-[calc(100vw-1.5rem)]">
         {items.map((item) => (
           <DropdownMenuItem key={item.href} render={<Link href={item.href} />}>
             {item.icon}

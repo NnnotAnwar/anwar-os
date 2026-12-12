@@ -209,7 +209,7 @@ export function ProjectEditor({
                 value={value.body}
                 onChange={(e) => update({ body: e.target.value })}
                 placeholder={"## The problem\n\n## What I built\n\n## What I learned"}
-                className="min-h-[40vh] leading-6"
+                className="min-h-[40svh] leading-6"
               />
             )}
           </Field>

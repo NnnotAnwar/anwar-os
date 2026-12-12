@@ -228,7 +228,7 @@ export function DocumentEditor(props: Props) {
               onChange={(e) => edit({ body: e.target.value })}
               placeholder={"e.g. ## Checklist\n- [ ] Passport\n- [ ] Tickets"}
               spellCheck
-              className="field-sizing-content min-h-[50vh] w-full resize-none bg-transparent font-mono text-sm leading-6 outline-none placeholder:text-muted-foreground/60"
+              className="field-sizing-content min-h-[50svh] w-full resize-none bg-transparent font-mono text-sm leading-6 outline-none placeholder:text-muted-foreground/60"
             />
           </>
         ) : body.trim() ? (

@@ -125,7 +125,7 @@ export function CommandPalette({
       title="Search and commands"
       description="Search everything, jump to a page or run a command."
       // High enough that the results list fits on a laptop screen.
-      className="top-[12vh] sm:max-w-xl"
+      className="top-[12svh] max-sm:top-[max(0.75rem,env(safe-area-inset-top))] sm:max-w-xl"
     >
       <Command shouldFilter={false} loop>
         <CommandInput
@@ -147,7 +147,7 @@ export function CommandPalette({
           overview={search.overview}
           className="px-1.5 pt-2 pb-1"
         />
-        <CommandList className={cn("max-h-[min(60vh,28rem)] transition-opacity", search.stale && "opacity-60")}>
+        <CommandList className={cn("max-h-[min(60svh,28rem)] transition-opacity", search.stale && "opacity-60")}>
           {!q && recent.length > 0 && (
             <CommandGroup heading="Recent searches">
               {recent.map((r) => (

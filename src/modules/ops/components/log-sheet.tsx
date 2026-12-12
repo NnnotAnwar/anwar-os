@@ -127,7 +127,7 @@ function LogView({ service }: { service: string }) {
           const el = e.currentTarget
           pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24
         }}
-        className="h-[60svh] overflow-auto rounded-lg border border-hairline bg-[#0f0e1a] p-3 text-[12px] leading-[1.55] text-[#e6e4f2] sm:h-[55vh]"
+        className="h-[60svh] overflow-auto rounded-lg border border-hairline bg-[#0f0e1a] p-3 text-[12px] leading-[1.55] text-[#e6e4f2] sm:h-[55svh]"
         style={mono}
         role="log"
         aria-live={follow ? "polite" : "off"}
