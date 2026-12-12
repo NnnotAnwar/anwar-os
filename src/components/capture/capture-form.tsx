@@ -14,6 +14,7 @@ import { saveCapture } from "@/core/capture-actions"
 import { bodyFor, captureDestinations, inboxText, titleFor, type CaptureDestinationId, type CaptureDraft } from "@/core/capture"
 import { captureOrQueue } from "@/lib/offline/client"
 import { cn } from "@/lib/utils"
+import { prepareCaptureUrl } from "./capture-url"
 
 const icons: Record<CaptureDestinationId, ComponentType<{ className?: string }>> = {
   inbox: TrayArrowDown,
@@ -38,21 +39,32 @@ export function CaptureForm({ initial, shared }: { initial: CaptureDraft; shared
   const [destination, setDestination] = useState<CaptureDestinationId>(captureDestinations[0].id)
   const [draft, setDraft] = useState(initial)
   const [error, setError] = useState<string>()
+  const [urlError, setUrlError] = useState<string>()
   const [pending, startTransition] = useTransition()
   const current = captureDestinations.find((d) => d.id === destination)!
 
   function update(field: keyof CaptureDraft, value: string) {
     setDraft((d) => ({ ...d, [field]: value }))
     setError(undefined)
+    if (field === "url") setUrlError(undefined)
   }
 
   function save() {
     if (!draft.title.trim() && !draft.text.trim() && !draft.url.trim()) return setError("Write something or paste a link first.")
+    // "example.com" is saved as https://example.com/; what isn't an address is flagged on the field.
+    const link = prepareCaptureUrl(draft.url)
+    if (!link.ok) {
+      setUrlError(link.error)
+      document.getElementById("capture-url")?.focus()
+      return
+    }
+    const ready = { ...draft, url: link.url }
+    setDraft(ready)
     startTransition(async () => {
-      if (destination === "inbox" || destination === "note") return saveOrQueue(destination)
+      if (destination === "inbox" || destination === "note") return saveOrQueue(destination, ready)
       try {
         if (!navigator.onLine) throw new Error("offline")
-        const result = await saveCapture(destination, draft, shared)
+        const result = await saveCapture(destination, ready, shared)
         if (!result.ok) return setError(result.error)
         toast.success(result.message)
         router.push(result.href, { transitionTypes: NAV_FORWARD })
@@ -63,7 +75,7 @@ export function CaptureForm({ initial, shared }: { initial: CaptureDraft; shared
   }
 
   /** Inbox and Note also work offline: the capture waits on this device (src/lib/offline). */
-  async function saveOrQueue(to: "inbox" | "note") {
+  async function saveOrQueue(to: "inbox" | "note", draft: CaptureDraft) {
     const outcome = await captureOrQueue({
       kind: to,
       payload:
@@ -159,16 +171,26 @@ export function CaptureForm({ initial, shared }: { initial: CaptureDraft; shared
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor="capture-url">Link</Label>
+        {/* type="text": a browser's own url check would refuse "example.com"; save() adds the https:// */}
         <Input
           id="capture-url"
-          type="url"
+          type="text"
           inputMode="url"
           autoComplete="url"
+          autoCapitalize="off"
+          autoCorrect="off"
           spellCheck={false}
           placeholder="https://"
           value={draft.url}
+          aria-invalid={urlError ? true : undefined}
+          aria-describedby={urlError ? "capture-url-error" : undefined}
           onChange={(e) => update("url", e.target.value)}
         />
+        {urlError && (
+          <p id="capture-url-error" className="text-sm text-destructive">
+            {urlError}
+          </p>
+        )}
       </div>
 
       {error && (

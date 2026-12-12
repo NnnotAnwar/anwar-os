@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
-import { ArrowsLeftRight, CheckSquare, Pencil, Plus, Receipt, Repeat, Trash2 } from "@/components/icons"
+import { useEffect, useMemo, useRef, useState, useTransition } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { ArrowsLeftRight, CheckSquare, Pencil, Plus, Receipt, Repeat, Search, Trash2 } from "@/components/icons"
 import { pendingRemovals, usePendingRemovals } from "@/components/list/pending"
 import { RowContextMenu } from "@/components/list/row-menu"
 import { BulkBar, SelectButton, SelectCheck, useSelection } from "@/components/list/selection"
@@ -20,6 +20,8 @@ import { CategoryDot } from "./bits"
 import { QuickAdd, TransactionEditor, TransferSheet, type EditorState } from "./transactions"
 import type { AccountOption, CategoryOption } from "./types"
 import { dayNet, type DayNet } from "../lib/day-net"
+
+const FILTER_KEYS = ["account", "category", "q"] as const
 
 /**
  * The month's transactions grouped by day. On phones: swipe left to delete,
@@ -46,7 +48,9 @@ export function TransactionsBoard({
   defaultAccountId?: string
 }) {
   const router = useRouter()
+  const pathname = usePathname()
   const params = useSearchParams()
+  const [, startClearing] = useTransition()
   const removed = usePendingRemovals()
   const container = useRef<HTMLDivElement>(null)
   const filterRef = useRef<HTMLInputElement | null>(null)
@@ -76,6 +80,18 @@ export function TransactionsBoard({
       q.delete("edit")
       router.replace(q.size ? `?${q}` : "?", { scroll: false })
     }
+  }
+
+  // The filter bar's keys (components/filters.tsx); the month isn't a filter.
+  const filtered = FILTER_KEYS.some((key) => params.get(key))
+
+  /** Drops every filter the way the filter bar does: the URL changes, the month stays. */
+  function clearFilters() {
+    const q = new URLSearchParams(params)
+    for (const key of FILTER_KEYS) q.delete(key)
+    q.delete("new")
+    q.delete("edit")
+    startClearing(() => router.replace(q.size ? `${pathname}?${q}` : pathname, { scroll: false }))
   }
 
   /** Deletes with Undo; a transfer leg takes its other leg along. */
@@ -146,7 +162,17 @@ export function TransactionsBoard({
         </div>
       </div>
 
-      {visible.length === 0 ? (
+      {visible.length === 0 && filtered ? (
+        <EmptyState
+          icon={Search}
+          title="Nothing matches these filters"
+          action={
+            <Button variant="outline" size="lg" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          }
+        />
+      ) : visible.length === 0 ? (
         <EmptyState icon={Receipt} title="Nothing here yet">
           Type something like “250 food lunch” above and press Enter, or bring in a bank export from Import.
         </EmptyState>

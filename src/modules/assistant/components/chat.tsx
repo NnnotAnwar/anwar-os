@@ -143,11 +143,13 @@ export function Chat(props: Props) {
     }
   }
 
-  async function send(payload: { text?: string; image?: string; decisions?: Record<string, "approve" | "reject"> }) {
+  /** Resolves to whether the server took the message (a refusal or no connection at all means it didn't). */
+  async function send(payload: { text?: string; image?: string; decisions?: Record<string, "approve" | "reject"> }): Promise<boolean> {
     const controller = new AbortController()
     abort.current = controller
     live.current = { assistant: null, tools: null }
     setStreaming(true)
+    let accepted = false
     try {
       const response = await fetch("/api/assistant/chat", {
         method: "POST",
@@ -158,8 +160,9 @@ export function Chat(props: Props) {
       if (!response.ok || !response.body) {
         const body = (await response.json().catch(() => null)) as { message?: string } | null
         handle({ type: "notice", tone: "error", text: body?.message ?? "The assistant didn't answer. Try again." })
-        return
+        return false
       }
+      accepted = true
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
       let buffer = ""
       for (;;) {
@@ -183,6 +186,8 @@ export function Chat(props: Props) {
       abort.current = null
       setStreaming(false)
     }
+    // Stopped before the server answered: it may have the message, so don't offer it again.
+    return accepted || controller.signal.aborted
   }
 
   function submit(e?: FormEvent) {
@@ -197,10 +202,18 @@ export function Chat(props: Props) {
     setCards([])
     const mine: UiItem = { type: "user", id: liveId("user"), text: value, image: image?.dataUrl ?? null }
     setItems((list) => [...list, mine])
+    const sentImage = image
     setText("")
     setImage(null)
     pinned.current = true
-    void send({ text: value, image: image?.base64 })
+    void send({ text: value, image: sentImage?.base64 }).then((accepted) => {
+      if (accepted) return
+      // Not sent: take the bubble back and put the text and photo back in the field
+      // (unless something new was typed or attached meanwhile), so a retry is one tap.
+      setItems((list) => list.filter((it) => it.id !== mine.id))
+      setText((current) => current || value)
+      setImage((current) => current ?? sentImage)
+    })
   }
 
   function decide(card: ConfirmCard, decision: "approve" | "reject") {

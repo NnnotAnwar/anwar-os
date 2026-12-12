@@ -12,7 +12,14 @@ export function TransactionFilters({ accounts, categories }: { accounts: Account
   const router = useRouter()
   const pathname = usePathname()
   const params = useSearchParams()
-  const [query, setQuery] = useState(params.get("q") ?? "")
+  const urlQ = params.get("q") ?? ""
+  const [query, setQuery] = useState(urlQ)
+  // The URL changed under us ("Clear filters", Back): show its search, not the stale text.
+  const [seenQ, setSeenQ] = useState(urlQ)
+  if (urlQ !== seenQ) {
+    setSeenQ(urlQ)
+    setQuery(urlQ)
+  }
   const [, start] = useTransition()
   const groups = categoryGroups(categories)
 
