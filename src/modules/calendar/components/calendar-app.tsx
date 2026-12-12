@@ -413,7 +413,10 @@ export function CalendarApp(props: Props) {
             {dayEvents.length === 0 && dayTasks.length === 0 ? (
               <>
                 {selectedIsToday && <NowLine />}
-                <p className="text-meta px-1 text-muted-foreground">Nothing planned. Double-click a day or press Enter to add.</p>
+                <p className="text-meta px-1 text-muted-foreground">
+                  Nothing planned. <span className="max-md:hidden">Double-click a day or press Enter to add.</span>
+                  <span className="md:hidden">Tap + to add an event.</span>
+                </p>
               </>
             ) : (
               <ul className="grid gap-0.5">

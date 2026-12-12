@@ -11,6 +11,9 @@ import { requireViewer } from "@/core/auth"
 import { actions } from "../actions"
 import { NotesBrowser } from "../components/notes-browser"
 
+/** The list loads at most this many notes; older ones are a search away. */
+const LIST_LIMIT = 200
+
 export default function NotesPage({ searchParams }: PageProps<"/app/notes">) {
   return (
     <Page>
@@ -53,7 +56,7 @@ async function NotesBody({ searchParams }: Pick<PageProps<"/app/notes">, "search
   const { q } = await searchParams
   const query = typeof q === "string" ? q.trim().slice(0, 100) : ""
   const viewer = await requireViewer()
-  const notes = await actions.list.handler({ limit: 200, query: query || undefined })
+  const notes = await actions.list.handler({ limit: LIST_LIMIT, query: query || undefined })
 
   if (!query && notes.length === 0) {
     return (
@@ -76,7 +79,12 @@ async function NotesBody({ searchParams }: Pick<PageProps<"/app/notes">, "search
 
   return (
     <Reveal>
-      <NotesBrowser notes={notes} query={query} locale={viewer.locale} now={new Date().toISOString()} />
+      <div className="grid gap-3">
+        <NotesBrowser notes={notes} query={query} locale={viewer.locale} now={new Date().toISOString()} />
+        {!query && notes.length >= LIST_LIMIT && (
+          <p className="text-caption text-center text-muted-foreground">Showing {LIST_LIMIT} — search to find older ones</p>
+        )}
+      </div>
     </Reveal>
   )
 }

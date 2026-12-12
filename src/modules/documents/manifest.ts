@@ -14,7 +14,7 @@ export const documents = defineModule({
   tagline: "Never miss a renewal",
   badge: () => import("./badge").then((b) => b.badge),
   access: { demoable: false, public: false },
-  create: { label: "New document", href: "/app/documents/new" },
+  create: { label: "New ID document", href: "/app/documents/new" },
   widgets: [
     {
       id: "next",

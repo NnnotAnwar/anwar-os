@@ -27,6 +27,9 @@ export function NotesTrash({ notes, locale, now }: { notes: TrashedNote[]; local
   const [, startTransition] = useTransition()
   const [emptying, setEmptying] = useState(false)
   const [emptyOpen, setEmptyOpen] = useState(false)
+  // The note "Delete forever" asks about (kept while the dialog fades out).
+  const [purging, setPurging] = useState<TrashedNote | null>(null)
+  const [purgeOpen, setPurgeOpen] = useState(false)
   const nowDate = new Date(now)
   const shown = notes.filter((n) => !gone.has(n.id))
 
@@ -128,7 +131,11 @@ export function NotesTrash({ notes, locale, now }: { notes: TrashedNote[]; local
                 <RotateCcw />
                 Restore
               </Button>
-              <Button variant="ghost" size="lg" onClick={() => purge(note)} className="text-muted-foreground hover:text-destructive">
+              <Button variant="ghost" size="lg" onClick={() => {
+                  setPurging(note)
+                  setPurgeOpen(true)
+                }}
+                className="text-muted-foreground hover:text-destructive">
                 <Trash2 />
                 Delete forever
               </Button>
@@ -136,6 +143,30 @@ export function NotesTrash({ notes, locale, now }: { notes: TrashedNote[]; local
           </li>
         ))}
       </ul>
+      <AlertDialog open={purgeOpen} onOpenChange={setPurgeOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete forever?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {purging && purging.pagesInside > 0
+                ? `This note and the ${purging.pagesInside === 1 ? "page" : `${purging.pagesInside} pages`} inside can't be restored.`
+                : "This note can't be restored."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogConfirm
+              busyLabel="Deleting…"
+              onClick={() => {
+                if (purging) purge(purging)
+                setPurgeOpen(false)
+              }}
+            >
+              Delete forever
+            </AlertDialogConfirm>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

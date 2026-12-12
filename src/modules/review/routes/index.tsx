@@ -64,6 +64,8 @@ async function Report({ searchParams }: Pick<PageProps<"/app/review">, "searchPa
           <>
             <a
               href={`/app/review/pdf?month=${report.month}`}
+              target="_blank"
+              rel="noopener"
               className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11 [&_svg]:size-4"
             >
               <FilePdf />

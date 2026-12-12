@@ -95,7 +95,7 @@ function PlainBody({
       defaultValue={initialBody}
       onChange={(e) => onChange(e.target.value)}
       placeholder="Write anything. Markdown is fine; “- [ ] ” starts a checklist."
-      className="field-sizing-content min-h-[50vh] w-full resize-none bg-transparent text-base leading-7 outline-none placeholder:text-muted-foreground/60"
+      className="field-sizing-content min-h-[50svh] w-full resize-none bg-transparent text-base leading-7 outline-none placeholder:text-muted-foreground/60"
     />
   )
 }
@@ -532,7 +532,7 @@ export function NoteEditor(props: Props) {
           className="font-display w-full bg-transparent text-2xl font-semibold tracking-tight outline-none placeholder:text-muted-foreground/60 md:text-3xl"
         />
 
-        <div className="relative min-h-[50vh]">
+        <div className="relative min-h-[50svh]">
           {!editorReady && <NotePreview body={body} />}
           <div className={cn(!editorReady && "absolute inset-x-0 top-0 opacity-0")}>
             <BlockEditor
@@ -625,18 +625,46 @@ function SaveStatus({ status, timezone, locale }: { status: Status; timezone: st
     }
   })()
 
+  // A phone gets a short word next to "Notes", so a new untitled note still
+  // says it isn't saved. An error or an offline save keeps its full sentence
+  // on a line of its own under the buttons.
+  const ownLine = status.kind === "error" || status.kind === "local"
+  const short = (() => {
+    switch (status.kind) {
+      case "draft":
+        return "Not saved · add a title"
+      case "dirty":
+        return "Unsaved"
+      case "saving":
+        return "Saving…"
+      case "saved":
+        return "Saved"
+      case "trashed":
+        return "Not saved"
+      default:
+        return text
+    }
+  })()
+
   return (
     <p
       role="status"
       aria-live="polite"
       className={cn(
-        "text-caption min-w-0 truncate text-muted-foreground max-sm:order-last max-sm:hidden max-sm:basis-full",
-        status.kind === "error" && "text-destructive max-sm:block max-sm:whitespace-normal",
+        "text-caption min-w-0 truncate text-muted-foreground",
+        ownLine && "max-sm:order-last max-sm:basis-full",
+        status.kind === "error" && "text-destructive max-sm:whitespace-normal",
         status.kind === "trashed" && "text-destructive",
-        status.kind === "local" && "max-sm:block",
       )}
     >
-      {text}
+      {ownLine ? (
+        text
+      ) : (
+        <>
+          <span className="max-sm:hidden">{text}</span>
+          <span className="sm:hidden">{short}</span>
+        </>
+      )}
     </p>
   )
 }
