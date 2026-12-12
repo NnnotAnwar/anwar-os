@@ -200,12 +200,13 @@ export function CaptureForm({ initial, shared }: { initial: CaptureDraft; shared
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" size="lg" disabled={pending}>
+        <Button type="submit" size="lg" disabled={pending} className="h-11 max-sm:flex-1 md:h-9">
           {pending ? "Saving…" : `Save to ${current.label}`}
         </Button>
         <Button
           size="lg"
           variant="ghost"
+          className="h-11 md:h-9"
           nativeButton={false}
           render={<Link href="/app" transitionTypes={NAV_BACK} />}
         >
