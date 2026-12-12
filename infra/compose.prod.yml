@@ -60,7 +60,9 @@ services:
     <<: *hardening
     cap_drop:
       - ALL
-    mem_limit: 1g
+    # A local load test peaked at ~750 MB (idle ~260 MB); 1 GB left too little
+    # room before the kernel kills the container mid-spike.
+    mem_limit: 1536m
     environment:
       NODE_ENV: production
       # Passwords are hex (openssl rand -hex 32), so they're URL-safe here.

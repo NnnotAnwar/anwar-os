@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // The edge Caddy compresses (encode zstd gzip, infra/edge/sites/anwar-os.caddy.tmpl)
+  // on its own cores. Gzipping here too ran on web's single Node thread and cost
+  // ~17% of its page throughput, and Caddy then had nothing left to compress.
+  compress: false,
   // Static PWA files skip src/proxy.ts (no nonce needed), so their headers live
   // here. Page CSP: src/proxy.ts. Edge headers (HSTS, X-Frame-Options, ...):
   // infra/Caddyfile. Overview: docs/DEPLOY.md, "Security headers".

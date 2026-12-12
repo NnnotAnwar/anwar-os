@@ -59,7 +59,7 @@ server. Projects never publish ports. Each one:
 | `/opt/anwar-os/` | this project (repo checkout, `.env`, deploy history) |
 
 Memory: the limits (`mem_limit:` per service) are ceilings, not reservations.
-anwar.os is capped at ~4 GB (web 1 GB, db 1.5 GB, each bot 256 MB, ops-agent,
+anwar.os is capped at ~4.5 GB (web 1.5 GB, db 1.5 GB, each bot 256 MB, ops-agent,
 `migrate` only while deploying), Caddy 256 MB. Real use is far lower: on the
 current CAX11 (4 GB + 2 GB swap) the whole server idles around 1 GB with both
 bots on, and a static SPA like Shiftella adds nothing. Move to a CAX21 (Rescale,
