@@ -2,6 +2,7 @@
 
 import { useId, useState, useTransition, type FormEvent } from "react"
 import { toast } from "sonner"
+import { Loader2Icon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
@@ -34,6 +35,8 @@ export function EntryEditor({
   const [saved, setSaved] = useState(entry?.text ?? "")
   const [text, setText] = useState(entry?.text ?? "")
   const [, start] = useTransition()
+  // Its own transition: a mood tap shouldn't make the line's Save look busy.
+  const [saving, startSave] = useTransition()
   const dirty = text.trim() !== saved
 
   function apply(next: Pick<JournalEntry, "mood" | "text"> | null, keepTyping = false) {
@@ -74,8 +77,8 @@ export function EntryEditor({
 
   function saveText(event?: FormEvent) {
     event?.preventDefault()
-    if (!dirty) return
-    start(async () => {
+    if (!dirty || saving) return
+    startSave(async () => {
       const result = await saveJournalEntry({ day, text })
       if (!result.ok) {
         toast.error(result.error)
@@ -108,8 +111,9 @@ export function EntryEditor({
             autoComplete="off"
             className="h-11 md:h-9"
           />
-          <Button type="submit" size="lg" disabled={!dirty} className="h-11 shrink-0 px-3 md:h-9">
-            Save
+          <Button type="submit" size="lg" disabled={!dirty || saving} aria-busy={saving || undefined} className="h-11 shrink-0 px-3 md:h-9">
+            {saving && <Loader2Icon className="animate-spin" />}
+            {saving ? "Saving…" : "Save"}
           </Button>
         </div>
         {left <= 60 && (

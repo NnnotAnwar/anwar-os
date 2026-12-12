@@ -25,6 +25,7 @@ import {
 
 export type GoalSaveResult = { ok: true; id: string; updatedAt: string } | { ok: false; error: string }
 export type GoalResult = { ok: true; goal: Goal } | { ok: false; error: string }
+export type GoalWriteResult = { ok: true } | { ok: false; error: string }
 
 function firstIssue(error: { issues: { message: string }[] }) {
   return error.issues[0]?.message ?? "Check the goal and try again."
@@ -100,11 +101,16 @@ export async function logGoalProgress(input: { id: string; by: number }): Promis
   }
 }
 
-export async function setGoalStatus(input: { id: string; status: GoalStatus }) {
+export async function setGoalStatus(input: { id: string; status: GoalStatus }): Promise<GoalWriteResult> {
   const parsed = setGoalStatusInput.safeParse(input)
-  if (!parsed.success) return
-  await actions.setStatus.handler(parsed.data)
-  changed()
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) }
+  try {
+    await actions.setStatus.handler(parsed.data)
+    changed()
+    return { ok: true }
+  } catch {
+    return { ok: false, error: "The status didn't change. Check your connection and try again." }
+  }
 }
 
 /** The goal editor's and the Now page settings' "Show on /now" switch. Applies at once. */
@@ -121,24 +127,35 @@ export async function setGoalOnNow(input: { id: string; value: boolean }): Promi
   }
 }
 
-export async function reorderGoals(input: { ids: string[] }) {
+export async function reorderGoals(input: { ids: string[] }): Promise<GoalWriteResult> {
   const parsed = reorderGoalsInput.safeParse(input)
-  if (!parsed.success) return
-  await actions.reorder.handler(parsed.data)
-  changed()
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) }
+  try {
+    await actions.reorder.handler(parsed.data)
+    changed()
+    return { ok: true }
+  } catch {
+    return { ok: false, error: "The new order wasn't saved. Check your connection and try again." }
+  }
 }
 
 /** Called when the Undo toast expires, so a mistaken delete costs nothing. */
-export async function deleteGoal(input: { id: string }) {
+export async function deleteGoal(input: { id: string }): Promise<GoalWriteResult> {
   const parsed = goalIdInput.safeParse(input)
-  if (!parsed.success) return
-  await actions.delete.handler(parsed.data)
-  changed()
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) }
+  try {
+    await actions.delete.handler(parsed.data)
+    changed()
+    return { ok: true }
+  } catch {
+    return { ok: false, error: "The goal wasn't deleted. Check your connection and try again." }
+  }
 }
 
-/** From the detail page: delete and go back to the list. */
-export async function deleteGoalAndReturn(input: { id: string }) {
-  await deleteGoal(input)
+/** From the detail page: delete and go back to the list (a failure stays put and says why). */
+export async function deleteGoalAndReturn(input: { id: string }): Promise<GoalWriteResult> {
+  const result = await deleteGoal(input)
+  if (!result.ok) return result
   redirect("/app/goals")
 }
 

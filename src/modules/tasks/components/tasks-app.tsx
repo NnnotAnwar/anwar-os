@@ -311,7 +311,8 @@ export function TasksApp({
       <div className={cn(view === "lists" && "grid gap-3 md:grid-cols-[13rem_minmax(0,1fr)] md:items-start")}>
         {view === "lists" && <ListsNav data={data} />}
         <div className="grid gap-3">
-          {view === "lists" && <ListHeader data={data} />}
+          {/* Keyed by list: the rename draft and the "deleted, Undo pending" flag belong to one list. */}
+          {view === "lists" && <ListHeader key={data.selectedListId ?? "none"} data={data} />}
           {flat.length === 0 && view !== "upcoming" ? (
             <EmptyState view={view} data={data} />
           ) : (

@@ -57,14 +57,19 @@ async function Body({ searchParams }: Pick<PageProps<"/app/journal">, "searchPar
   const q = one(params.q)?.trim().slice(0, 100) || undefined
   const before = isDay(one(params.before)) ? one(params.before) : undefined
 
-  const [todayEntry, yearData, entries, settings, dayEntry] = await Promise.all([
+  const [todayEntry, yearData, page, settings, dayEntry] = await Promise.all([
     actions.get.handler({ day: today }),
     actions.year.handler({ year }),
-    actions.list.handler({ query: q, before, limit: PAGE }),
+    // One more than a page: "Older entries" only shows when there are some.
+    actions.list.handler({ query: q, before, limit: PAGE + 1 }),
     actions.settings.handler({}),
     day ? actions.get.handler({ day }) : null,
   ])
 
+  const entries = page.slice(0, PAGE)
+  const older = page.length > PAGE
+  // Past the last page (an old link, or entries deleted since): say so rather than show nothing.
+  const pastEnd = Boolean(before) && entries.length === 0
   const keep = { year: year === thisYear ? undefined : String(year), q, before }
   const dayHref = href({ ...keep, day: "__DAY__" })
   const rated = yearData.days.filter((d) => d.mood !== null)
@@ -109,7 +114,7 @@ async function Body({ searchParams }: Pick<PageProps<"/app/journal">, "searchPar
             </label>
           </form>
         </div>
-        {q && (
+        {q && !pastEnd && (
           <p className="text-meta text-muted-foreground">
             {entries.length ? `Lines with “${q}”` : `No lines with “${q}”.`}{" "}
             <NextLink href={href({ year: keep.year }, "#entries")} className="text-text-accent underline-offset-4 hover:underline">
@@ -120,15 +125,23 @@ async function Body({ searchParams }: Pick<PageProps<"/app/journal">, "searchPar
         {!q && entries.length === 0 && !before && (
           <p className="text-meta text-muted-foreground">Nothing written yet. Start with today above; past days open from the year.</p>
         )}
+        {pastEnd && (
+          <p className="text-meta text-muted-foreground">
+            No entries on this page.{" "}
+            <NextLink href={href({ year: keep.year, q }, "#entries")} className="text-text-accent underline-offset-4 hover:underline">
+              Back to the first page
+            </NextLink>
+          </p>
+        )}
         <EntryList entries={entries} year={thisYear} dayHref={dayHref} />
-        {(entries.length === PAGE || before) && (
+        {(older || (before && !pastEnd)) && (
           <div className="flex gap-4">
             {before && (
               <NextLink href={href({ year: keep.year, q }, "#entries")} className="text-meta text-text-accent underline-offset-4 hover:underline">
                 Newest
               </NextLink>
             )}
-            {entries.length === PAGE && (
+            {older && (
               <NextLink
                 href={href({ year: keep.year, q, before: entries.at(-1)!.day }, "#entries")}
                 className="text-meta text-text-accent underline-offset-4 hover:underline"

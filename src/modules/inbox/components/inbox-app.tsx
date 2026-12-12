@@ -14,6 +14,16 @@ import {
   NotebookPen,
   Trash2,
 } from "@/components/icons"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Kbd } from "@/components/ui/kbd"
 import { isTyping, useAfterG } from "@/lib/keys"
 import { formatRelative } from "@/lib/time"
@@ -219,7 +229,8 @@ function Processor({
     if (!current) return
     const edited = drafts[current.id]
     if (edited === undefined || edited.trim() === current.text || (!edited.trim() && !current.url)) return
-    void updateInboxItem({ id: current.id, text: edited })
+    // The draft stays on screen either way; a failed save says so instead of passing silently.
+    void updateInboxItem({ id: current.id, text: edited }).then((r) => !r.ok && toast.error(r.error))
   }
 
   const nowDate = new Date(now)
@@ -236,8 +247,11 @@ function Processor({
       {!current ? (
         <div className="glass grid justify-items-center gap-2 rounded-xl px-6 py-10 text-center">
           <p className="text-card-title">Inbox zero</p>
-          <p className="text-meta max-w-sm text-muted-foreground">
+          <p className="text-meta max-w-sm text-muted-foreground max-md:hidden">
             Nothing waiting. Press <Kbd>C</Kbd> anywhere in the app to capture a thought before it slips away.
+          </p>
+          <p className="text-meta max-w-sm text-muted-foreground md:hidden">
+            Nothing waiting. Tap + to capture a thought before it slips away.
           </p>
         </div>
       ) : (
@@ -355,59 +369,96 @@ function Processor({
 
 function Processed({ items, now, locale }: { items: InboxItem[]; now: string; locale: string }) {
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
+  /** "Put back" deletes what the item became, so it asks first. Kept after closing so the text doesn't change mid-fade. */
+  const [confirming, setConfirming] = useState<InboxItem | null>(null)
+  const [confirmOpen, setConfirmOpen] = useState(false)
   const visible = items.filter((i) => !hidden.has(i.id))
   const nowDate = new Date(now)
-  if (visible.length === 0) {
-    return (
-      <div className="glass grid gap-1 rounded-xl p-6">
-        <p className="text-card-title">Nothing processed yet</p>
-        <p className="text-meta text-muted-foreground">Items you sort show up here, so you can find where they went.</p>
-      </div>
-    )
+
+  function putBack(item: InboxItem) {
+    const outcome = item.processedAs!
+    setHidden((prev) => new Set(prev).add(item.id))
+    void unprocessInboxItem({ id: item.id }).then((r) => {
+      if (r.ok) toast.success(`Back in the inbox${item.processedRef ? ` — the ${outcomeLabels[outcome].toLowerCase()} was removed` : ""}`)
+      else {
+        setHidden((prev) => {
+          const next = new Set(prev)
+          next.delete(item.id)
+          return next
+        })
+        toast.error(r.error)
+      }
+    })
   }
+
+  const confirmingLabel = confirming?.processedAs ? outcomeLabels[confirming.processedAs].toLowerCase() : "item"
+
   return (
-    <ul className="glass divide-y divide-hairline overflow-hidden rounded-xl">
-      {visible.map((item) => {
-        const outcome = item.processedAs!
-        const href = item.processedRef ? hrefFor(outcome, item.processedRef) : null
-        return (
-          <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5">
-            <span className="text-caption shrink-0 rounded-md bg-accent-500/10 px-1.5 py-0.5 font-semibold text-text-accent">
-              {outcomeLabels[outcome]}
-            </span>
-            <span className="text-body min-w-0 flex-1 truncate">{item.text.split("\n")[0] || (item.url ? hostOf(item.url) : "")}</span>
-            <span className="text-caption text-muted-foreground tabular-nums">
-              {formatRelative(new Date(item.processedAt!), nowDate, locale)}
-            </span>
-            {href && (
-              <Link href={href} className="text-caption text-text-accent underline-offset-4 hover:underline">
-                Open
-              </Link>
-            )}
-            <button
-              type="button"
+    <>
+      {visible.length === 0 ? (
+        <div className="glass grid gap-1 rounded-xl p-6">
+          <p className="text-card-title">Nothing processed yet</p>
+          <p className="text-meta text-muted-foreground">Items you sort show up here, so you can find where they went.</p>
+        </div>
+      ) : (
+        <ul className="glass divide-y divide-hairline overflow-hidden rounded-xl">
+          {visible.map((item) => {
+            const outcome = item.processedAs!
+            const href = item.processedRef ? hrefFor(outcome, item.processedRef) : null
+            return (
+              <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5">
+                <span className="text-caption shrink-0 rounded-md bg-accent-500/10 px-1.5 py-0.5 font-semibold text-text-accent">
+                  {outcomeLabels[outcome]}
+                </span>
+                <span className="text-body min-w-0 flex-1 truncate">{item.text.split("\n")[0] || (item.url ? hostOf(item.url) : "")}</span>
+                <span className="text-caption text-muted-foreground tabular-nums">
+                  {formatRelative(new Date(item.processedAt!), nowDate, locale)}
+                </span>
+                {href && (
+                  <Link href={href} className="text-caption text-text-accent underline-offset-4 hover:underline">
+                    Open
+                  </Link>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    // Nothing was made from it (or it's gone already): nothing to lose, no need to ask.
+                    if (!item.processedRef) return putBack(item)
+                    setConfirming(item)
+                    setConfirmOpen(true)
+                  }}
+                  className="text-caption rounded px-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  Put back
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Put back in the inbox?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The {confirmingLabel} made from it will be deleted, and the item goes back to be sorted again.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
               onClick={() => {
-                setHidden((prev) => new Set(prev).add(item.id))
-                void unprocessInboxItem({ id: item.id }).then((r) => {
-                  if (r.ok) toast.success(`Back in the inbox${item.processedRef ? ` — the ${outcomeLabels[outcome].toLowerCase()} was removed` : ""}`)
-                  else {
-                    setHidden((prev) => {
-                      const next = new Set(prev)
-                      next.delete(item.id)
-                      return next
-                    })
-                    toast.error(r.error)
-                  }
-                })
+                setConfirmOpen(false)
+                if (confirming) putBack(confirming)
               }}
-              className="text-caption rounded px-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               Put back
-            </button>
-          </li>
-        )
-      })}
-    </ul>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   )
 }
 

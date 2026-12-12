@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
+import { moveGoal, restoreOrder, withStatus } from "../lib/list-order"
 import { formatAmount } from "../lib/progress"
 import { goalStatusLabels, SUGGESTED_GOALS, type Goal, type GoalStatus } from "../schema"
 import { deleteGoal, logGoalProgress, quickAddGoal, reorderGoals, setGoalStatus } from "../server-actions"
@@ -113,21 +114,28 @@ export function GoalsList({
   }
 
   function move(goal: Goal, by: -1 | 1) {
-    const same = goals.filter((g) => g.status === goal.status)
-    const i = same.findIndex((g) => g.id === goal.id)
-    const j = i + by
-    if (j < 0 || j >= same.length) return
-    const order = [...same]
-    ;[order[i], order[j]] = [order[j]!, order[i]!]
-    const rest = goals.filter((g) => g.status !== goal.status)
-    setGoals([...order, ...rest].sort((a, b) => statusRank(a.status) - statusRank(b.status)))
-    startTransition(() => reorderGoals({ ids: order.map((g) => g.id) }))
+    const moved = moveGoal(goals, goal.id, by)
+    if (!moved) return
+    const before = goals.filter((g) => g.status === goal.status).map((g) => g.id)
+    setGoals(moved.goals)
+    startTransition(async () => {
+      const result = await reorderGoals({ ids: moved.ids })
+      if (!result.ok) {
+        setGoals((all) => restoreOrder(all, before))
+        toast.error(result.error)
+      }
+    })
   }
 
   function setStatus(goal: Goal, status: GoalStatus, message: string) {
-    setGoals((all) => all.map((g) => (g.id === goal.id ? { ...g, status } : g)))
+    setGoals((all) => withStatus(all, goal.id, status))
     startTransition(async () => {
-      await setGoalStatus({ id: goal.id, status })
+      const result = await setGoalStatus({ id: goal.id, status })
+      if (!result.ok) {
+        setGoals((all) => withStatus(all, goal.id, goal.status))
+        toast.error(result.error)
+        return
+      }
       toast.success(message)
     })
   }
@@ -172,10 +180,6 @@ export function GoalsList({
       </ul>
     </div>
   )
-}
-
-function statusRank(s: GoalStatus) {
-  return s === "active" ? 0 : s === "done" ? 1 : 2
 }
 
 function GoalCard({

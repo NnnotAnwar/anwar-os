@@ -120,16 +120,26 @@ export function GoalEditor({
     if (!id) return
     discard()
     startTransition(async () => {
-      await deleteGoalAndReturn({ id })
+      const result = await deleteGoalAndReturn({ id })
+      if (result && !result.ok) {
+        toast.error(result.error)
+        return
+      }
       toast.success("Goal deleted")
     })
   }
 
   function changeStatus(next: GoalStatus, message: string) {
     if (!id) return
+    const previous = live.status
     setLive((l) => ({ ...l, status: next }))
     startTransition(async () => {
-      await setGoalStatus({ id, status: next })
+      const result = await setGoalStatus({ id, status: next })
+      if (!result.ok) {
+        setLive((l) => ({ ...l, status: previous }))
+        toast.error(result.error)
+        return
+      }
       toast.success(message)
     })
   }
