@@ -10,6 +10,9 @@ import { GrowthChart } from "./growth-chart"
 
 const money = (value: number) => formatNumber(value, 0)
 
+const balanceSize = (text: string) =>
+  text.length > 13 ? "text-2xl sm:text-3xl" : text.length > 10 ? "text-3xl sm:text-4xl" : "text-4xl sm:text-5xl"
+
 /** The chart, or the same numbers as a table (for reading exact values, copying, screen readers). */
 function Projection({ rows, initial }: { rows: YearRow[]; initial: number }) {
   const [view, setView] = useState<"chart" | "table">("chart")
@@ -30,7 +33,7 @@ function Projection({ rows, initial }: { rows: YearRow[]; initial: number }) {
               aria-pressed={view === value}
               onClick={() => setView(value)}
               className={cn(
-                "text-small flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:h-10 max-sm:px-3",
+                "text-small flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:px-3 pointer-coarse:min-h-11",
                 view === value && "segment-active text-foreground",
               )}
             >
@@ -87,7 +90,8 @@ export function CompoundCalculator() {
           <>
             <div className="grid gap-1" role="status">
               <SectionLabel>Balance after {res.result.rows.length} {res.result.rows.length === 1 ? "year" : "years"}</SectionLabel>
-              <p className="truncate font-mono text-4xl font-medium tracking-tight tabular sm:text-5xl">
+              {/* A long balance steps down a size and wraps rather than being cut with "…". */}
+              <p className={cn("font-medium tracking-tight break-words tabular", balanceSize(money(res.result.finalBalance)))}>
                 {money(res.result.finalBalance)}
               </p>
             </div>
@@ -130,7 +134,7 @@ function YearTable({ rows }: { rows: YearRow[] }) {
   return (
     <div className="max-h-80 overflow-y-auto">
       <div className="overflow-x-auto">
-        <table className="w-full font-mono text-xs tabular sm:text-sm">
+        <table className="w-full text-xs tabular sm:text-sm">
           <caption className="sr-only">Year by year: what you put in, interest and balance</caption>
           <thead>
             <tr className="border-b text-left text-muted-foreground">

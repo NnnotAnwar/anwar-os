@@ -27,7 +27,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
             <SignInWithParams searchParams={searchParams} />
           </Suspense>
         </div>
-        <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">
+        <Link href="/" className="relative touch-target justify-self-start text-sm text-muted-foreground hover:text-foreground">
           ← Back to the public site
         </Link>
       </div>

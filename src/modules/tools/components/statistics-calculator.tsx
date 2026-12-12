@@ -2,6 +2,7 @@
 
 import { useDeferredValue, useState } from "react"
 import { Textarea } from "@/components/ui/textarea"
+import { cn } from "@/lib/utils"
 import { formatNumber, formatPrecise, parseNumberInput } from "../lib/format"
 import { parseNumbers, percentile, summarize, type Summary } from "../lib/statistics"
 import { Distribution } from "./distribution-chart"
@@ -42,7 +43,7 @@ export function StatisticsCalculator() {
           placeholder={"Paste from a spreadsheet or type, e.g.\n4.2\n5.1\n3.9"}
           spellCheck={false}
           aria-describedby="stats-parse stats-rules"
-          className="min-h-48 resize-y font-mono text-sm tabular [field-sizing:fixed] md:min-h-72"
+          className="min-h-48 resize-y text-sm tabular [field-sizing:fixed] max-md:text-base md:min-h-72"
         />
         <p id="stats-parse" className="text-xs text-muted-foreground" role="status">
           {parsed.values.length === 0
@@ -121,13 +122,13 @@ function SummaryView({ summary: s, p, onP }: { summary: Summary; p: string; onP:
             <span className="text-sm font-medium" aria-hidden>
               Value
             </span>
-            <output aria-live="polite" className="flex h-10 items-center font-mono text-lg tabular">
+            <output aria-live="polite" className="flex h-10 items-center text-lg tabular">
               {pValid ? fmt(percentile(s.sorted, pValue)) : "—"}
             </output>
           </div>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full font-mono text-xs tabular">
+          <table className="w-full text-xs tabular">
             <caption className="sr-only">Common percentiles</caption>
             <thead>
               <tr className="text-muted-foreground">
@@ -162,9 +163,10 @@ function SummaryView({ summary: s, p, onP }: { summary: Summary; p: string; onP:
 
 function Headline({ label, value, className }: { label: string; value: string; className?: string }) {
   return (
-    <div className={className}>
+    <div className={cn("min-w-0", className)}>
       <SectionLabel>{label}</SectionLabel>
-      <p className="mt-1 truncate font-mono text-2xl font-medium tracking-tight tabular" title={value}>
+      {/* A long value steps down a size and wraps rather than being cut with "…". */}
+      <p className={cn("mt-1 font-medium tracking-tight break-words tabular", value.length > 12 ? "text-xl" : "text-2xl")}>
         {value}
       </p>
     </div>

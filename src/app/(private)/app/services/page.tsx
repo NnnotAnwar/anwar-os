@@ -68,14 +68,14 @@ function SystemRow({ href, icon, title, hint }: { href: string; icon: ReactNode;
         href={href}
         className="press flex min-h-14 items-center gap-3 p-3.5 outline-none hover:bg-track focus-visible:bg-track focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
       >
-        <span className="flex size-10 items-center justify-center rounded-lg bg-track text-muted-foreground [&_svg]:size-5">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-track text-muted-foreground [&_svg]:size-5">
           {icon}
         </span>
-        <span className="grid flex-1">
-          <span className="text-body-strong">{title}</span>
-          <span className="text-caption text-muted-foreground">{hint}</span>
+        <span className="grid min-w-0 flex-1">
+          <span className="text-body-strong break-words">{title}</span>
+          <span className="text-caption break-words text-muted-foreground">{hint}</span>
         </span>
-        <ChevronRightIcon className="size-4 text-muted-foreground" />
+        <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
       </Link>
     </li>
   )

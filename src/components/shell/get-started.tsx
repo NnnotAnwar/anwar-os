@@ -34,7 +34,7 @@ export function GetStarted({ steps }: { steps: SetupStep[] }) {
             fill="none"
             strokeWidth="4"
             strokeLinecap="round"
-            className="stroke-accent-500 transition-[stroke-dashoffset] duration-500"
+            className="stroke-accent-500 transition-[stroke-dashoffset] duration-220 ease-(--ease-out) motion-reduce:transition-none"
             strokeDasharray={c}
             strokeDashoffset={c * (1 - progress)}
           />
@@ -57,7 +57,7 @@ export function GetStarted({ steps }: { steps: SetupStep[] }) {
               await dismissHint("get-started")
             })
           }
-          className="flex size-9 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-track focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-4"
+          className="flex size-11 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-track md:size-9 focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-4"
         >
           <X />
         </button>

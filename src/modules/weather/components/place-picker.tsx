@@ -53,7 +53,7 @@ export function PlacePicker({ place, saved }: { place: Place; saved: boolean }) 
     <div className="grid gap-3">
       <p className="text-meta flex flex-wrap items-center gap-x-2 gap-y-1">
         <MapPin className="size-4 text-text-accent" />
-        <span className="text-body-strong">{placeLabel(place)}</span>
+        <span className="text-body-strong min-w-0 break-words">{placeLabel(place)}</span>
         {!saved && <span className="text-muted-foreground">(default)</span>}
         {saved && (
           <Button type="button" variant="link" className="h-auto p-0 text-[13px]" onClick={reset} disabled={saving}>
@@ -100,7 +100,8 @@ export function PlacePicker({ place, saved }: { place: Place; saved: boolean }) 
                   <span className="text-body-strong truncate">{r.name}</span>
                   {r.region && <span className="text-caption truncate text-muted-foreground">{r.region}</span>}
                 </span>
-                <span className="text-caption shrink-0 text-muted-foreground">{r.timezone}</span>
+                {/* Long zones (America/Argentina/Buenos_Aires) wrap at the slashes instead of pushing the row wide. */}
+                <span className="text-caption max-w-[45%] text-right wrap-anywhere text-muted-foreground">{r.timezone}</span>
               </button>
             </li>
           ))}

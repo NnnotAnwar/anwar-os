@@ -96,7 +96,7 @@ export function CaloriesCalculator() {
           <>
             <div className="grid gap-1" role="status">
               <SectionLabel>Daily target</SectionLabel>
-              <p className="font-mono text-4xl font-medium tracking-tight tabular sm:text-5xl">
+              <p className="text-4xl font-medium tracking-tight tabular sm:text-5xl">
                 {formatNumber(res.result.target, 0)}
                 <span className="ml-2 text-base font-normal text-muted-foreground">kcal</span>
               </p>
@@ -132,7 +132,7 @@ export function CaloriesCalculator() {
                         <span className={`size-2 rounded-full ${MACRO_COLORS[key]}`} aria-hidden />
                         {MACRO_LABELS[key]}
                       </dt>
-                      <dd className="font-mono tabular">
+                      <dd className="tabular">
                         <span className="text-xl font-medium">{formatNumber(m.grams, 0)}</span>
                         <span className="ml-1 text-xs text-muted-foreground">g</span>
                         <span className="block text-xs text-muted-foreground">

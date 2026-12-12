@@ -162,13 +162,13 @@ export function BasicCalculator() {
               inputMode="none"
               aria-invalid={error ? true : undefined}
               aria-describedby="calc-output calc-help"
-              className="h-14 w-full rounded-lg border border-input bg-background pr-11 pl-3 text-right font-mono text-2xl tabular outline-none placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20"
+              className="h-14 w-full rounded-lg border border-input bg-background pr-11 pl-3 text-right text-2xl tabular outline-none placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20"
             />
             <button
               type="button"
               onClick={backspace}
               aria-label="Delete last character"
-              className="absolute top-1/2 right-2 flex size-10 -translate-y-1/2 md:size-8 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="absolute top-1/2 right-2 flex size-11 -translate-y-1/2 md:size-8 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               <Delete className="size-4" aria-hidden />
             </button>
@@ -178,7 +178,7 @@ export function BasicCalculator() {
             htmlFor="calc-expression"
             aria-live="polite"
             className={cn(
-              "min-h-6 truncate text-right font-mono text-sm tabular",
+              "min-h-6 truncate text-right text-sm tabular",
               error ? "text-destructive" : "text-muted-foreground",
             )}
           >
@@ -198,7 +198,7 @@ export function BasicCalculator() {
               onClick={() => press(key)}
               data-lit={lit === key.label || undefined}
               className={cn(
-                "press h-12 rounded-lg font-mono text-lg outline-none select-none data-lit:scale-[0.94] data-lit:brightness-110 dark:data-lit:brightness-125 max-sm:h-14",
+                "press h-12 rounded-lg text-lg outline-none select-none data-lit:scale-[0.94] data-lit:brightness-110 dark:data-lit:brightness-125 max-sm:h-14",
                 key.tone === "accent"
                   ? "bg-primary text-primary-foreground hover:bg-primary/85"
                   : key.tone === "op"
@@ -240,7 +240,7 @@ export function BasicCalculator() {
                     type="button"
                     disabled={!text}
                     onClick={() => text && insert(text)}
-                    className="grid w-full gap-0.5 bg-card px-4 py-2.5 text-right font-mono tabular outline-none hover:bg-muted/60 focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset disabled:cursor-default"
+                    className="grid w-full gap-0.5 bg-card px-4 py-2.5 text-right tabular outline-none hover:bg-muted/60 focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset disabled:cursor-default"
                   >
                     <span className="truncate text-xs text-muted-foreground">{entry.expression}</span>
                     <span className="truncate text-base">= {formatPrecise(entry.value, 12)}</span>

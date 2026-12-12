@@ -47,7 +47,7 @@ export function UserMenu({ name, email, role, variant }: Props) {
         {variant === "full" && (
           <span className="grid min-w-0 leading-tight">
             <span className="truncate text-sm font-medium">{name}</span>
-            <span className="font-mono text-[11px] text-muted-foreground">{role}</span>
+            <span className="text-caption text-muted-foreground">{role}</span>
           </span>
         )}
       </DropdownMenuTrigger>
@@ -90,7 +90,7 @@ export function UserMenu({ name, email, role, variant }: Props) {
               <Clock />
               <span className="grid">
                 Scheduled
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs text-muted-foreground tabular-nums">
                   {config.schedule === "sun" ? "Sunset to sunrise" : `Dark ${config.from}–${config.until}`}
                 </span>
               </span>

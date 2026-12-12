@@ -50,12 +50,12 @@ export function NumberField({
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={cn("h-10 font-mono tabular md:text-sm", unit && "pr-12")}
+          className={cn("h-10 tabular md:text-sm", unit && "pr-12")}
         />
         {unit && (
           <span
             aria-hidden
-            className="pointer-events-none absolute inset-y-0 right-3 flex items-center font-mono text-xs text-muted-foreground"
+            className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground"
           >
             {unit}
           </span>
@@ -132,7 +132,7 @@ export function ChoiceGroup<T extends string>({
               className={cn(
                 "block rounded-md text-sm transition-colors peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50",
                 layout === "row"
-                  ? "px-2 py-1.5 text-center text-muted-foreground peer-checked:bg-card peer-checked:font-medium peer-checked:text-foreground peer-checked:shadow-sm hover:text-foreground"
+                  ? "px-2 py-1.5 text-center text-muted-foreground pointer-coarse:py-3 peer-checked:bg-card peer-checked:font-medium peer-checked:text-foreground peer-checked:shadow-sm hover:text-foreground"
                   : "border px-3 py-2 peer-checked:border-accent-500 peer-checked:bg-accent hover:bg-muted/60",
               )}
             >
@@ -151,7 +151,7 @@ export function ChoiceGroup<T extends string>({
 /** Small uppercase mono caption used above result groups. */
 export function SectionLabel({ children, id }: { children: ReactNode; id?: string }) {
   return (
-    <h2 id={id} className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+    <h2 id={id} className="text-eyebrow text-muted-foreground">
       {children}
     </h2>
   )
@@ -165,7 +165,7 @@ export function ResultRow({ label, value, unit, hint }: { label: ReactNode; valu
         {label}
         {hint && <span className="block text-xs">{hint}</span>}
       </dt>
-      <dd className="text-right font-mono text-sm tabular">
+      <dd className="text-right text-sm tabular">
         {value}
         {unit && <span className="ml-1 text-xs text-muted-foreground">{unit}</span>}
       </dd>

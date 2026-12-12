@@ -65,7 +65,7 @@ async function PublishedLinks() {
           aria-labelledby={`${anchor(tag)}-title`}
           className="glass grid scroll-mt-20 gap-1 rounded-xl p-4"
         >
-          <h2 id={`${anchor(tag)}-title`} className="text-card-title mb-1">
+          <h2 id={`${anchor(tag)}-title`} className="text-card-title mb-1 wrap-anywhere">
             {tag ? `#${tag}` : "Other"}
           </h2>
           <ul className="grid gap-0.5">
@@ -79,11 +79,11 @@ async function PublishedLinks() {
                 >
                   <Favicon src={link.favicon_url} name={link.site_name || link.url.replace(/^https?:\/\//, "")} className="mt-0.5" />
                   <span className="grid min-w-0 flex-1 gap-0.5">
-                    <span className="text-body">{link.title}</span>
+                    <span className="text-body wrap-anywhere">{link.title}</span>
                     {link.description && (
-                      <span className="text-meta line-clamp-2 text-muted-foreground">{link.description}</span>
+                      <span className="text-meta line-clamp-2 wrap-anywhere text-muted-foreground">{link.description}</span>
                     )}
-                    <span className="text-caption text-muted-foreground">{link.site_name || domainOf(link.url)}</span>
+                    <span className="text-caption wrap-anywhere text-muted-foreground">{link.site_name || domainOf(link.url)}</span>
                   </span>
                 </a>
               </li>

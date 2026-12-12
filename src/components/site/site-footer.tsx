@@ -13,7 +13,7 @@ export function SiteFooter() {
         <p className="text-heading">Get in touch</p>
         <p className="text-meta text-muted-foreground">
           Job offer or project?{" "}
-          <Link href="/contact" className="text-text-accent underline-offset-4 hover:underline">
+          <Link href="/contact" className="relative touch-target text-text-accent underline-offset-4 hover:underline">
             Write to me
           </Link>{" "}
           — I reply by email.
@@ -37,7 +37,7 @@ export function SiteFooter() {
         </p>
         <p className="text-caption text-muted-foreground">
           anwar.os · made in Prague ·{" "}
-          <Link href="/login" className="rounded underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
+          <Link href="/login" className="relative touch-target rounded underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
             Sign in
           </Link>
         </p>
@@ -54,7 +54,7 @@ async function Contacts() {
     return (
       <p className="text-meta text-muted-foreground">
         Anonymous notes go through the{" "}
-        <Link href="/feedback" className="text-text-accent underline-offset-4 hover:underline">
+        <Link href="/feedback" className="relative touch-target text-text-accent underline-offset-4 hover:underline">
           feedback form
         </Link>
         .
@@ -66,18 +66,18 @@ async function Contacts() {
       {contacts.map((c) => {
         const href = c.url ? safeHref(c.url) : null
         return (
-          <li key={`${c.label}-${c.value}`} className="flex min-h-11 items-center gap-1.5 sm:min-h-0">
-            {c.label && <span className="text-muted-foreground">{c.label}</span>}
+          <li key={`${c.label}-${c.value}`} className="flex min-h-11 min-w-0 items-center gap-1.5 sm:min-h-0">
+            {c.label && <span className="shrink-0 text-muted-foreground">{c.label}</span>}
             {href ? (
               <a
                 href={href}
-                className="flex min-h-11 items-center font-semibold text-foreground underline-offset-4 hover:text-text-accent hover:underline sm:min-h-0"
+                className="flex min-h-11 min-w-0 items-center font-semibold wrap-anywhere text-foreground underline-offset-4 hover:text-text-accent hover:underline sm:min-h-0"
                 {...(href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}
               >
                 {c.value}
               </a>
             ) : (
-              <span className="font-semibold">{c.value}</span>
+              <span className="min-w-0 font-semibold wrap-anywhere">{c.value}</span>
             )}
           </li>
         )

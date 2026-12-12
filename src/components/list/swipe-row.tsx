@@ -203,21 +203,20 @@ export function SwipeRow({
       }}
     >
       {leading && shown === "leading" && (
-        <div className="absolute inset-y-0 left-0 flex w-full" aria-hidden>
-          <SwipeButton action={leading} grow={armed === "leading"} onRun={run} />
+        <div className="@container absolute inset-y-0 left-0 flex w-full" aria-hidden>
+          <SwipeFill action={leading} side="leading" armed={armed === "leading"} />
+          <SwipeButton action={leading} side="leading" grow={armed === "leading"} onRun={run} />
         </div>
       )}
       {trailing.length > 0 && shown === "trailing" && (
-        <div className="absolute inset-y-0 right-0 flex w-full justify-end" aria-hidden>
-          {[...trailing].reverse().map((action, i, all) => (
-            <SwipeButton
-              key={action.id}
-              action={action}
-              grow={armed === "trailing" && i === all.length - 1}
-              hide={armed === "trailing" && i !== all.length - 1}
-              onRun={run}
-            />
-          ))}
+        <div className="@container absolute inset-y-0 right-0 flex w-full justify-end" aria-hidden>
+          {[...trailing].reverse().map((action, i, all) =>
+            i === all.length - 1 ? null : (
+              <SwipeButton key={action.id} action={action} side="trailing" hide={armed === "trailing"} onRun={run} />
+            ),
+          )}
+          <SwipeFill action={trailing[0]!} side="trailing" armed={armed === "trailing"} />
+          <SwipeButton action={trailing[0]!} side="trailing" grow={armed === "trailing"} onRun={run} />
         </div>
       )}
       <div
@@ -226,7 +225,7 @@ export function SwipeRow({
           "relative",
           // Opaque while moved, so the actions don't show through the glass.
           shown !== "none" && "bg-popover",
-          animating && "transition-transform duration-(--duration-move) ease-(--ease-out) motion-reduce:transition-none",
+          animating && "transition-transform duration-220 ease-(--ease-out) motion-reduce:transition-none",
         )}
         onTransitionEnd={() => setAnimating(false)}
       >
@@ -236,13 +235,38 @@ export function SwipeRow({
   )
 }
 
+/**
+ * The colour that spreads over the whole row when a long swipe is armed. It
+ * scales from the edge (a transform, not a width change), under the edge button
+ * and over the others.
+ */
+function SwipeFill({ action, side, armed }: { action: RowAction; side: "leading" | "trailing"; armed: boolean }) {
+  return (
+    <span
+      className={cn(
+        "absolute inset-0 z-10 transition-transform duration-200 ease-(--ease-out) motion-reduce:transition-none",
+        toneClass[action.tone ?? "neutral"],
+        side === "trailing" ? "origin-right" : "origin-left",
+        armed ? "scale-x-100" : "scale-x-0",
+      )}
+      aria-hidden
+    />
+  )
+}
+
+/**
+ * A fixed 74px action. When armed (the edge one on a long swipe) its icon and
+ * label glide to the middle of the row over the fill; the others fade out.
+ */
 function SwipeButton({
   action,
+  side,
   grow,
   hide,
   onRun,
 }: {
   action: RowAction
+  side: "leading" | "trailing"
   grow?: boolean
   hide?: boolean
   onRun: (action: RowAction) => void
@@ -254,14 +278,23 @@ function SwipeButton({
       tabIndex={-1}
       onClick={() => onRun(action)}
       className={cn(
-        "text-caption flex shrink-0 flex-col items-center justify-center gap-1 font-medium transition-[width,flex-grow] duration-200 ease-(--ease-out)",
+        "text-caption relative flex w-[74px] shrink-0 flex-col items-center justify-center gap-1 font-medium transition-opacity duration-200 ease-(--ease-out) motion-reduce:transition-none",
         toneClass[action.tone ?? "neutral"],
-        grow ? "grow" : "w-[74px]",
-        hide && "w-0 overflow-hidden",
+        grow !== undefined && "z-20",
+        hide && "opacity-0",
       )}
     >
-      <Icon className="size-5" />
-      {action.label}
+      <span
+        className={cn(
+          "flex flex-col items-center gap-1 transition-transform duration-200 ease-(--ease-out) motion-reduce:transition-none",
+          // 37px is half the button: its centre moves to the row's centre.
+          grow && side === "trailing" && "-translate-x-[calc(50cqw-37px)]",
+          grow && side === "leading" && "translate-x-[calc(50cqw-37px)]",
+        )}
+      >
+        <Icon className="size-5" />
+        {action.label}
+      </span>
     </button>
   )
 }

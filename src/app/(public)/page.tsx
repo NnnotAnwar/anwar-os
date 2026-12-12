@@ -170,7 +170,7 @@ export default function HomePage() {
               </h2>
               <p className="text-meta text-muted-foreground">
                 An idea, a bug, a complaint — send it. Anonymous is fine. For a job or a project, use the{" "}
-                <Link href="/contact" className="text-text-accent underline-offset-4 hover:underline">
+                <Link href="/contact" className="relative touch-target text-text-accent underline-offset-4 hover:underline">
                   contact form
                 </Link>
                 .

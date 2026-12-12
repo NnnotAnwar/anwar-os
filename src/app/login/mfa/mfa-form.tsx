@@ -22,14 +22,17 @@ export function MfaForm({ next }: { next?: string }) {
           maxLength={32}
           required
           autoFocus
+          aria-invalid={state.error ? true : undefined}
+          aria-describedby={state.error ? "mfa-error" : undefined}
+          className="tabular-nums"
         />
       </div>
       {state.error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p id="mfa-error" role="alert" className="text-sm text-destructive">
           {state.error}
         </p>
       )}
-      <Button type="submit" size="lg" disabled={pending}>
+      <Button type="submit" size="lg" className="h-11" disabled={pending}>
         {pending ? "Verifying…" : "Verify"}
       </Button>
     </form>

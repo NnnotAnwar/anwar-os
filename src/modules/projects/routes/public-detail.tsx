@@ -84,7 +84,7 @@ async function CaseStudy({ params }: Pick<Props, "params">) {
             )}
           </div>
           <Morph name={names.title}>
-            <h1 className="w-fit font-display text-3xl leading-tight font-bold tracking-[-0.03em] text-balance md:text-4xl">
+            <h1 className="w-fit max-w-full font-display text-3xl leading-tight font-bold tracking-[-0.03em] text-balance break-words md:text-4xl">
               {project.title}
             </h1>
           </Morph>

@@ -128,7 +128,7 @@ export function BulkBar({
     <div
       role="toolbar"
       aria-label="Selected items"
-      className="glass glass-menu fixed inset-x-3 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-xl animate-in items-center gap-1 rounded-xl p-1.5 shadow-(--shadow-glass-lg) duration-200 fade-in-0 slide-in-from-bottom-2 md:bottom-6 md:left-[calc(16rem+1.5rem)] motion-reduce:animate-none"
+      className="glass glass-menu fixed right-[calc(0.75rem+env(safe-area-inset-right))] bottom-[calc(var(--tab-bar-height)+0.75rem+env(safe-area-inset-bottom))] left-[calc(0.75rem+env(safe-area-inset-left))] z-40 mx-auto flex max-w-xl animate-in items-center gap-1 rounded-xl p-1.5 shadow-(--shadow-glass-lg) duration-200 fade-in-0 slide-in-from-bottom-2 md:bottom-6 md:left-[calc(16rem+1.5rem)] motion-reduce:animate-none"
     >
       <Button variant="ghost" size="icon-lg" aria-label="Stop selecting" onClick={selection.done}>
         <X />

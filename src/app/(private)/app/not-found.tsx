@@ -8,7 +8,7 @@ export const metadata = { title: "Not found" }
 export default function AppNotFound() {
   return (
     <div className="mx-auto grid w-full max-w-xl justify-items-start gap-4 py-12">
-      <p className="font-mono text-xs tracking-wider text-muted-foreground uppercase">Not found</p>
+      <p className="text-eyebrow text-muted-foreground">Not found</p>
       <h1 className="font-display text-2xl font-semibold tracking-tight">Nothing lives at this address</h1>
       <p className="text-muted-foreground">
         It may have been deleted, or the link is incomplete.{" "}
