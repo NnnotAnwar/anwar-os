@@ -228,7 +228,7 @@ function GoalCard({
     >
       <div className="flex items-start gap-2">
         <div className="grid min-w-0 flex-1 gap-1">
-          <h2 className="text-card-title">
+          <h2 className="text-card-title break-words">
             <Link
               href={`/app/goals/${goal.id}`}
               transitionTypes={NAV_FORWARD}

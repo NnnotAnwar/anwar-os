@@ -255,7 +255,7 @@ export function GoalEditor({
                   aria-checked={value.measure === m}
                   onClick={() => update({ measure: m })}
                   className={cn(
-                    "text-small flex h-9 items-center rounded-lg px-3 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 md:h-8",
+                    "text-small flex h-11 items-center rounded-lg px-3 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 md:h-8",
                     value.measure === m && "segment-active text-foreground",
                   )}
                 >

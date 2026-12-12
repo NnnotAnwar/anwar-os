@@ -16,7 +16,7 @@ export default function WeatherPage() {
     <Page>
       <div className="mx-auto grid w-full max-w-3xl gap-4">
         <PageHeader eyebrow="Outside" title="Weather" description="Now, the rest of today hour by hour, and the next few days. Also on Today and in osbot's morning brief." />
-        <Suspense fallback={<Skeleton className="h-64 rounded-xl" />}>
+        <Suspense fallback={<WeatherSkeleton />}>
           <Body />
         </Suspense>
       </div>
@@ -66,7 +66,7 @@ function Hours({ w }: { w: WeatherToday }) {
       <h2 id="hours-title" className="text-card-title">
         Rest of today
       </h2>
-      <ol className="-mx-1 flex snap-x gap-1 overflow-x-auto px-1 pb-1">
+      <ol className="relative -mx-1 flex snap-x gap-1 overflow-x-auto px-1 pb-1">
         {w.hours.map((h) => {
           const c = condition(h.code, h.isDay)
           const chance = h.chance ?? 0
@@ -90,3 +90,46 @@ function Hours({ w }: { w: WeatherToday }) {
   )
 }
 
+
+/** Mirrors Body section by section (now, hours, next days, place), so nothing jumps when it loads. */
+function WeatherSkeleton() {
+  return (
+    <div className="contents" aria-hidden>
+      <div className="glass grid gap-4 rounded-xl p-4 md:p-5">
+        <div className="flex items-center gap-3">
+          <Skeleton className="size-14 rounded-full" />
+          <div className="grid gap-1.5">
+            <Skeleton className="h-9 w-28" />
+            <Skeleton className="h-4 w-44" />
+          </div>
+        </div>
+        <Skeleton className="h-3.5 w-36" />
+      </div>
+      <div className="glass grid gap-3 rounded-xl p-4 md:p-5">
+        <Skeleton className="h-5 w-28" />
+        <div className="flex gap-1 overflow-hidden pb-1">
+          {Array.from({ length: 8 }, (_, i) => (
+            <Skeleton key={i} className="h-35 w-12 shrink-0 rounded-lg" />
+          ))}
+        </div>
+      </div>
+      <div className="glass grid gap-3 rounded-xl p-4 md:p-5">
+        <Skeleton className="h-5 w-24" />
+        <div className="grid grid-cols-4 gap-1.5">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-21 rounded-lg" />
+          ))}
+        </div>
+      </div>
+      <div className="glass grid gap-3 rounded-xl p-4 md:p-5">
+        <Skeleton className="h-5 w-16" />
+        <Skeleton className="h-5 w-48" />
+        <div className="flex gap-2">
+          <Skeleton className="h-11 flex-1 rounded-lg md:h-9" />
+          <Skeleton className="h-11 w-20 rounded-lg md:h-9" />
+        </div>
+        <Skeleton className="h-3.5 w-72 max-w-full" />
+      </div>
+    </div>
+  )
+}

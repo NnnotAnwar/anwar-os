@@ -23,7 +23,7 @@ export function TodayHabitList({ habits }: { habits: TodayHabit[] }) {
                 href={`/app/habits/${habit.id}`}
                 transitionTypes={NAV_FORWARD}
                 className={cn(
-                  "text-body flex min-w-0 flex-1 items-baseline gap-1.5 rounded outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50",
+                  "text-body relative flex min-w-0 flex-1 items-baseline gap-1.5 rounded outline-none touch-target hover:underline focus-visible:ring-3 focus-visible:ring-ring/50",
                   state.done && "text-muted-foreground",
                 )}
               >

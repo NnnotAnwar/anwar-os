@@ -227,7 +227,7 @@ export function NotesBrowser({
               onClick={toggleCollapsed}
               aria-expanded={!collapsed}
               aria-controls="pinned-list"
-              className="text-eyebrow -mx-1 -my-1.5 flex items-center gap-1 rounded-md px-1 py-1.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="text-eyebrow relative -mx-1 -my-1.5 flex items-center gap-1 rounded-md px-1 py-1.5 text-muted-foreground outline-none touch-target hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               <ChevronDown className={cn("size-3 transition-transform duration-200 motion-reduce:transition-none", collapsed && "-rotate-90")} />
               Pinned · {pinned.length}

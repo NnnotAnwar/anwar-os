@@ -86,7 +86,7 @@ export function InboxApp({
                   scroll={false}
                   aria-current={view === key ? "page" : undefined}
                   className={cn(
-                    "text-small flex h-8 items-center gap-1.5 rounded-lg px-3 whitespace-nowrap text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 max-md:h-9",
+                    "text-small flex h-8 items-center gap-1.5 rounded-lg px-3 whitespace-nowrap text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 max-md:h-11",
                     view === key && "segment-active text-foreground",
                   )}
                 >
@@ -415,7 +415,7 @@ function Processed({ items, now, locale }: { items: InboxItem[]; now: string; lo
                   {formatRelative(new Date(item.processedAt!), nowDate, locale)}
                 </span>
                 {href && (
-                  <Link href={href} className="text-caption text-text-accent underline-offset-4 hover:underline">
+                  <Link href={href} className="text-caption relative rounded px-1 text-text-accent underline-offset-4 outline-none touch-target hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
                     Open
                   </Link>
                 )}
@@ -427,7 +427,7 @@ function Processed({ items, now, locale }: { items: InboxItem[]; now: string; lo
                     setConfirming(item)
                     setConfirmOpen(true)
                   }}
-                  className="text-caption rounded px-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                  className="text-caption relative rounded px-1 text-muted-foreground outline-none touch-target hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   Put back
                 </button>

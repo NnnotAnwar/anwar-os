@@ -170,15 +170,20 @@ async function WidgetBody({
   return <Widget ctx={ctx} />
 }
 
+/** Mirrors TodayHeader: the same glass card, padding and gaps, so the page doesn't jump. */
 function HeaderSkeleton() {
   return (
-    <div className="grid gap-8" aria-hidden>
-      <div className="grid gap-3">
-        <Skeleton className="h-3.5 w-36" />
-        <Skeleton className="h-12 w-64 md:h-16" />
-        <Skeleton className="h-5 w-48" />
+    <div className="glass grid gap-6 rounded-xl p-4 [--glass-shadow:var(--shadow-glass-lg)] md:p-6" aria-hidden>
+      <div className="grid gap-2">
+        <Skeleton className="h-2.5 w-36" />
+        <Skeleton className="h-6 w-56 xl:h-7" />
+        <Skeleton className="h-4.5 w-28" />
       </div>
-      <Skeleton className="h-20 w-full" />
+      <div className="grid gap-2">
+        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4.5 w-52" />
+      </div>
     </div>
   )
 }
@@ -193,16 +198,30 @@ function RowsSkeleton() {
   )
 }
 
+/**
+ * Mirrors Widgets: the "At a glance" row and tiles with the same chrome. Which widgets
+ * show isn't known until the saved layout loads, so it draws two rows of tiles; each
+ * real tile then keeps its own rows skeleton until its data arrives.
+ */
 function WidgetsSkeleton() {
   return (
-    <div className="grid gap-4 md:grid-cols-2" aria-hidden>
-      {[0, 1].map((i) => (
-        <div key={i} className="grid gap-3 glass rounded-xl p-5">
-          <Skeleton className="h-4 w-28" />
-          <RowsSkeleton />
-        </div>
-      ))}
-    </div>
+    <section className="grid gap-2.5" aria-hidden>
+      <div className="flex items-center justify-between">
+        <p className="text-eyebrow text-text-accent">At a glance</p>
+        <Skeleton className="h-3 w-20" />
+      </div>
+      <div className="grid gap-3 md:grid-cols-2 md:gap-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="glass grid content-start gap-3 rounded-xl p-4">
+            <div className="flex items-center justify-between gap-2">
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-3 w-14" />
+            </div>
+            <RowsSkeleton />
+          </div>
+        ))}
+      </div>
+    </section>
   )
 }
 

@@ -294,7 +294,7 @@ function RenameField({ title, onDone }: { title: string; onDone: (title: string 
         e.stopPropagation()
       }}
       onBlur={() => finish(value.trim() && value.trim() !== title ? value.trim() : null)}
-      className="text-body -mx-1 -my-0.5 rounded-md border border-accent-500 bg-field px-1 py-0.5 outline-none ring-3 ring-accent-500/20"
+      className="text-body -mx-1 -my-0.5 min-w-0 rounded-md border border-accent-500 bg-field px-1 py-0.5 outline-none ring-3 ring-accent-500/20 max-md:text-base"
     />
   )
 }

@@ -25,7 +25,7 @@ export type EditorState =
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 const selectClass =
-  "h-8 w-full rounded-lg border border-field-border bg-field px-2.5 text-base outline-none md:text-sm focus-visible:border-accent-500 focus-visible:ring-3 focus-visible:ring-ring/20 dark:[color-scheme:dark]"
+  "h-8 w-full min-w-0 rounded-lg border border-field-border bg-field px-2.5 text-base outline-none max-md:h-11 md:text-sm focus-visible:border-accent-500 focus-visible:ring-3 focus-visible:ring-ring/20 dark:[color-scheme:dark]"
 
 /** Fields for a new event on `date`: all-day, or one hour from `time`. */
 export function draftFields(date: string, timezone: string, time?: { start: string; end: string }): EventFields {
@@ -47,7 +47,7 @@ export function draftFields(date: string, timezone: string, time?: { start: stri
 
 function Field({ label, htmlFor, children, className }: { label: string; htmlFor?: string; children: ReactNode; className?: string }) {
   return (
-    <div className={cn("grid content-start gap-1.5", className)}>
+    <div className={cn("grid min-w-0 content-start gap-1.5", className)}>
       <label htmlFor={htmlFor} className="text-meta text-muted-foreground">
         {label}
       </label>
@@ -181,28 +181,28 @@ function EditorForm({
         <Input id="ev-title" value={f.title} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Dentist" maxLength={200} autoFocus autoComplete="off" required />
       </Field>
 
-      <label className="text-meta flex items-center gap-2">
-        <input type="checkbox" checked={f.allDay} onChange={(e) => set("allDay", e.target.checked)} className="size-4 accent-[var(--color-accent-600)]" />
+      <label className="text-meta flex items-center gap-2 max-md:min-h-11">
+        <input type="checkbox" checked={f.allDay} onChange={(e) => set("allDay", e.target.checked)} className="size-4 accent-[var(--color-accent-600)] max-md:size-5" />
         All day
       </label>
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="Starts" htmlFor="ev-start-date">
-          <Input id="ev-start-date" type="date" value={f.startDate} onChange={(e) => changeStartDate(e.target.value)} required className="dark:[color-scheme:dark]" />
+          <Input id="ev-start-date" type="date" value={f.startDate} onChange={(e) => changeStartDate(e.target.value)} required className="min-w-0 dark:[color-scheme:dark]" />
         </Field>
         {!f.allDay ? (
           <Field label="at" htmlFor="ev-start-time">
-            <Input id="ev-start-time" type="time" value={f.startTime ?? ""} onChange={(e) => changeStartTime(e.target.value)} required className="tabular-nums dark:[color-scheme:dark]" />
+            <Input id="ev-start-time" type="time" value={f.startTime ?? ""} onChange={(e) => changeStartTime(e.target.value)} required className="min-w-0 tabular-nums dark:[color-scheme:dark]" />
           </Field>
         ) : (
           <span />
         )}
         <Field label="Ends" htmlFor="ev-end-date">
-          <Input id="ev-end-date" type="date" value={f.endDate} min={f.startDate} onChange={(e) => set("endDate", e.target.value)} required className="dark:[color-scheme:dark]" />
+          <Input id="ev-end-date" type="date" value={f.endDate} min={f.startDate} onChange={(e) => set("endDate", e.target.value)} required className="min-w-0 dark:[color-scheme:dark]" />
         </Field>
         {!f.allDay && (
           <Field label="at" htmlFor="ev-end-time">
-            <Input id="ev-end-time" type="time" value={f.endTime ?? ""} onChange={(e) => set("endTime", e.target.value)} required className="tabular-nums dark:[color-scheme:dark]" />
+            <Input id="ev-end-time" type="time" value={f.endTime ?? ""} onChange={(e) => set("endTime", e.target.value)} required className="min-w-0 tabular-nums dark:[color-scheme:dark]" />
           </Field>
         )}
       </div>
@@ -281,7 +281,7 @@ function EditorForm({
                       setRepeat({ byWeekday: [...current].sort() })
                     }}
                     className={cn(
-                      "text-small h-8 min-w-11 rounded-lg px-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                      "text-small h-8 min-w-11 rounded-lg px-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11",
                       on ? "bg-primary text-primary-foreground" : "bg-field text-muted-foreground hover:text-foreground",
                       isStart && "opacity-80",
                     )}
@@ -321,7 +321,7 @@ function EditorForm({
                 value={repeat.ends.date}
                 min={f.startDate}
                 onChange={(e) => setRepeat({ ends: { type: "until", date: e.target.value } })}
-                className="h-8 w-auto dark:[color-scheme:dark]"
+                className="h-8 w-auto min-w-0 dark:[color-scheme:dark]"
               />
             )}
             {repeat.ends.type === "count" && (
@@ -356,7 +356,7 @@ function EditorForm({
                 disabled={!on && f.reminders.length >= 5}
                 onClick={() => set("reminders", on ? f.reminders.filter((x) => x !== m) : [...f.reminders, m].sort((a, b) => a - b))}
                 className={cn(
-                  "text-small h-7 rounded-full px-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50",
+                  "text-small h-7 rounded-full px-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 pointer-coarse:h-11 pointer-coarse:px-3.5",
                   on ? "bg-primary text-primary-foreground" : "bg-field text-muted-foreground hover:text-foreground",
                 )}
               >

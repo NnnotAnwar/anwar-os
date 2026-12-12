@@ -10,7 +10,7 @@ export async function TodaysHabits() {
     return (
       <p className="text-meta text-muted-foreground">
         {all.length ? "Nothing scheduled today." : "No habits yet."}{" "}
-        <Link href={all.length ? "/app/habits" : "/app/habits?new=1"} className="text-text-accent underline-offset-4 hover:underline">
+        <Link href={all.length ? "/app/habits" : "/app/habits?new=1"} className="relative text-text-accent underline-offset-4 touch-target hover:underline">
           {all.length ? "See all habits" : "Start one"}
         </Link>
       </p>

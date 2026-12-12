@@ -117,7 +117,7 @@ async function Body({ searchParams }: Pick<PageProps<"/app/journal">, "searchPar
         {q && !pastEnd && (
           <p className="text-meta text-muted-foreground">
             {entries.length ? `Lines with “${q}”` : `No lines with “${q}”.`}{" "}
-            <NextLink href={href({ year: keep.year }, "#entries")} className="text-text-accent underline-offset-4 hover:underline">
+            <NextLink href={href({ year: keep.year }, "#entries")} className="relative text-text-accent underline-offset-4 touch-target hover:underline">
               Show all
             </NextLink>
           </p>
@@ -128,7 +128,7 @@ async function Body({ searchParams }: Pick<PageProps<"/app/journal">, "searchPar
         {pastEnd && (
           <p className="text-meta text-muted-foreground">
             No entries on this page.{" "}
-            <NextLink href={href({ year: keep.year, q }, "#entries")} className="text-text-accent underline-offset-4 hover:underline">
+            <NextLink href={href({ year: keep.year, q }, "#entries")} className="relative text-text-accent underline-offset-4 touch-target hover:underline">
               Back to the first page
             </NextLink>
           </p>
@@ -137,14 +137,14 @@ async function Body({ searchParams }: Pick<PageProps<"/app/journal">, "searchPar
         {(older || (before && !pastEnd)) && (
           <div className="flex gap-4">
             {before && (
-              <NextLink href={href({ year: keep.year, q }, "#entries")} className="text-meta text-text-accent underline-offset-4 hover:underline">
+              <NextLink href={href({ year: keep.year, q }, "#entries")} className="text-meta relative text-text-accent underline-offset-4 touch-target hover:underline">
                 Newest
               </NextLink>
             )}
             {older && (
               <NextLink
                 href={href({ year: keep.year, q, before: entries.at(-1)!.day }, "#entries")}
-                className="text-meta text-text-accent underline-offset-4 hover:underline"
+                className="text-meta relative text-text-accent underline-offset-4 touch-target hover:underline"
               >
                 Older entries
               </NextLink>

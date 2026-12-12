@@ -469,9 +469,12 @@ export function NoteEditor(props: Props) {
             {trail.map((page, i) => (
               <span key={page.id} className="flex min-w-0 items-center gap-1">
                 {i > 0 && <span aria-hidden>/</span>}
-                <Link href={`/app/notes/${page.id}`} className="max-w-48 truncate rounded hover:text-foreground hover:underline">
-                  {page.icon && `${page.icon} `}
-                  {page.title}
+                {/* Truncates inside, so the link's taller touch area isn't clipped. */}
+                <Link href={`/app/notes/${page.id}`} className="relative flex min-w-0 max-w-48 rounded touch-target hover:text-foreground hover:underline">
+                  <span className="truncate">
+                    {page.icon && `${page.icon} `}
+                    {page.title}
+                  </span>
                 </Link>
               </span>
             ))}

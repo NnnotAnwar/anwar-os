@@ -90,7 +90,7 @@ export function AddLinkForm({ autoFocus }: { autoFocus?: boolean }) {
           placeholder="e.g. https://react.dev/learn"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "add-link-error" : undefined}
-          className="h-9 min-w-0 flex-1 rounded-lg border border-field-border bg-field px-3 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm"
+          className="h-11 min-w-0 flex-1 rounded-lg border border-field-border bg-field md:h-9 px-3 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive md:text-sm"
         />
         <Button
           type="button"
@@ -100,11 +100,11 @@ export function AddLinkForm({ autoFocus }: { autoFocus?: boolean }) {
           aria-label="Save to read later"
           title="Save to read later"
           onClick={() => setReadLater((v) => !v)}
-          className={cn(readLater && "text-text-accent")}
+          className={cn("size-11 md:size-9", readLater && "text-text-accent")}
         >
           {readLater ? <BookmarkFilled /> : <Bookmark />}
         </Button>
-        <Button type="submit" size="lg" disabled={pending}>
+        <Button type="submit" size="lg" disabled={pending} className="h-11 max-sm:w-11 max-sm:px-0 md:h-9">
           {pending ? <Loader2Icon className="animate-spin" /> : <Plus />}
           <span className="hidden sm:inline">{pending ? "Saving…" : "Save link"}</span>
           <span className="sr-only sm:hidden">Save link</span>

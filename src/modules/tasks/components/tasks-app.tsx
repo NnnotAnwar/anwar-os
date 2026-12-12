@@ -510,7 +510,7 @@ function ListsNav({ data }: { data: TasksData }) {
                 onKeyDown={(e) => e.key === "Escape" && setAdding(false)}
                 onBlur={() => !name.trim() && setAdding(false)}
                 placeholder="e.g. University"
-                className="text-body h-9 w-44 rounded-lg border border-accent-500 bg-field px-2.5 outline-none ring-3 ring-accent-500/20 md:h-8 md:w-full"
+                className="text-body h-11 w-44 rounded-lg border border-accent-500 bg-field px-2.5 outline-none ring-3 ring-accent-500/20 max-md:text-base md:h-8 md:w-full"
               />
               {error && <p className="text-caption text-destructive">{error}</p>}
             </form>

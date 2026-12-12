@@ -62,7 +62,7 @@ export function FeedDialog({ initial }: { initial: FeedInfo }) {
         {feed ? (
           <div className="grid gap-3">
             <div className="flex gap-2">
-              <Input readOnly value={feed.url} aria-label="Feed address" onFocus={(e) => e.currentTarget.select()} className="text-caption font-mono" />
+              <Input readOnly value={feed.url} aria-label="Feed address" onFocus={(e) => e.currentTarget.select()} className="text-caption font-mono max-md:text-base" />
               <Button type="button" variant="outline" onClick={copy} aria-label="Copy address">
                 <Copy />
               </Button>

@@ -32,6 +32,8 @@ panel for the server it all runs on.
 
 The private app is a PWA built phone-first: a tab bar (Today · Feedback · Calendar ·
 More), a grid of services with option sheets, safe areas for the iPhone home screen.
+Every button, field and menu item is at least 44px to the thumb, dialogs open as bottom
+sheets you can drag down to close, and inputs are sized so iOS never zooms in.
 
 <p align="center">
   <img alt="Today: date, a ruler of the year and the onboarding checklist" src="docs/images/app-today-dark.png" width="260">
@@ -54,15 +56,17 @@ Everything private stays private; what's public is chosen item by item.
 |---|---|
 | Today | The day at a glance: calendar, due tasks, reminders and widgets from every module, in your order (Edit Today: drag, hide, reset) |
 | Tasks | Lists, due dates, priorities and repeats, typed in plain words |
-| Inbox | Capture now, sort later (also the PWA share target); **Sort with AI** suggests where each item goes and a clean title, and nothing is filed until you accept |
-| Notes | Block editor (slash menu, drag handles, checklists, images) that still saves Markdown; on a phone the formatting bar sits above the keyboard; emoji icons, covers, pages inside pages, a trash with restore (a note trashed while open offers it right there); works offline |
+| Inbox | Capture now, sort later (also the PWA share target; a link can be typed without https://); Put back asks before it deletes what was made from the item; **Sort with AI** suggests where each item goes and a clean title, and nothing is filed until you accept |
+| Notes | Block editor (slash menu, drag handles, checklists, images) that still saves Markdown; on a phone the formatting bar sits above the keyboard; emoji icons, covers, pages inside pages, a trash with restore (a note trashed while open offers it right there) that asks before deleting for good; works offline |
 | Calendar | Events, recurrence, reminders and an ICS feed; subscribe to other calendars by ICS link (Shiftella shifts become Work events, kept in sync every 15 min, read-only here); overdue tasks show on today |
 | Budget | Accounts, categories, monthly limits per category, plans, goals, subscriptions and recurring payments; a money-flow (Sankey) chart from income to spending |
 | Weather | Now, the rest of today by the hour and the next days (Open-Meteo, cached) for a chosen place; a Today tile and a line in the morning brief |
 | Documents | Passports, permits, licences and insurance with expiry reminders; a phone scanner that straightens the card and reads dates and MRZ |
 | Habits | Daily habits on chosen weekdays with streaks, ticked off on Today or in Telegram |
+| Journal | One line a day with a mood; a year heatmap, and on a phone a date field to open any past day |
+| Analytics | Views of the public site without cookies; on a phone the 90-day chart groups by week and a tap shows the count |
 | Files | Knowledge base: folders, uploads to object storage, markdown documents |
-| Links, Ideas, Projects, CV | Private by default, publish item by item to the public site; the CV can be imported from a LaTeX résumé |
+| Links, Ideas, Projects, CV | Private by default, publish item by item to the public site; the CV can be imported from a LaTeX résumé, and on a phone its live preview opens in a sheet |
 | Goals | A few goals per year, counted by a number or by linked tasks and projects; progress on Today |
 | Feedback | Complaints and suggestions from the public form, with status; a Contact tab for job offers and projects, answered by email |
 | Ops | Server control panel: status, logs, restart and deploy of each service; files storage check and a monthly restore drill of the backups |

@@ -317,7 +317,7 @@ export function CalendarApp(props: Props) {
               scroll={false}
               aria-current={v === view ? "page" : undefined}
               className={cn(
-                "text-small flex h-7 items-center rounded-lg px-2.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
+                "text-small flex h-7 items-center rounded-lg px-2.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11 pointer-coarse:px-3",
                 v === view && "segment-active text-foreground",
               )}
             >
@@ -349,7 +349,7 @@ export function CalendarApp(props: Props) {
             autoComplete="off"
             aria-describedby={quickError ? "quick-error" : undefined}
             // 16px on phones: iOS zooms the page into any field set smaller.
-            className="text-meta h-9 min-w-0 flex-1 rounded-lg border border-field-border bg-field px-3 outline-none placeholder:text-muted-foreground focus-visible:border-accent-500 focus-visible:ring-3 focus-visible:ring-ring/20 max-md:h-10 max-md:text-base"
+            className="text-meta h-9 min-w-0 flex-1 rounded-lg border border-field-border bg-field px-3 outline-none placeholder:text-muted-foreground focus-visible:border-accent-500 focus-visible:ring-3 focus-visible:ring-ring/20 max-md:h-11 max-md:text-base"
           />
           <Button type="submit" variant="outline" size="lg" disabled={adding || !quick.trim()}>
             Add

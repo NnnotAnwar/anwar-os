@@ -108,7 +108,7 @@ function HabitForm({ habit, onDone }: { habit: Habit | null; onDone: () => void 
               type="button"
               onClick={() => setWeekdays(preset.mask)}
               className={cn(
-                "text-caption rounded-full px-2.5 py-1 outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+                "text-caption rounded-full px-2.5 py-1 outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11 pointer-coarse:px-3.5",
                 weekdays === preset.mask ? "bg-accent-500/15 text-text-accent" : "text-muted-foreground hover:text-foreground",
               )}
             >

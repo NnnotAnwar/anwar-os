@@ -52,7 +52,7 @@ export default function LinksPage({ searchParams }: PageProps<"/app/links">) {
           <NextLink
             href="/links"
             target="_blank"
-            className="text-meta inline-flex items-center gap-1 rounded text-text-accent outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="text-meta relative inline-flex items-center gap-1 rounded text-text-accent outline-none touch-target hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             Public page
             <ExternalLink className="size-3.5" />
@@ -113,7 +113,7 @@ async function LinksBody({ searchParams }: Pick<PageProps<"/app/links">, "search
                     aria-current={view === v.id ? "page" : undefined}
                     scroll={false}
                     className={`text-small ${cn(
-                      "rounded-lg px-3 py-1.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
+                      "flex items-center rounded-lg px-3 py-1.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11",
                       view === v.id && "segment-active text-foreground",
                     )}`}
                   >
@@ -133,7 +133,7 @@ async function LinksBody({ searchParams }: Pick<PageProps<"/app/links">, "search
                       aria-current={active ? "true" : undefined}
                       scroll={false}
                       className={`text-caption ${cn(
-                        "inline-flex items-center gap-1 rounded-full px-2.5 py-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                        "inline-flex items-center gap-1 rounded-full px-2.5 py-1 outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11 pointer-coarse:px-3.5",
                         active
                           ? "bg-primary text-primary-foreground"
                           : "bg-track text-muted-foreground hover:text-foreground",
@@ -157,7 +157,7 @@ async function LinksBody({ searchParams }: Pick<PageProps<"/app/links">, "search
               {filtered && (
                 <>
                   {" · "}
-                  <NextLink href="/app/links" className="text-text-accent hover:underline">
+                  <NextLink href="/app/links" className="relative text-text-accent touch-target hover:underline">
                     Show all
                   </NextLink>
                 </>

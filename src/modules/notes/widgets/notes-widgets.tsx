@@ -42,7 +42,7 @@ export async function RecentNotes({ ctx }: { ctx: ViewerContext }) {
     return (
       <p className="text-sm text-muted-foreground">
         Nothing written yet.{" "}
-        <Link href="/app/notes/new" className="text-text-accent underline-offset-4 hover:underline">
+        <Link href="/app/notes/new" className="relative text-text-accent underline-offset-4 touch-target hover:underline">
           Start a note
         </Link>
       </p>
@@ -55,7 +55,7 @@ export async function RecentNotes({ ctx }: { ctx: ViewerContext }) {
         <li key={note.id}>
           <Link href={`/app/notes/${note.id}`} className={rowClass}>
             <span className="min-w-0 flex-1 truncate text-sm">{note.icon && `${note.icon} `}{note.title}</span>
-            <time dateTime={note.updated_at} className="shrink-0 font-mono text-[11px] text-muted-foreground tabular">
+            <time dateTime={note.updated_at} className="shrink-0 text-[11px] text-muted-foreground tabular">
               {formatRelative(new Date(note.updated_at), now, ctx.locale)}
             </time>
           </Link>

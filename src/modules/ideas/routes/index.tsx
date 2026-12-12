@@ -90,7 +90,7 @@ async function Ideas({ searchParams }: Pick<PageProps<"/app/ideas">, "searchPara
           scroll={false}
           aria-current={view === v ? "page" : undefined}
           className={cn(
-            "text-small flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-8",
+            "text-small flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11",
             view === v && "segment-active text-foreground",
           )}
         >
@@ -129,7 +129,7 @@ async function Ideas({ searchParams }: Pick<PageProps<"/app/ideas">, "searchPara
                     aria-current={active ? "page" : undefined}
                     scroll={false}
                     className={cn(
-                      "text-small flex h-7 items-center gap-1.5 rounded-lg px-2.5 whitespace-nowrap text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-8",
+                      "text-small flex h-7 items-center gap-1.5 rounded-lg px-2.5 whitespace-nowrap text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11",
                       active && "segment-active text-foreground",
                     )}
                   >
@@ -143,7 +143,7 @@ async function Ideas({ searchParams }: Pick<PageProps<"/app/ideas">, "searchPara
         </nav>
         <div className="pb-1">{toggle}</div>
       </div>
-      <IdeaRows key={status ?? "all"} ideas={ideas} locale={viewer.locale} now={new Date().toISOString()} />
+      <IdeaRows key={status ?? "all"} ideas={ideas} locale={viewer.locale} now={new Date().toISOString()} showAllHref={status ? href("list", null) : undefined} />
     </div>
   )
 }

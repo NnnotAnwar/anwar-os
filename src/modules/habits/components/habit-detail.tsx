@@ -171,7 +171,7 @@ function MonthGrid({ detail, locale, disabled }: { detail: HabitDetail; locale: 
             const state = stateOf({ id: habit.id, done: d.done, current: 0 }, d.day)
             const isToday = d.day === today
             return (
-              <li key={d.day} className="flex justify-center">
+              <li key={d.day} className="flex min-w-0 justify-center">
                 <button
                   type="button"
                   aria-pressed={state.done}
@@ -180,7 +180,7 @@ function MonthGrid({ detail, locale, disabled }: { detail: HabitDetail; locale: 
                   disabled={d.future || disabled}
                   onClick={() => toggle({ id: habit.id, name: habit.name, done: d.done, current: 0 }, d.day)}
                   className={cn(
-                    "text-small flex size-11 items-center justify-center rounded-lg tabular-nums outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 sm:size-12",
+                    "text-small flex aspect-square w-full max-w-11 items-center justify-center rounded-lg tabular-nums outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 sm:max-w-12",
                     state.done
                       ? "animate-pop bg-primary text-primary-foreground"
                       : d.scheduled

@@ -50,6 +50,11 @@ async function Loader() {
 function FormSkeleton() {
   return (
     <div className="grid gap-4" aria-hidden>
+      {/* The save status and the "open /now" button above the form. */}
+      <div className="flex min-h-9 items-center gap-2">
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="ml-auto h-11 w-24 rounded-lg md:h-7" />
+      </div>
       <Skeleton className="h-48 rounded-xl" />
       <Skeleton className="h-56 rounded-xl" />
       <Skeleton className="h-40 rounded-xl" />

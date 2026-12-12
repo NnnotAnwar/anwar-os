@@ -22,7 +22,7 @@ export default function AnalyticsPage({ searchParams }: PageProps<"/app/analytic
             <NextLink
               href="/"
               target="_blank"
-              className="text-meta inline-flex items-center gap-1 rounded text-text-accent outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="text-meta relative inline-flex items-center gap-1 rounded text-text-accent outline-none touch-target hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               Public site
               <ExternalLink className="size-3.5" />

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, type KeyboardEvent } from "react"
+import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { addDays, type HeatCell, type HeatMap } from "../lib/days"
 import { formatDayShort } from "../lib/format"
@@ -35,7 +36,8 @@ export function MoodHeatmap({ map, today, selected, dayHref }: { map: HeatMap; t
   const cells = new Map(map.weeks.flat().flatMap((c) => (c ? [[c.day, c] as const] : [])))
   const first = `${map.year}-01-01`
   const last = `${map.year}-12-31`
-  const start = selected && cells.has(selected) ? selected : today >= first && today <= last ? today : last
+  const lastPast = today >= first && today <= last ? today : last
+  const start = selected && cells.has(selected) ? selected : lastPast
   const [focus, setFocus] = useState(start)
   const refs = useRef(new Map<string, HTMLButtonElement>())
   const scroller = useRef<HTMLDivElement>(null)
@@ -57,7 +59,7 @@ export function MoodHeatmap({ map, today, selected, dayHref }: { map: HeatMap; t
     let next: string | null = null
     if (step !== undefined) next = addDays(day, step)
     else if (event.key === "Home") next = first
-    else if (event.key === "End") next = today >= first && today <= last ? today : last
+    else if (event.key === "End") next = lastPast
     else if (event.key === "Enter" || event.key === " ") {
       event.preventDefault()
       if (!cells.get(day)?.future) open(day)
@@ -135,6 +137,21 @@ export function MoodHeatmap({ map, today, selected, dayHref }: { map: HeatMap; t
         </div>
       </div>
       <Legend />
+      {/* Phones: the cells are too small to aim at, so a past day can also be picked by date. */}
+      <label className="grid gap-1.5 md:hidden">
+        <span className="text-meta text-muted-foreground">Open a day</span>
+        <Input
+          type="date"
+          min={first}
+          max={lastPast}
+          defaultValue={selected && cells.has(selected) ? selected : undefined}
+          onChange={(e) => {
+            const day = e.target.value
+            if (/^\d{4}-\d{2}-\d{2}$/.test(day) && day >= first && day <= lastPast) open(day)
+          }}
+          className="min-w-0 tabular-nums dark:[color-scheme:dark]"
+        />
+      </label>
     </div>
   )
 }

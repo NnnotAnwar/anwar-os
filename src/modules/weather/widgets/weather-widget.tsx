@@ -16,7 +16,7 @@ export async function WeatherToday({ ctx }: { ctx: ViewerContext }) {
     return (
       <p className="text-meta text-muted-foreground">
         Weather for {place.name} is unavailable right now.{" "}
-        <Link href="/app/weather" className="text-text-accent underline-offset-4 hover:underline">
+        <Link href="/app/weather" className="relative text-text-accent underline-offset-4 touch-target hover:underline">
           Change place
         </Link>
       </p>

@@ -29,7 +29,7 @@ export async function Upcoming({ ctx }: { ctx: ViewerContext }) {
     return (
       <p className="text-meta text-muted-foreground">
         A free week.{" "}
-        <Link href={calendarHref({ create: true })} className="text-text-accent underline-offset-4 hover:underline">
+        <Link href={calendarHref({ create: true })} className="relative text-text-accent underline-offset-4 touch-target hover:underline">
           Add an event
         </Link>
       </p>
@@ -40,7 +40,7 @@ export async function Upcoming({ ctx }: { ctx: ViewerContext }) {
     <ol className="grid gap-2">
       {days.map(({ date, iso, events }, i) => (
         <li key={iso} className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-2">
-          <Link href={calendarHref({ date })} className="grid content-start rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+          <Link href={calendarHref({ date })} className="relative grid content-start rounded-md outline-none touch-target focus-visible:ring-3 focus-visible:ring-ring/50">
             <span className={i === 0 ? "text-micro text-text-accent" : "text-micro text-muted-foreground"}>
               {i === 0 ? "Today" : formatWeekdayShort(utcMidnight(date), locale, "UTC")}
             </span>
@@ -57,7 +57,7 @@ export async function Upcoming({ ctx }: { ctx: ViewerContext }) {
                   <li key={o.key}>
                     <Link
                       href={calendarHref({ date, event: o.eventId })}
-                      className={`-mx-1 flex items-baseline gap-2 rounded-md px-1 py-0.5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 ${past ? "opacity-60" : ""}`}
+                      className={`relative -mx-1 flex items-baseline gap-2 rounded-md px-1 py-0.5 outline-none touch-target hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 ${past ? "opacity-60" : ""}`}
                     >
                       <span className="text-caption w-10 shrink-0 text-muted-foreground tabular-nums">
                         {o.allDay ? "All day" : formatClock(new Date(o.start), ctx.timezone)}

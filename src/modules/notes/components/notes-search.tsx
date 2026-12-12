@@ -41,14 +41,14 @@ export function NotesSearch({ initialQuery, inputRef }: { initialQuery: string; 
         onKeyDown={(e) => e.key === "Escape" && update("")}
         placeholder="Filter notes"
         aria-label="Filter notes"
-        className="h-9 w-full rounded-lg border border-field-border bg-field pr-9 pl-9 text-base outline-none md:text-sm placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-search-cancel-button]:hidden"
+        className="h-11 w-full rounded-lg border border-field-border bg-field pr-11 pl-9 md:h-9 md:pr-9 text-base outline-none md:text-sm placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
         <button
           type="button"
           onClick={() => update("")}
           aria-label="Clear filter"
-          className="absolute top-1/2 right-2 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 md:right-2 md:size-6 md:rounded-md"
         >
           <X className="size-3.5" />
         </button>

@@ -114,6 +114,8 @@ export function WeekView({
   const [drag, setDrag] = useState<DragState | null>(null)
   const dragRef = useRef<DragState | null>(null)
   const suppressClick = useRef(false)
+  // The event last tapped or dragged: on touch its resize handle stays visible (there's no hover).
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
 
   // Open scrolled to just before now (or 07:00 on other weeks).
   useEffect(() => {
@@ -146,6 +148,7 @@ export function WeekView({
       if (!d || d.started) return
       d.started = true
       suppressClick.current = true
+      setSelectedKey(d.o.key)
       navigator.vibrate?.(8)
       try {
         target.setPointerCapture(d.pointerId)
@@ -239,7 +242,7 @@ export function WeekView({
                   <button
                     type="button"
                     onClick={() => onOpen(o.eventId)}
-                    className="text-caption flex w-full items-center gap-1 truncate rounded-md bg-secondary px-1 py-0.5 text-left text-secondary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                    className="text-caption flex w-full items-center gap-1 truncate rounded-md bg-secondary px-1 py-0.5 text-left text-secondary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-8"
                   >
                     <CategoryDot category={o.category} className="size-1.5" />
                     <span className="truncate">{o.title}</span>
@@ -253,7 +256,7 @@ export function WeekView({
                     onClick={() => onOpenTask(t.id)}
                     aria-label={`Open task ${t.title}`}
                     className={cn(
-                      "text-caption flex w-full items-center gap-1 truncate rounded-md px-1 py-0.5 text-left outline-none hover:bg-white/40 focus-visible:ring-3 focus-visible:ring-ring/50 dark:hover:bg-white/5",
+                      "text-caption flex w-full items-center gap-1 truncate rounded-md px-1 py-0.5 text-left outline-none hover:bg-white/40 focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-8 dark:hover:bg-white/5",
                       t.done && "opacity-60",
                     )}
                   >
@@ -326,6 +329,7 @@ export function WeekView({
                         onPointerDown={(e) => startDrag(e, p, dayIndex, "move")}
                         onClick={(e) => {
                           if (suppressClick.current) return e.preventDefault()
+                          setSelectedKey(o.key)
                           onOpen(o.eventId)
                         }}
                         title={o.recurring ? `${o.title} — repeats; open to change` : `${o.title} — drag to move`}
@@ -334,7 +338,7 @@ export function WeekView({
                           !o.recurring && "cursor-grab active:cursor-grabbing",
                           isDragged && "opacity-30",
                         )}
-                        style={{ top, height: Math.max(height - 2, 18), left: `calc(${(lane / lanes) * 100}% + 1px)`, width: `calc(${100 / lanes}% - 3px)` }}
+                        style={{ top, height: Math.max(height - 2, 24), left: `calc(${(lane / lanes) * 100}% + 1px)`, width: `calc(${100 / lanes}% - 3px)` }}
                       >
                         <span className="text-caption block truncate font-semibold">{o.title}</span>
                         {height > 30 && (
@@ -346,7 +350,10 @@ export function WeekView({
                           <span
                             aria-hidden
                             onPointerDown={(e) => startDrag(e, p, dayIndex, "resize")}
-                            className="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize opacity-0 group-hover:opacity-100 pointer-coarse:h-3"
+                            className={cn(
+                              "absolute inset-x-0 bottom-0 h-2 cursor-ns-resize opacity-0 transition-opacity duration-150 group-hover:opacity-100 pointer-coarse:h-3",
+                              selectedKey === o.key && "pointer-coarse:opacity-100",
+                            )}
                           >
                             <span className="mx-auto mt-0.5 block h-0.5 w-6 rounded-full bg-accent-500/60" />
                           </span>
@@ -358,7 +365,7 @@ export function WeekView({
                     <div
                       aria-hidden
                       className="pointer-events-none absolute inset-x-0.5 z-20 overflow-hidden rounded-md border-l-2 border-accent-500 bg-primary/90 px-1 py-0.5 text-primary-foreground shadow-(--shadow-glass-lg)"
-                      style={{ top: (ghost.start / 60) * HOUR_PX, height: Math.max(((ghost.end - ghost.start) / 60) * HOUR_PX - 2, 18) }}
+                      style={{ top: (ghost.start / 60) * HOUR_PX, height: Math.max(((ghost.end - ghost.start) / 60) * HOUR_PX - 2, 24) }}
                     >
                       <span className="text-caption block truncate font-semibold">{drag.o.title}</span>
                       <span className="text-caption block truncate tabular-nums opacity-90">

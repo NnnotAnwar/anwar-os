@@ -141,7 +141,7 @@ export function IdeaEditor({ idea, timezone, locale }: { idea: Idea | null; time
             value={value.body}
             onChange={(e) => update({ body: e.target.value })}
             placeholder="Why it matters, who it's for, the first step. Markdown is fine."
-            className="field-sizing-content min-h-[40svh] w-full resize-none bg-transparent text-[15px] leading-7 outline-none placeholder:text-muted-foreground/60"
+            className="field-sizing-content min-h-[40svh] w-full resize-none bg-transparent text-[15px] leading-7 outline-none placeholder:text-muted-foreground/60 max-md:text-base"
           />
         </div>
       </div>

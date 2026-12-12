@@ -32,7 +32,8 @@ export function TodayTaskList({ tasks, total, today, locale }: { tasks: Task[]; 
                 state === "leaving" ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]",
               )}
             >
-              <div className="flex min-h-0 items-center gap-2.5 overflow-hidden rounded-lg px-1 py-1">
+              {/* Clipped only while it collapses, so the title's touch area isn't cut off. */}
+              <div className={cn("flex min-h-0 items-center gap-2.5 rounded-lg px-1 py-1", state === "leaving" && "overflow-hidden")}>
                 <TaskCheckbox
                   checked={checked}
                   priority={task.priority}
@@ -42,7 +43,7 @@ export function TodayTaskList({ tasks, total, today, locale }: { tasks: Task[]; 
                 <Link
                   href={`/app/tasks?task=${task.id}`}
                   className={cn(
-                    "text-body flex min-w-0 flex-1 items-baseline gap-1.5 rounded outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50",
+                    "text-body relative flex min-w-0 flex-1 items-baseline gap-1.5 rounded outline-none touch-target hover:underline focus-visible:ring-3 focus-visible:ring-ring/50",
                     checked && "text-muted-foreground line-through",
                   )}
                 >
@@ -58,7 +59,7 @@ export function TodayTaskList({ tasks, total, today, locale }: { tasks: Task[]; 
         })}
       </ul>
       {more > 0 && (
-        <Link href="/app/tasks" className="text-caption px-1 text-text-accent underline-offset-4 hover:underline">
+        <Link href="/app/tasks" className="text-caption relative px-1 text-text-accent underline-offset-4 touch-target hover:underline">
           {more} more for today
         </Link>
       )}

@@ -77,7 +77,7 @@ export function GoalPicker({
         onChange={(e) => change(e.target.value)}
         disabled={state === null || pending}
         className={cn(
-          "text-body h-10 w-full rounded-lg border border-field-border bg-field px-2.5 outline-none focus-visible:border-accent-500 focus-visible:ring-3 focus-visible:ring-accent-500/20 md:h-9",
+          "text-body h-11 w-full min-w-0 rounded-lg border border-field-border bg-field px-2.5 outline-none focus-visible:border-accent-500 focus-visible:ring-3 focus-visible:ring-accent-500/20 max-md:text-base md:h-9",
           selectClassName,
         )}
       >

@@ -13,7 +13,7 @@ export async function IdeasInProgress() {
     return (
       <p className="text-meta text-muted-foreground">
         Nothing in progress.{" "}
-        <Link href="/app/ideas" className="text-text-accent underline-offset-4 hover:underline">
+        <Link href="/app/ideas" className="relative text-text-accent underline-offset-4 touch-target hover:underline">
           Pick an idea to explore
         </Link>
       </p>

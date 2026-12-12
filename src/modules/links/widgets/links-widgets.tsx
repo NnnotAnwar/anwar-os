@@ -12,7 +12,7 @@ export async function ReadLater() {
     return (
       <p className="text-meta text-muted-foreground">
         All caught up.{" "}
-        <NextLink href="/app/links?add=1" className="text-text-accent underline-offset-4 hover:underline">
+        <NextLink href="/app/links?add=1" className="relative text-text-accent underline-offset-4 touch-target hover:underline">
           Save a link
         </NextLink>{" "}
         and mark it to read later.

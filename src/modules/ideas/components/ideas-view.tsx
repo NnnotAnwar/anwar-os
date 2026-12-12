@@ -124,7 +124,18 @@ function menuActions(
  * Dense rows. Swipe right to move an idea to its next stage, left to delete;
  * long-press or right-click for every status. Keys: J/K, Enter, P, ⌫.
  */
-export function IdeaRows({ ideas: initial, locale, now }: { ideas: Idea[]; locale: string; now: string }) {
+export function IdeaRows({
+  ideas: initial,
+  locale,
+  now,
+  showAllHref,
+}: {
+  ideas: Idea[]
+  locale: string
+  now: string
+  /** Set when a status filter is on: the empty state offers the way back to every idea. */
+  showAllHref?: string
+}) {
   const router = useRouter()
   const ops = useIdeas(initial)
   const { ideas } = ops
@@ -158,7 +169,19 @@ export function IdeaRows({ ideas: initial, locale, now }: { ideas: Idea[]; local
   })
 
   if (ideas.length === 0) {
-    return <p className="text-meta glass rounded-xl p-4 text-muted-foreground">Nothing here right now.</p>
+    return (
+      <p className="text-meta glass rounded-xl p-4 text-muted-foreground">
+        Nothing here right now.
+        {showAllHref && (
+          <>
+            {" "}
+            <Link href={showAllHref} scroll={false} className="relative text-text-accent underline-offset-4 touch-target hover:underline">
+              Show all
+            </Link>
+          </>
+        )}
+      </p>
+    )
   }
 
   return (
@@ -201,7 +224,7 @@ export function IdeaRows({ ideas: initial, locale, now }: { ideas: Idea[]; local
                         id={`status-${idea.id}`}
                         value={idea.status}
                         onChange={(e) => ops.changeStatus(idea, e.target.value as IdeaStatus)}
-                        className="text-small h-8 rounded-lg border border-field-border bg-field px-2 outline-none focus-visible:border-accent-500 focus-visible:ring-3 focus-visible:ring-accent-500/20 dark:[color-scheme:dark]"
+                        className="text-small h-8 rounded-lg border border-field-border bg-field px-2 outline-none focus-visible:border-accent-500 focus-visible:ring-3 focus-visible:ring-accent-500/20 max-md:text-base dark:[color-scheme:dark]"
                       >
                         {ideaStatuses.map((s) => (
                           <option key={s} value={s}>

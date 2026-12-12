@@ -12,7 +12,7 @@ export async function SiteViews() {
     return (
       <p className="text-meta text-muted-foreground">
         No views counted yet. Share a link to{" "}
-        <Link href="/writing" className="text-text-accent underline-offset-4 hover:underline">
+        <Link href="/writing" className="relative text-text-accent underline-offset-4 touch-target hover:underline">
           your writing
         </Link>{" "}
         and they&apos;ll show up here.
