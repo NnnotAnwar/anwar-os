@@ -30,12 +30,14 @@ export function CvSheet({ cv, actions, className }: { cv: Cv; actions?: ReactNod
           {actions}
         </div>
         {(profile.location || profile.contacts.length > 0) && (
-          <ul className="text-meta flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground">
-            {profile.location && <li>{profile.location}</li>}
+          // Every item is one 44 px row on a phone (links need that height to tap),
+          // centred, so plain text and links line up instead of sitting on different baselines.
+          <ul className="text-meta flex flex-wrap items-center gap-x-4 gap-y-0 text-muted-foreground sm:gap-y-1">
+            {profile.location && <li className="flex min-h-11 items-center sm:min-h-0 print:min-h-0">{profile.location}</li>}
             {profile.contacts.map((c, i) => {
               const href = c.url ? safeHref(c.url) : null
               return (
-                <li key={`${c.label}-${c.value}-${i}`}>
+                <li key={`${c.label}-${c.value}-${i}`} className="flex min-h-11 items-center sm:min-h-0 print:min-h-0">
                   {c.label && <span className="sr-only">{c.label}: </span>}
                   {href ? (
                     <a href={href} className="inline-flex min-h-11 items-center text-foreground underline-offset-4 hover:text-text-accent hover:underline sm:min-h-0 print:min-h-0">
