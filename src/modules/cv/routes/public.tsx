@@ -58,16 +58,20 @@ async function Resume() {
       <CvSheet
         cv={cv}
         actions={
-          <div className="flex flex-wrap items-start gap-2 print:hidden">
-            <Link
-              href="/contact"
-              transitionTypes={NAV_FORWARD}
-              className={cn(buttonVariants({ variant: "outline", size: "lg" }), "max-sm:h-11")}
-            >
-              <Envelope />
-              Contact me
-            </Link>
-            <PrintButton />
+          <div className="grid gap-1 print:hidden sm:justify-items-end">
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/contact"
+                transitionTypes={NAV_FORWARD}
+                className={cn(buttonVariants({ variant: "outline", size: "lg" }), "max-sm:h-11")}
+              >
+                <Envelope />
+                Contact me
+              </Link>
+              <PrintButton />
+            </div>
+            {/* Under both buttons: under Download PDF alone it was wider than the button and pushed it away from Contact me. */}
+            <p className="text-caption text-muted-foreground">Choose “Save as PDF” in the dialog</p>
           </div>
         }
       />
