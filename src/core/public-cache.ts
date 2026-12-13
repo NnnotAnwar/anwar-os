@@ -23,20 +23,35 @@ export function dropPublicCache(tags: readonly string[]) {
   }
 }
 
+/** Per write action: whether this result touched what the public site shows. Missing: always. */
+export type DropWhen<T extends Record<string, ActionDef>> = {
+  [K in keyof T]?: (result: Awaited<ReturnType<T[K]["handler"]>>) => boolean
+}
+
 /**
  * Wraps a module's actions so every successful write action drops `tags`
  * (a failed one changed nothing). Reads are left as they are.
+ *
+ * `when` narrows that for writes that often leave the public site alone, such
+ * as autosaving a private note. Dropping a tag inside a Server Action makes
+ * Next re-render the page the editor is on after every save, so a write that
+ * can't have changed anything public shouldn't.
  */
-export function droppingPublicCache<T extends Record<string, ActionDef>>(tags: readonly string[], actions: T): T {
+export function droppingPublicCache<T extends Record<string, ActionDef>>(
+  tags: readonly string[],
+  actions: T,
+  when: DropWhen<T> = {},
+): T {
   const wrapped: Record<string, ActionDef> = {}
   for (const [name, action] of Object.entries(actions)) {
+    const touchedPublic = when[name] as ((result: unknown) => boolean) | undefined
     wrapped[name] =
       action.kind === "write"
         ? {
             ...action,
             handler: async (input) => {
               const result = await action.handler(input)
-              dropPublicCache(tags)
+              if (!touchedPublic || touchedPublic(result)) dropPublicCache(tags)
               return result
             },
           }

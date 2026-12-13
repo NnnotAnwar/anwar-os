@@ -414,4 +414,13 @@ export const actions = droppingPublicCache([PUBLIC_NOTES_TAG], {
         return { deleted: rows.length }
       }),
   }),
+}, {
+  // Autosave writes these on every pause in typing. A new note is never public,
+  // and an edit only shows on /writing when the note is published; dropping the
+  // tag anyway made Next re-render the editor's page after each save (a new
+  // note's editor remounted mid-sentence when the URL swapped to its id).
+  create: () => false,
+  update: (result) => result.isPublic,
+  // The public pages don't show or sort by pins.
+  setPinned: () => false,
 })

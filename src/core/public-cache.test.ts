@@ -44,6 +44,27 @@ describe("droppingPublicCache", () => {
     expect(await actions.update.handler({ title: "Script" })).toEqual({ title: "Script" })
   })
 
+  it("skips the drop when the module says the write left the public site alone", async () => {
+    const narrowed = droppingPublicCache(
+      ["notes:public"],
+      {
+        create: defineAction({ description: "", kind: "write", input: z.object({}), handler: async () => ({ id: "n1" }) }),
+        update: defineAction({
+          description: "",
+          kind: "write",
+          input: z.object({ isPublic: z.boolean() }),
+          handler: async ({ isPublic }) => ({ isPublic }),
+        }),
+      },
+      { create: () => false, update: (result) => result.isPublic },
+    )
+    await narrowed.create.handler({})
+    await narrowed.update.handler({ isPublic: false })
+    expect(revalidateTag).not.toHaveBeenCalled()
+    await narrowed.update.handler({ isPublic: true })
+    expect(revalidateTag).toHaveBeenCalledExactlyOnceWith("notes:public", { expire: 0 })
+  })
+
   it("keeps each action's description, kind and input", () => {
     expect(actions.update.kind).toBe("write")
     expect(actions.list.kind).toBe("read")

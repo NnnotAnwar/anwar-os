@@ -32,7 +32,7 @@ test("a new note saves as you type and keeps its URL across reloads", async ({ p
   expect(page.url()).toBe(url)
   await expect(titleField).toHaveValue(title)
   // The body reopens in the block editor.
-  await expect(page.locator("main").getByText("First line, and more.")).toBeVisible()
+  await expect(body.getByText("First line, and more.")).toBeVisible()
 
   await page.goto("/app/notes")
   await expect(page.getByText(title)).toBeVisible()

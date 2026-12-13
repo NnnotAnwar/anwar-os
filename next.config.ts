@@ -7,9 +7,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
-  // Keep Next's own gzip on (the default), even though the edge Caddy could
-  // compress instead. With `compress: false` responses stream in finer chunks and
-  // a new note's editor lost focus after its first save (e2e/notes.spec.ts).
+  // Next's own gzip stays on (the default); the edge Caddy could compress instead.
+  // `compress: false` once made a new note's editor lose focus after its first
+  // save. The cause was the save re-rendering the page (fixed in
+  // src/modules/notes/actions.ts), and finer chunks only exposed it.
   // Static PWA files skip src/proxy.ts (no nonce needed), so their headers live
   // here. Page CSP: src/proxy.ts. Edge headers (HSTS, X-Frame-Options, ...):
   // infra/Caddyfile. Overview: docs/DEPLOY.md, "Security headers".
