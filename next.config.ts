@@ -47,6 +47,17 @@ const nextConfig: NextConfig = {
       },
     ]
   },
+  // Removed calculators (calories, compound growth): old links land on the
+  // tools list instead of a 404.
+  async redirects() {
+    return ["/tools", "/app/tools"].flatMap((base) =>
+      ["calories", "compound"].map((slug) => ({
+        source: `${base}/${slug}`,
+        destination: base,
+        permanent: true,
+      })),
+    )
+  },
   turbopack: {
     rules: {
       "*.css": {

@@ -5,7 +5,7 @@
 // the compound-growth formula from the tools module (monthly compounding,
 // contributions at month end), so both pages agree to the haléř.
 
-import { futureValue } from "@/modules/tools/lib/compound"
+import { futureValue } from "./compound"
 import { monthOf, monthsBetween, shiftMonth } from "./dates"
 
 export type Plan = {

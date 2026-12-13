@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { Calculator, Flame, Sigma, TrendingUp, type AppIcon } from "@/components/icons"
+import { Calculator, Sigma, type AppIcon } from "@/components/icons"
 import { pageMetadata } from "@/lib/site"
 
 export type ToolInfo = {
@@ -12,12 +12,6 @@ export type ToolInfo = {
 /** Every calculator, in display order. Slugs are route segments under /tools and /app/tools. */
 export const TOOLS = [
   {
-    slug: "calories",
-    title: "Calories",
-    description: "Daily calories and macros from your age, size and activity, using Mifflin–St Jeor.",
-    icon: Flame,
-  },
-  {
     slug: "calculator",
     title: "Calculator",
     description: "Arithmetic with parentheses and percent. Type it or tap it.",
@@ -28,12 +22,6 @@ export const TOOLS = [
     title: "Statistics",
     description: "Paste a list of numbers for mean, median, standard deviation, percentiles and a histogram.",
     icon: Sigma,
-  },
-  {
-    slug: "compound",
-    title: "Compound growth",
-    description: "See what a starting amount and monthly savings grow into, year by year.",
-    icon: TrendingUp,
   },
 ] as const satisfies readonly ToolInfo[]
 

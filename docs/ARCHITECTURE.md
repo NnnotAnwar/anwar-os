@@ -124,7 +124,7 @@ data layer under `actions.ts` and the auth layer change.
 | `/now` | "what I'm doing now", built from his data: intro and place (Now page settings), this year's goals marked "Show on /now" with progress, projects being built, latest writing, optionally a habits aggregate. Goals reach it only through `app.now_goals()` (title and progress, never the why) |
 | `/ideas` | ideas he chose to publish, with status |
 | `/links` | curated public bookmarks |
-| `/tools/*` | calculators: calories, basic, statistics, compound growth |
+| `/tools/*` | calculators: basic, statistics |
 | `/feedback` | complaints and suggestions to Anwar, anonymous allowed |
 | `/contact` | job offers and projects: name, email, optional company, topic; Anwar answers by email. Works without JavaScript (plain POST, 303 to `/contact/sent` or `/contact?error=<code>`) |
 
@@ -245,7 +245,7 @@ config because content mixes EN/CS/RU) kept in sync by triggers; ⌘K queries it
 | **weather** | private (owner only) | Open-Meteo (no key), fetched and cached on the server (`"use cache"`, 15 min, 4 s timeout; the browser never calls it): now, high/low, "Rain from 15:00, take an umbrella" and the next days on a Today tile and `/app/weather`, plus one line in osbot's morning brief. Place from a city search (Open-Meteo geocoding), `weather_settings`, Prague by default | 7 |
 | **links** | private, opt-in public | bookmarks with tags; title/description/favicon fetched on save; public ones feed `/links` | 3 |
 | **feedback** | public forms + private inbox | anonymous complaints/suggestions, optional contact; statuses, reply notes, Telegram alert. Contact form (`/contact`): named job offers and projects, new / replied / archived, Reply by email, Telegram alert with Replied / Archive | 3 |
-| **tools** | public + saved results | calories (Mifflin–St Jeor BMR, TDEE, macros), basic calculator, statistics (mean, median, SD, percentiles from pasted numbers), compound growth. Pure client-side math with unit tests | 3 |
+| **tools** | public + saved results | basic calculator, statistics (mean, median, SD, percentiles from pasted numbers). Pure client-side math with unit tests | 3 |
 | **files** | private | knowledge base: uploads to object storage, folders + tags, markdown documents, previews, full-text search (PDF text extraction later) | 4 |
 | **calendar** | private | events with recurrence and reminders, important dates; private ICS feed; Google Calendar import later | 4 |
 | **bots** | private | registry of Telegram bots; per-bot stats from each bot's schema (users, messages, domain data such as expenses) | 5 |

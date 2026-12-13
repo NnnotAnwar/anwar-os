@@ -5,16 +5,12 @@ import { NAV_BACK, Page } from "@/components/motion"
 import { PageHeader } from "@/components/shell/page-header"
 import { toolInfo, type ToolSlug } from "../catalog"
 import { BasicCalculator } from "../components/basic-calculator"
-import { CaloriesCalculator } from "../components/calories-calculator"
-import { CompoundCalculator } from "../components/compound-calculator"
 import { StatisticsCalculator } from "../components/statistics-calculator"
 import type { ToolsBase } from "./index"
 
 const CALCULATORS: Record<ToolSlug, ComponentType> = {
-  calories: CaloriesCalculator,
   calculator: BasicCalculator,
   statistics: StatisticsCalculator,
-  compound: CompoundCalculator,
 }
 
 /** One calculator page. The calculator itself is a client component; the frame is static. */

@@ -8,6 +8,6 @@ export default function Image() {
   return ogImage({
     eyebrow: "Tools",
     title: "Small calculators that run in your browser",
-    subtitle: "Calories, arithmetic, statistics and compound growth. Nothing you enter leaves the page.",
+    subtitle: "Arithmetic and statistics. Nothing you enter leaves the page.",
   })
 }

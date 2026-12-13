@@ -56,7 +56,7 @@ describe("optedOut", () => {
 })
 
 describe("normalizePath", () => {
-  const tools = ["calculator", "calories"]
+  const tools = ["calculator", "statistics"]
 
   it("keeps known public routes, without query, hash or trailing slash", () => {
     expect(normalizePath("/", tools)).toBe("/")

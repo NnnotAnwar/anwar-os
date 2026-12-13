@@ -90,64 +90,6 @@ export function NumberField({
   )
 }
 
-export type Choice<T extends string> = { value: T; label: string; hint?: string }
-
-/**
- * Native radio buttons styled as a segmented control (or a stacked list with
- * hints). Arrow keys move between options, as with any radio group.
- */
-export function ChoiceGroup<T extends string>({
-  legend,
-  value,
-  options,
-  onChange,
-  layout = "row",
-}: {
-  legend: string
-  value: T
-  options: readonly Choice<T>[]
-  onChange: (value: T) => void
-  layout?: "row" | "list"
-}) {
-  const name = useId()
-  return (
-    <fieldset className="grid gap-1.5">
-      <legend className="mb-1.5 text-sm font-medium">{legend}</legend>
-      <div
-        className={cn(
-          layout === "row" ? "grid auto-cols-fr grid-flow-col gap-1 rounded-lg bg-muted p-1" : "grid gap-1.5",
-        )}
-      >
-        {options.map((option) => (
-          <label key={option.value} className="relative block cursor-pointer">
-            <input
-              type="radio"
-              name={name}
-              value={option.value}
-              checked={value === option.value}
-              onChange={() => onChange(option.value)}
-              className="peer sr-only"
-            />
-            <span
-              className={cn(
-                "block rounded-md text-sm transition-colors peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50",
-                layout === "row"
-                  ? "px-2 py-1.5 text-center text-muted-foreground pointer-coarse:py-3 peer-checked:bg-card peer-checked:font-medium peer-checked:text-foreground peer-checked:shadow-sm hover:text-foreground"
-                  : "border px-3 py-2 peer-checked:border-accent-500 peer-checked:bg-accent hover:bg-muted/60",
-              )}
-            >
-              <span className={cn(layout === "list" && "font-medium")}>{option.label}</span>
-              {option.hint && layout === "list" && (
-                <span className="block text-xs text-muted-foreground">{option.hint}</span>
-              )}
-            </span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  )
-}
-
 /** Small uppercase mono caption used above result groups. */
 export function SectionLabel({ children, id }: { children: ReactNode; id?: string }) {
   return (

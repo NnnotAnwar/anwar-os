@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { histogram, median, modes, parseNumbers, percentile, summarize } from "./statistics"
+import { boxPlot, histogram, median, modes, parseNumbers, percentile, summarize } from "./statistics"
 
 describe("parseNumbers", () => {
   it("splits on newlines, spaces, tabs, semicolons and commas", () => {
@@ -196,5 +196,22 @@ describe("summarize", () => {
 
   it("returns undefined for no values", () => {
     expect(summarize([])).toBeUndefined()
+  })
+})
+
+describe("boxPlot", () => {
+  it("draws whiskers to the last values inside 1.5 × IQR and keeps the rest as outliers", () => {
+    const sorted = [1, 2, 3, 4, 5, 6, 7, 8, 9, 40]
+    const box = boxPlot(sorted)
+    expect(box.q1).toBe(3.25)
+    expect(box.median).toBe(5.5)
+    expect(box.q3).toBe(7.75)
+    expect(box.lowerWhisker).toBe(1)
+    expect(box.upperWhisker).toBe(9)
+    expect(box.outliers).toEqual([40])
+  })
+
+  it("handles a single value", () => {
+    expect(boxPlot([5])).toEqual({ q1: 5, median: 5, q3: 5, lowerWhisker: 5, upperWhisker: 5, outliers: [] })
   })
 })

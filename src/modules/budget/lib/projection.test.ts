@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { compoundGrowth } from "@/modules/tools/lib/compound"
+import { compoundGrowth } from "./compound"
 import { actualMonths, comparePlan, netWorthByMonth, projectPlan, type Plan } from "./projection"
 
 const plan: Plan = {
@@ -11,7 +11,7 @@ const plan: Plan = {
 }
 
 describe("projectPlan", () => {
-  it("starts at the starting capital and agrees with the compound calculator each year", () => {
+  it("starts at the starting capital and agrees with compoundGrowth each year", () => {
     const points = projectPlan(plan)
     expect(points).toHaveLength(25)
     expect(points[0]).toMatchObject({ month: "2025-12", projectedMinor: 10_000_000, contributedMinor: 10_000_000 })

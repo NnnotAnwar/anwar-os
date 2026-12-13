@@ -2,7 +2,7 @@ import { ToolsIndex } from "@/modules/tools/routes"
 
 export const metadata = {
   title: "Tools",
-  description: "Calculators for calories, arithmetic, statistics and compound growth.",
+  description: "Calculators for arithmetic and statistics.",
 }
 
 export default function ToolsPage() {

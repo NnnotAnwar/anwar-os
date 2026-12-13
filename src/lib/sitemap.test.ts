@@ -12,7 +12,7 @@ const input: SitemapInput = {
   notes: [{ slug: "why-i-self-host", updatedAt: "2026-11-22T08:00:00.000Z" }],
   ideas: [{ updatedAt: "2026-11-23T08:00:00.000Z" }],
   links: [{ updatedAt: "2026-10-01T08:00:00.000Z" }],
-  toolSlugs: ["calories", "calculator"],
+  toolSlugs: ["statistics", "calculator"],
   cvUpdatedAt: "2026-11-18T08:00:00.000Z",
   nowUpdatedAt: "2026-11-25T07:00:00.000Z",
   deployedAt: deployed,
@@ -33,7 +33,7 @@ describe("sitemapEntries", () => {
       "/ideas",
       "/links",
       "/tools",
-      "/tools/calories",
+      "/tools/statistics",
       "/tools/calculator",
       "/feedback",
       "/contact",
@@ -64,7 +64,7 @@ describe("sitemapEntries", () => {
     expect(at("/cv")).toBe("2026-11-18T08:00:00.000Z")
     expect(at("/now")).toBe("2026-11-25T07:00:00.000Z")
     expect(at("/projects/anwar-os")).toBe("2026-11-10T12:00:00.000Z")
-    expect(at("/tools/calories")).toBe(deployed.toISOString())
+    expect(at("/tools/statistics")).toBe(deployed.toISOString())
     expect(at("/contact")).toBe(deployed.toISOString())
   })
 
