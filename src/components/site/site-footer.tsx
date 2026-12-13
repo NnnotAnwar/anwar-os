@@ -4,6 +4,7 @@ import { connection } from "next/server"
 import { safeHref } from "@/lib/markdown"
 import { getPublicCv } from "@/modules/cv/public"
 import { footerLinks } from "./site-links"
+import { SupportLine } from "./support"
 
 /** Footer: contacts come from the published CV profile, so there is one place to edit them. */
 export function SiteFooter() {
@@ -21,6 +22,7 @@ export function SiteFooter() {
         <Suspense fallback={<p className="text-meta text-muted-foreground">Loading contacts…</p>}>
           <Contacts />
         </Suspense>
+        <SupportLine />
       </div>
       <div className="grid content-start gap-2 md:justify-items-end">
         <ul className="text-meta -mx-2 flex flex-wrap gap-y-0 text-muted-foreground md:mx-0 md:gap-x-3 md:gap-y-1">

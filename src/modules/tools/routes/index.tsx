@@ -2,6 +2,7 @@ import Link from "next/link"
 import { ArrowUpRight } from "@/components/icons"
 import { NAV_FORWARD, Page } from "@/components/motion"
 import { PageHeader } from "@/components/shell/page-header"
+import { SupportCard } from "@/components/site/support"
 import { TOOLS } from "../catalog"
 
 export type ToolsBase = "/tools" | "/app/tools"
@@ -37,6 +38,12 @@ export function ToolsIndex({ base }: { base: ToolsBase }) {
             </li>
           ))}
         </ul>
+        {/* Only on the public page: inside the app it would be asking myself. */}
+        {base === "/tools" && (
+          <SupportCard title="Free, no ads, no sign-up" className="sm:max-w-[calc(50%-0.375rem)]">
+            If one of them helped you out:
+          </SupportCard>
+        )}
       </div>
     </Page>
   )

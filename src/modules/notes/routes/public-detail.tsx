@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Markdown } from "@/lib/markdown"
 import { readingMinutes } from "@/lib/reading"
 import { JsonLd } from "@/components/site/json-ld"
+import { SupportCard } from "@/components/site/support"
 import { getSiteUrl } from "@/lib/site"
 import { cn } from "@/lib/utils"
 import { formatPublished } from "../lib/dates"
@@ -80,6 +81,8 @@ async function Article({ params }: Pick<Props, "params">) {
             <p className="text-meta text-muted-foreground">This note is just a title for now.</p>
           )}
         </section>
+
+        {note.body.trim() && <SupportCard title="Found this useful?">If it saved you some time or taught you something:</SupportCard>}
 
         <p className="text-caption flex flex-wrap items-center gap-1.5 text-muted-foreground">
           <Rss className="size-3.5" />

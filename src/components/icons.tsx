@@ -236,3 +236,5 @@ export const Crop = bold(P.Crop)
 // ops: error log + restore drill
 export const Bug = bold(P.Bug)
 export const ClockCounterClockwise = bold(P.ClockCounterClockwise)
+// public site: Buy Me a Coffee
+export const Coffee = bold(P.Coffee)
