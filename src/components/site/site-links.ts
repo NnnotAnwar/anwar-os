@@ -24,5 +24,6 @@ export function isActive(pathname: string | null, href: string) {
   return pathname !== null && (pathname === href || pathname.startsWith(`${href}/`))
 }
 
-/** Buy Me a Coffee: a plain link out (no widget script, so the CSP and the no-tracking promise stay as they are). */
+/** Support links: plain links out (no widget script or iframe, so the CSP and the no-tracking promise stay as they are). */
 export const SUPPORT_URL = "https://buymeacoffee.com/anwar_kk"
+export const SPONSOR_URL = "https://github.com/sponsors/NnnotAnwar"

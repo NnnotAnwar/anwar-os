@@ -1,11 +1,12 @@
 import type { ReactNode } from "react"
 import { ArrowUpRight, Coffee } from "@/components/icons"
 import { cn } from "@/lib/utils"
-import { SUPPORT_URL } from "./site-links"
+import { SPONSOR_URL, SUPPORT_URL } from "./site-links"
 
 /**
  * Buy Me a Coffee, as a card at the end of something useful (an article, the
- * tools). Looks like the tool cards; opens in a new tab.
+ * tools). Looks like the tool cards; opens in a new tab. One action per card
+ * (the whole card is the link); GitHub Sponsors sits in the footer line.
  */
 export function SupportCard({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
   return (
@@ -31,18 +32,24 @@ export function SupportCard({ title, children, className }: { title: string; chi
   )
 }
 
-/** The footer's quiet one-liner. */
+/** The footer's quiet one-liner: Buy Me a Coffee or GitHub Sponsors. */
 export function SupportLine() {
   return (
-    <p className="text-meta flex items-center gap-1.5 text-muted-foreground">
-      <Coffee className="size-4 shrink-0 text-text-accent" />
-      <span>
-        Like what I make?{" "}
-        <a href={SUPPORT_URL} target="_blank" rel="noreferrer" className="relative touch-target text-text-accent underline-offset-4 hover:underline">
-          Buy me a coffee
-          <span className="sr-only"> (opens in a new tab)</span>
-        </a>
+    <p className="text-meta flex items-start gap-1.5 text-muted-foreground">
+      <Coffee className="mt-0.5 size-4 shrink-0 text-text-accent" />
+      <span className="text-pretty">
+        Like what I make? <OutLink href={SUPPORT_URL}>Buy me a coffee</OutLink> or{" "}
+        <OutLink href={SPONSOR_URL}>sponsor me on GitHub</OutLink>
       </span>
     </p>
+  )
+}
+
+function OutLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className="relative touch-target whitespace-nowrap text-text-accent underline-offset-4 hover:underline">
+      {children}
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
   )
 }

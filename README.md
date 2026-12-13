@@ -48,8 +48,9 @@ sheets you can drag down to close, and inputs are sized so iOS never zooms in.
 **Public site** (`/`): CV, projects with case studies, ideas, saved links, small tools
 (calculator, calories, compound interest, statistics), an anonymous feedback form and a
 contact form for job offers and projects (works without JavaScript).
-A Buy Me a Coffee link sits in the footer, after each article and on /tools: a plain
-link out, no widget script.
+Support links: Buy Me a Coffee in the footer, after each article and on /tools, and
+GitHub Sponsors in the footer and on the repo's Sponsor button. Plain links out, no widget
+script.
 Everything private stays private; what's public is chosen item by item.
 
 **Private app** (`/app`, owner only)
