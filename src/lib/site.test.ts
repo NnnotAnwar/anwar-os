@@ -21,16 +21,18 @@ describe("getSiteUrl / absoluteUrl", () => {
 })
 
 describe("siteVerification", () => {
-  it("is nothing until a token is set", () => {
-    expect(siteVerification({})).toBeUndefined()
-    expect(siteVerification({ GOOGLE_SITE_VERIFICATION: "  " })).toBeUndefined()
+  const seznam = { "seznam-wmt": "a2LUP9n6H4kQBV02CIaBsy2Gbf8DBMCK" }
+
+  it("always carries the Seznam tag, and nothing else until a token is set", () => {
+    expect(siteVerification({})).toEqual({ other: seznam })
+    expect(siteVerification({ GOOGLE_SITE_VERIFICATION: "  " })).toEqual({ other: seznam })
   })
 
   it("maps Google and Bing tokens to their meta names", () => {
-    expect(siteVerification({ GOOGLE_SITE_VERIFICATION: " abc123 " })).toEqual({ google: "abc123" })
+    expect(siteVerification({ GOOGLE_SITE_VERIFICATION: " abc123 " })).toEqual({ google: "abc123", other: seznam })
     expect(siteVerification({ GOOGLE_SITE_VERIFICATION: "g", BING_SITE_VERIFICATION: "b" })).toEqual({
       google: "g",
-      other: { "msvalidate.01": "b" },
+      other: { ...seznam, "msvalidate.01": "b" },
     })
   })
 })

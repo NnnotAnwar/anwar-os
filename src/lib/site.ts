@@ -28,15 +28,20 @@ export const absoluteUrl = (path: string) => new URL(path, getSiteUrl()).toStrin
  * (GOOGLE_SITE_VERIFICATION → google-site-verification) and Bing Webmaster
  * Tools (BING_SITE_VERIFICATION → msvalidate.01). Values are the tokens the
  * consoles show (the content="…" part only). Read at request time, like the
- * origin: the image is built without runtime env. Undefined when neither is set.
+ * origin: the image is built without runtime env.
+ *
+ * Seznam Webmaster (seznam-wmt) is always on: it verifies only by meta tag or
+ * file, and generating a new token there invalidates the old one, so it lives
+ * here rather than in server env. Remove it and Seznam loses the site.
  */
+const SEZNAM_VERIFICATION = "a2LUP9n6H4kQBV02CIaBsy2Gbf8DBMCK"
+
 export function siteVerification(env: Record<string, string | undefined> = process.env): Metadata["verification"] {
   const google = env.GOOGLE_SITE_VERIFICATION?.trim()
   const bing = env.BING_SITE_VERIFICATION?.trim()
-  if (!google && !bing) return undefined
   return {
     ...(google ? { google } : {}),
-    ...(bing ? { other: { "msvalidate.01": bing } } : {}),
+    other: { "seznam-wmt": SEZNAM_VERIFICATION, ...(bing ? { "msvalidate.01": bing } : {}) },
   }
 }
 
