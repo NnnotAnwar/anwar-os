@@ -3,22 +3,26 @@ import { ArrowUpRight } from "@/components/icons"
 import { NAV_FORWARD, Page } from "@/components/motion"
 import { PageHeader } from "@/components/shell/page-header"
 import { SupportCard } from "@/components/site/support"
-import { TOOLS } from "../catalog"
+import { PUBLIC_TOOLS, visibleTools } from "../catalog"
 
 export type ToolsBase = "/tools" | "/app/tools"
 
-/** The list of calculators. Shared by the public /tools page and /app/tools. */
-export function ToolsIndex({ base }: { base: ToolsBase }) {
+/**
+ * The list of calculators. Shared by the public /tools page and /app/tools;
+ * `includePrivate` (the owner in the app) adds the private ones, marked.
+ */
+export function ToolsIndex({ base, includePrivate = false }: { base: ToolsBase; includePrivate?: boolean }) {
+  const tools = base === "/tools" ? PUBLIC_TOOLS : visibleTools(includePrivate)
   return (
     <Page>
       <div className="mx-auto grid w-full max-w-5xl gap-8">
         <PageHeader
           eyebrow="Tools"
-          title="Small calculators"
-          description="They run entirely in your browser. Nothing you enter is sent anywhere."
+          title="Small tools"
+          description="They run in your browser: what you type or open stays on your device."
         />
         <ul className="grid gap-3 sm:grid-cols-2">
-          {TOOLS.map((tool) => (
+          {tools.map((tool) => (
             <li key={tool.slug}>
               <Link
                 href={`${base}/${tool.slug}`}
@@ -28,7 +32,14 @@ export function ToolsIndex({ base }: { base: ToolsBase }) {
                 <span className="row-span-2 flex size-10 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
                   <tool.icon className="size-5" aria-hidden />
                 </span>
-                <span className="text-card-title">{tool.title}</span>
+                <span className="text-card-title">
+                  {tool.title}
+                  {tool.private && (
+                    <span className="text-caption ml-2 rounded-full bg-secondary px-2 py-0.5 align-middle text-secondary-foreground">
+                      Private
+                    </span>
+                  )}
+                </span>
                 <ArrowUpRight
                   className="row-span-2 size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-text-accent"
                   aria-hidden

@@ -3,7 +3,7 @@ import { ToolsIndex } from "@/modules/tools/routes"
 
 export const metadata = pageMetadata({
   title: "Tools",
-  description: "Calculators for arithmetic and statistics. Nothing you enter leaves the page.",
+  description: "Free tools: calculators, Czech net pay, currencies, passwords, citations, PDF and image converters. Nothing you enter leaves the page.",
   path: "/tools",
 })
 

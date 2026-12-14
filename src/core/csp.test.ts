@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { contentSecurityPolicy, createNonce, storageOrigins } from "./csp"
+import { ARES_ORIGIN, contentSecurityPolicy, createNonce, DOI_ORIGINS, storageOrigins } from "./csp"
 
 function directives(policy: string) {
   return Object.fromEntries(
@@ -25,7 +25,7 @@ describe("contentSecurityPolicy", () => {
     expect(d["script-src"]).toContain("'unsafe-eval'")
     expect(d["connect-src"]).toContain("ws:")
     const prod = directives(contentSecurityPolicy("abc", { nodeEnv: "production" }))
-    expect(prod["connect-src"]).toEqual(["'self'"])
+    expect(prod["connect-src"]).toEqual(["'self'", ...DOI_ORIGINS, ARES_ORIGIN])
   })
 
   it("allows the Fontshare stylesheet and fonts", () => {

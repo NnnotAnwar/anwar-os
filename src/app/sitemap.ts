@@ -11,7 +11,7 @@ import { listPublishedLinks } from "@/modules/links/public"
 import { getPublishedNotes } from "@/modules/notes/public"
 import { getNowPage } from "@/modules/now/public"
 import { getPublishedProjects } from "@/modules/projects/public"
-import { TOOLS } from "@/modules/tools/catalog"
+import { PUBLIC_TOOLS } from "@/modules/tools/catalog"
 
 /** When this build was made (.next/BUILD_ID is written once per build); undefined in dev. */
 function deployedAt(): Date | undefined {
@@ -44,7 +44,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     notes,
     ideas,
     links: links.map((l) => ({ updatedAt: l.updated_at })),
-    toolSlugs: TOOLS.map((t) => t.slug),
+    toolSlugs: PUBLIC_TOOLS.map((t) => t.slug),
     cvUpdatedAt: cvUpdatedAt(cv),
     nowUpdatedAt: now?.updatedAt,
     deployedAt: deployedAt(),

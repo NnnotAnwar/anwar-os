@@ -6,7 +6,7 @@ import { getViewer } from "@/core/auth"
 import { asPublic } from "@/db"
 import { clientIp } from "@/lib/rate-limit"
 import { getSiteUrl } from "@/lib/site"
-import { TOOLS } from "@/modules/tools/catalog"
+import { PUBLIC_TOOLS } from "@/modules/tools/catalog"
 import { countryFrom, createLimiter, deviceClass, isBot, normalizePath, optedOut, referrerHost } from "./lib/classify"
 
 // POST /api/a: one page view from the public site's beacon
@@ -20,7 +20,7 @@ import { countryFrom, createLimiter, deviceClass, isBot, normalizePath, optedOut
 // unknown paths, more than 60 a minute from one client, and the owner (a
 // signed-in session) browsing their own site.
 
-const TOOL_SLUGS = TOOLS.map((t) => t.slug)
+const TOOL_SLUGS = PUBLIC_TOOLS.map((t) => t.slug)
 const MAX_BODY = 2048
 
 // Per-client limit, in memory only. The key is the client address hashed with a

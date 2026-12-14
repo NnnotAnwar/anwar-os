@@ -7,7 +7,7 @@ export const contentType = ogContentType
 export default function Image() {
   return ogImage({
     eyebrow: "Tools",
-    title: "Small calculators that run in your browser",
-    subtitle: "Arithmetic and statistics. Nothing you enter leaves the page.",
+    title: "Small tools that run in your browser",
+    subtitle: "Calculators, converters and generators. Nothing you enter leaves the page.",
   })
 }

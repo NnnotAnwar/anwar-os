@@ -37,6 +37,17 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // The background remover's engine (scripts/bg-model-assets.mjs): the
+        // ONNX Runtime WebAssembly build and the matting model, loaded by its
+        // worker. Paths carry the runtime version / model commit, so they never change.
+        source: "/bg-model/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'" },
+          { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+        ],
+      },
+      {
         source: "/offline.html",
         headers: [
           {

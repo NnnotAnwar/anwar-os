@@ -16,6 +16,7 @@ const eslintConfig = defineConfig([
     ".claude/**",
     // The OCR engine copied from node_modules (scripts/ocr-assets.mjs).
     "public/ocr/**",
+    "public/bg-model/**",
   ]),
 ]);
 

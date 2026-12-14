@@ -46,7 +46,12 @@ sheets you can drag down to close, and inputs are sized so iOS never zooms in.
 ## What's inside
 
 **Public site** (`/`): CV, projects with case studies, ideas, saved links, small tools
-(calculator, statistics), an anonymous feedback form and a
+that run in the browser (calculator, statistics, Czech net salary for HPP/DPP/DPČ, ČNB
+currency converter, password and passphrase generator, cron explainer, ČSN ISO 690
+citations, PDF merge/split, image converter, vacation planner with Czech holidays, text from
+photo (OCR in English, Czech, Russian and Kazakh), Czech ID checker (IČO with ARES lookup,
+rodné číslo, account ⇄ IBAN), UUID & hash, SQL formatter, color contrast, SVG optimizer, unit
+converter, background remover for CV photos), an anonymous feedback form and a
 contact form for job offers and projects (works without JavaScript).
 Support links: Buy Me a Coffee in the footer, after each article and on /tools, and
 GitHub Sponsors in the footer and on the repo's Sponsor button. Plain links out, no widget

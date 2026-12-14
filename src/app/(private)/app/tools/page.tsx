@@ -1,10 +1,12 @@
+import { requireViewer } from "@/core/auth"
 import { ToolsIndex } from "@/modules/tools/routes"
 
 export const metadata = {
   title: "Tools",
-  description: "Calculators for arithmetic and statistics.",
+  description: "Calculators, converters and generators.",
 }
 
-export default function ToolsPage() {
-  return <ToolsIndex base="/app/tools" />
+export default async function ToolsPage() {
+  const viewer = await requireViewer()
+  return <ToolsIndex base="/app/tools" includePrivate={viewer.role === "owner"} />
 }

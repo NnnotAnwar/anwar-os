@@ -16,6 +16,9 @@
 # on-device OCR engine, copied from node_modules (scripts/ocr-assets.mjs)
 /public/ocr/
 
+# on-device background remover (runtime + model), fetched by scripts/bg-model-assets.mjs
+/public/bg-model/
+
 # next.js
 /.next/
 /out/

@@ -38,6 +38,12 @@ export function storageOrigins({ s3Endpoint, s3Bucket, s3ForcePathStyle }: CspEn
   return origins
 }
 
+/** Where "Fill from DOI" fetches CSL-JSON from, after doi.org's redirect. */
+export const DOI_ORIGINS = ["https://doi.org", "https://api.crossref.org", "https://data.crosscite.org"]
+
+/** The Czech business register, for "Look up in ARES" in the Czech ID checker (/tools/czech-ids). */
+export const ARES_ORIGIN = "https://ares.gov.cz"
+
 export function contentSecurityPolicy(nonce: string, env: CspEnv): string {
   const dev = env.nodeEnv === "development"
   const storage = storageOrigins(env)
@@ -51,7 +57,11 @@ export function contentSecurityPolicy(nonce: string, env: CspEnv): string {
     // Link favicons and project covers come from any https site.
     "img-src": ["'self'", "data:", "blob:", "https:", ...storage],
     "media-src": ["'self'", ...storage],
-    "connect-src": ["'self'", ...storage, ...(dev ? ["ws:"] : [])],
+    // Tools that call public read-only APIs from the browser on a click: DOI
+    // lookups (/tools/citation; doi.org redirects to Crossref or DataCite) and
+    // ARES (/tools/czech-ids). Site-wide, not per route: client navigation keeps
+    // the CSP of the first page loaded.
+    "connect-src": ["'self'", ...storage, ...DOI_ORIGINS, ARES_ORIGIN, ...(dev ? ["ws:"] : [])],
     // PDF previews: an iframe on a same-origin URL that redirects to storage.
     "frame-src": ["'self'", ...storage],
     "worker-src": ["'self'"],

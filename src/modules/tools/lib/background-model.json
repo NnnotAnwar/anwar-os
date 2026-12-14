@@ -1,0 +1,12 @@
+{
+  "name": "modnet",
+  "repo": "Xenova/modnet",
+  "license": "Apache-2.0",
+  "revision": "fa2fa546052fba4c08921230a26cc69a333fca12",
+  "dtype": "q8",
+  "files": [
+    { "path": "config.json", "size": 83, "sha256": "e144d8af9b1f09649785c77f592a76bbc69504ae02e43700663b2a9f00d9c8a2" },
+    { "path": "preprocessor_config.json", "size": 365, "sha256": "07d83634b1fdd20142ca6e3fe55ab92b558f56d1b0f005ff3a7926f1c9e1165d" },
+    { "path": "onnx/model_quantized.onnx", "size": 6632188, "sha256": "92e49898c3e05a6d7a944fc67a8cb87c4aad754ffb6ebd949528c7d1105fee3a" }
+  ]
+}
