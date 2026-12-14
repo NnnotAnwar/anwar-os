@@ -17,6 +17,7 @@ private bot."
 | after saving | ↗ Open and ↩ Undo (for 2 hours; Undo offers the other destinations) |
 | voice message | transcribed on the web app (ElevenLabs Speech-to-Text, language detected), then handled like text: `🎙 Heard` + the transcript (with 🤖 Ask the assistant instead), and under it the text saved to the default destination (Inbox) with ↗ Open · ↩ Undo. Captioned `/ask`, sent as the answer to the `/ask` prompt, or starting with "/ask": the transcript goes to the assistant. Up to 5 minutes (longer ones are refused before downloading); without `ELEVENLABS_API_KEY` on web: "Voice messages are off" |
 | reminders | `⏰ Dentist in 30 min · 14:00` with 💤 10 min / 1 h, ✓ Got it, ↗ Open in calendar |
+| task reminders | at a task's due time (the owner's zone), once: `⏰ Order the menus · Due now · 20:00` with ✓ Done, ⏭ Tomorrow (keeps the time, so it reminds again tomorrow), 💤 10 min / 1 h, ↗ Open task; Done and Tomorrow have ↩ Undo. Comes up to 6 hours late after an outage ("Was due …"); a time set after it had passed reminds of nothing. Snoozes live in memory, like the calendar's (`task_reminders.py`) |
 | feedback alerts | the message quoted, ↗ Open, ✓ Mark read, 🚫 Spam, ↩ Undo |
 | `/week` | the week in review (below), with ↗ Open in app and 🔄 Refresh |
 | `/month` `[last \| YYYY-MM]` | the monthly report (this month so far by default), with ↗ Open in app, 📄 PDF and 🔄 Refresh |
@@ -66,6 +67,7 @@ any mismatch, then acts as the site owner with row-level security on.
 | `POST tasks/action` | `{ id, action: complete \| reopen \| postpone \| schedule, dueDate? }` |
 | `GET reminders/due?until=<epoch ms>` | due reminders (recurrences expanded, each with a calendar `url`) |
 | `POST reminders/ack` | `{ keys }` once sent: idempotent |
+| `GET tasks/reminders/due`, `POST tasks/reminders/ack` | task reminders (`src/modules/osbot/task-reminders.ts`): `{ items: [{ key, id, title, dueDate, time, at, late, when, url }] }`; `{ keys }` once sent (`osbot_deliveries` "task", key `<task id>:<date>T<HH:MM>`, so a new time arms it again) |
 | `GET feedback/new`, `POST feedback/ack` | feedback alerts, same pattern |
 | `POST feedback/status` | `{ id, status }`, returns the previous status (for Undo) |
 | `POST heartbeat` | every minute; Settings → Telegram shows it |
@@ -96,7 +98,7 @@ any mismatch, then acts as the site owner with row-level security on.
 | `POST voice` | `{ audio: base64, mime, duration }` (body up to 6 MB): the recording as text, `{ text, language, seconds }` (`src/modules/osbot/voice-routes.ts`; the bot waits 120 s). The audio goes to ElevenLabs and is not stored; the seconds are logged for Settings and the monthly cap. Refusals: 503 `voice_disabled`, 413 `too_long` (over 5 min), 402 `monthly_limit`, 429 `rate_limited`, 502 `voice_failed` (ElevenLabs refused or failed) |
 | `POST ops-alerts/check`, `POST ops-alerts/ack` | server alerts (`osbot/ops_alerts.py`): what started or stopped being wrong since the owner was last told; `{ items: [{ key, event }] }` once sent |
 
-Loops run once a minute, just after the minute turns: heartbeat, reminders,
+Loops run once a minute, just after the minute turns: heartbeat, reminders, task reminders (`task_reminders.py`),
 feedback, payments, weekly (`digest.py`), monthly (`monthly.py`), budget limits (`budget_limits.py`), habits (`habits.py`), documents (`documents.py`), the morning brief (`brief.py`) and the journal question (`journal.py`). For the brief and the journal question the web app decides when they are due, in the owner's time zone (`src/modules/osbot/lib/schedule.ts`: from their time until 3 hours later, measured in real time across DST changes). Each item is sent first and acknowledged after, so a crash can repeat
 one message but never lose one. While the heartbeat is fresh, the web app stops
 sending its own direct feedback alerts and leaves them to osbot.

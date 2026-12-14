@@ -83,6 +83,7 @@ export const osbotDeliveryKinds = [
   "document",
   "closing",
   "tips",
+  "task",
 ] as const
 export type OsbotDeliveryKind = (typeof osbotDeliveryKinds)[number]
 
@@ -97,6 +98,7 @@ export type OsbotDeliveryKind = (typeof osbotDeliveryKinds)[number]
  * "journal" = the evening "How was today?" question (key = the day it asks about).
  * "document" = a document expiry reminder (key `<document id>:<expires on>:<90|…|0|expired|snooze-<date>>`).
  * "closing" = osbot's closing checklist on a work day (key = the day, `2026-12-11`).
+ * "task" = a reminder at a task's due time (key `<task id>:<due date>T<HH:MM>`).
  * "tips" = the expense bot's "Tips today?" after a shift (key = the day).
  * Pruned after 60 days ("document" rows after 800, longer than any reminder offset).
  */

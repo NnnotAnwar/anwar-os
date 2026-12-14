@@ -21,7 +21,7 @@ SHORT_DESCRIPTION = "Private assistant for anwar.os: quick capture, today's agen
 DESCRIPTION = (
     "osbot is the private assistant of anwar.os.\n\n"
     "Send or forward anything to save it to the Inbox, tasks, notes, links or ideas. "
-    "/today shows the calendar and due tasks. Calendar reminders and new feedback arrive here.\n\n"
+    "/today shows the calendar and due tasks. Calendar and task reminders and new feedback arrive here.\n\n"
     "Only the owner of anwar.os can use it."
 )
 
@@ -35,7 +35,7 @@ WELCOME = (
     "👋 <b>Hi, I'm osbot, your anwar.os assistant.</b>\n\n"
     "📥 Send or forward me anything and pick where it goes: Inbox, task, note, link or idea.\n"
     "📅 <b>Today</b> shows your calendar and due tasks.\n"
-    "⏰ Calendar reminders and new feedback arrive here on their own.\n\n"
+    "⏰ Calendar and task reminders and new feedback arrive here on their own.\n\n"
     "The menu below has the shortcuts; /help lists every command."
 )
 
@@ -62,6 +62,7 @@ HELP = (
     "/closing · the closing checklist (the note «Закрытие смены»)\n\n"
     "<b>Notifications</b>\n"
     "⏰ Calendar reminders, with snooze\n"
+    "✅ Tasks with a time, at that time: Done, Tomorrow or snooze\n"
     "💬 New feedback from the site, with Mark read\n"
     "✉️ Job offers and projects from the contact form, with Replied and Archive\n"
     "💳 Recurring payments, the day before they charge\n"
@@ -128,6 +129,7 @@ STALE = "This button has expired. Send /today for a fresh one."
 TOO_OLD = "This message is too old to change."
 UNDO_TOO_LATE = "Too late to undo here. Open it in the app instead."
 CANT_SNOOZE = "I can't snooze this one any more (I was restarted). Open the calendar instead."
+CANT_SNOOZE_TASK = "I can't snooze this one any more (I was restarted). Open the task in the app instead."
 CANCELLED = "Not saved."
 SOMETHING_WRONG = "Something went wrong on my side. Try again?"
 

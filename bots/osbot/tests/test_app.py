@@ -112,10 +112,10 @@ def test_build_dispatcher_wires_api_targets_and_routers():
     assert isinstance(dp["asking"], asyncio.Lock)
     # The journal, voice and the assistant come before capture: a reply to their prompts is not something to save.
     assert [r.name for r in dp.sub_routers] == [
-        "menu", "today", "weekly", "monthly", "habits", "brief", "journal", "closing", "documents", "alerts", "voice", "assistant", "capture", "fallback",
+        "menu", "today", "weekly", "monthly", "habits", "brief", "journal", "closing", "documents", "task_reminders", "alerts", "voice", "assistant", "capture", "fallback",
     ]
     # Routers are built per dispatcher, so a second one works too.
-    assert len(app.build_dispatcher(api, OWNER).sub_routers) == 14
+    assert len(app.build_dispatcher(api, OWNER).sub_routers) == 15
 
 
 async def test_profile_is_only_written_when_it_differs():

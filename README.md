@@ -58,7 +58,7 @@ Everything private stays private; what's public is chosen item by item.
 | Module | What it does |
 |---|---|
 | Today | The day at a glance: calendar, due tasks, reminders and widgets from every module, in your order (Edit Today: drag, hide, reset) |
-| Tasks | Lists, due dates, priorities and repeats, typed in plain words |
+| Tasks | Lists, due dates, priorities and repeats, typed in plain words; a task with a time is a Telegram reminder at that time |
 | Inbox | Capture now, sort later (also the PWA share target; a link can be typed without https://); Put back asks before it deletes what was made from the item; **Sort with AI** suggests where each item goes and a clean title, and nothing is filed until you accept |
 | Notes | Block editor (slash menu, drag handles, checklists, images) that still saves Markdown; on a phone the formatting bar sits above the keyboard; emoji icons, covers, pages inside pages, a trash with restore (a note trashed while open offers it right there) that asks before deleting for good; works offline |
 | Calendar | Events, recurrence, reminders and an ICS feed; subscribe to other calendars by ICS link (Shiftella shifts become Work events, kept in sync every 15 min, read-only here); overdue tasks show on today |
@@ -88,7 +88,7 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
   assistant (one ongoing chat, shared with the app; every change waits for ✅ Confirm,
   `/new` starts over); `/today`;
   `/habits` with one-tap check-offs and habit reminders; calendar reminders with
-  snooze; new-feedback and contact-form alerts; `/week` and the Sunday
+  snooze; a reminder at a task's time (✓ Done, ⏭ Tomorrow, 💤 snooze, each with ↩ Undo); new-feedback and contact-form alerts; `/week` and the Sunday
   review; `/month` and last month's report (with its PDF) on the 1st; the weather in
   the morning brief, and a short AI "Plan for today" under it (2–4 lines Claude writes once
   a day from the brief's calendar, shifts, tasks, habits, weather and money; switch it off in

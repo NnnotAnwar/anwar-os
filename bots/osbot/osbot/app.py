@@ -32,6 +32,7 @@ from .monthly import MonthlyMemory, monthly_task
 from .ops_alerts import ops_alerts_task
 from .snooze import ReminderMemory
 from .targets import CaptureTargets
+from .task_reminders import TaskReminderMemory, task_reminders_task
 
 log = logging.getLogger(__name__)
 
@@ -66,6 +67,7 @@ def build_dispatcher(
     reminders: ReminderMemory | None = None,
     weekly: WeeklyMemory | None = None,
     journal: JournalMemory | None = None,
+    task_reminders: TaskReminderMemory | None = None,
 ) -> Dispatcher:
     dp = Dispatcher()
     # Injected into handlers by argument name.
@@ -77,6 +79,8 @@ def build_dispatcher(
     dp["weekly"] = weekly if weekly is not None else WeeklyMemory()
     # The journal's Undo snapshots (journal.py), shared with its evening loop.
     dp["journal"] = journal if journal is not None else JournalMemory()
+    # Task reminders' snoozes (task_reminders.py), shared with their loop.
+    dp["task_reminders"] = task_reminders if task_reminders is not None else TaskReminderMemory()
     # One assistant turn at a time (handlers/assistant.py).
     dp["asking"] = asyncio.Lock()
     dp.update.outer_middleware(OwnerOnlyMiddleware(owner_chat_id))
@@ -193,6 +197,9 @@ async def _poll_until_stopped(
     loops.append(journal_task(bot, api, config.owner_chat_id, dp.get("journal") or JournalMemory()))
     loops.append(documents_task(bot, api, config.owner_chat_id))
     loops.append(closing_task(bot, api, config.owner_chat_id, ClosingMemory()))
+    # Shared with the Snooze button. Not `or`: an empty memory is falsy (it has __len__).
+    task_memory = dp.get("task_reminders")
+    loops.append(task_reminders_task(bot, api, config.owner_chat_id, task_memory if task_memory is not None else TaskReminderMemory()))
     stopper = asyncio.create_task(stop.wait(), name="stop-signal")
     tasks = [polling, *loops, stopper]
     try:

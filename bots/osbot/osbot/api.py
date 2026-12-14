@@ -156,6 +156,15 @@ class OsbotApi:
         data = await self._request("POST", "/reminders/ack", payload={"keys": keys})
         return int(data["acked"])
 
+    async def task_reminders_due(self) -> list[dict[str, Any]]:
+        """Tasks whose time has come, not sent yet: [{"key", "id", "title", "dueDate", "time", "at", "late", "when", "url"}]."""
+        data = await self._request("GET", "/tasks/reminders/due")
+        return data["items"]
+
+    async def ack_task_reminders(self, keys: list[str]) -> int:
+        data = await self._request("POST", "/tasks/reminders/ack", payload={"keys": keys})
+        return int(data["acked"])
+
     # --- feedback -------------------------------------------------------------
 
     async def new_feedback(self) -> list[dict[str, Any]]:
