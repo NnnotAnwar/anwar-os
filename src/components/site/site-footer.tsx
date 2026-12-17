@@ -1,8 +1,10 @@
 import { Suspense } from "react"
+import { headers } from "next/headers"
 import Link from "next/link"
 import { connection } from "next/server"
 import { safeHref } from "@/lib/markdown"
 import { getPublicCv } from "@/modules/cv/public"
+import { footerContacts } from "./footer-contacts"
 import { footerLinks } from "./site-links"
 import { SupportLine } from "./support"
 
@@ -48,10 +50,13 @@ export function SiteFooter() {
   )
 }
 
+// The footer sits in the layout, so on client-side navigation it keeps what the
+// first loaded page rendered. Crawlers load each page on its own, which is what
+// the /tools phone rule is for (footerContacts).
 async function Contacts() {
   await connection()
-  const cv = await getPublicCv()
-  const contacts = cv?.profile?.contacts ?? []
+  const [cv, requestHeaders] = await Promise.all([getPublicCv(), headers()])
+  const contacts = footerContacts(cv?.profile?.contacts ?? [], requestHeaders.get("x-pathname"))
   if (contacts.length === 0) {
     return (
       <p className="text-meta text-muted-foreground">

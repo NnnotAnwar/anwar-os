@@ -12,6 +12,7 @@ import { contentSecurityPolicy, createNonce } from "@/core/csp"
  *    request's CSP header and adds it to its scripts; layouts read `x-nonce`.
  *    The same policy goes on the response. Other security headers (HSTS,
  *    X-Frame-Options, Permissions-Policy, ...) are set by Caddy: docs/DEPLOY.md.
+ * 3. `x-pathname` on the request, for layouts that need the current page.
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
@@ -35,6 +36,9 @@ export function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers)
   requestHeaders.set("x-nonce", nonce)
   requestHeaders.set("content-security-policy", csp)
+  // The page's path for server components that layouts render (the site footer
+  // leaves the phone out on /tools). Set here, so a client can't send its own.
+  requestHeaders.set("x-pathname", pathname)
 
   const response = NextResponse.next({ request: { headers: requestHeaders } })
   response.headers.set("content-security-policy", csp)
