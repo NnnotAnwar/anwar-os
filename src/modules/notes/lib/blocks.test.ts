@@ -40,6 +40,9 @@ const bodies: Record<string, string> = {
   unclosedFence: "Before\n\n```\ncode with no end",
   emptyItems: "- [ ] \n- [ ]\n- \n\nText",
   crlfLike: "Trailing spaces stay   \nand so do tabs\t\n",
+  // Code inside other marks: the editor rejects code with any other mark, and
+  // this shape once kept a whole note from opening.
+  codeInMarks: "- **`lb_try_duration` hides the restart.** Then\n\n_see `deploy.sh <commit>` here_ and [**`x`**](https://x.y)",
 }
 
 describe("markdown ⇄ blocks", () => {
@@ -188,6 +191,27 @@ describe("inline marks", () => {
       { type: "text", text: "e", styles: { code: true } },
       { type: "text", text: " ", styles: {} },
       { type: "link", href: "https://x.y", content: [{ type: "text", text: "f", styles: {} }] },
+    ])
+  })
+
+  it("gives code inside bold or italic only the code mark", () => {
+    expect(parseInline("**`a` b**")).toEqual([
+      { type: "text", text: "a", styles: { code: true } },
+      { type: "text", text: " b", styles: { bold: true } },
+    ])
+    expect(parseInline("_`a`_")).toEqual([{ type: "text", text: "a", styles: { code: true } }])
+  })
+
+  it("keeps code in a link as plain link text", () => {
+    expect(parseInline("[`a` b](https://x.y)")).toEqual([
+      {
+        type: "link",
+        href: "https://x.y",
+        content: [
+          { type: "text", text: "a", styles: {} },
+          { type: "text", text: " b", styles: {} },
+        ],
+      },
     ])
   })
 

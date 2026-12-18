@@ -100,17 +100,28 @@ export function parseInline(text: string, styles: Styles = {}): Inline[] {
   for (const m of text.matchAll(INLINE)) {
     const [whole, code, image, bold, linkText, linkUrl, bare, italic, underscored] = m
     push(text.slice(last, m.index), styles)
-    if (code) push(code.slice(1, -1), { ...styles, code: true })
+    // Code takes no other mark: the editor's code style excludes them all, and
+    // a text with both (**`x`**) is a schema error that keeps the note from opening.
+    if (code) push(code.slice(1, -1), { code: true })
     else if (image || bare) push(whole, styles)
     else if (bold !== undefined) pushAll(parseInline(bold, { ...styles, bold: true }))
     else if (linkText !== undefined) {
-      const content = parseInline(linkText, styles).flatMap((n) => (n.type === "text" ? [n] : n.content))
+      // Code can't sit in a link either ([`x`](…)): its text stays, as plain link text.
+      const content = parseInline(linkText, styles)
+        .flatMap((n) => (n.type === "text" ? [n] : n.content))
+        .map((n) => (n.styles.code ? { ...n, styles: withoutCode(n.styles) } : n))
       out.push({ type: "link", href: linkUrl!, content })
     } else pushAll(parseInline((italic ?? underscored)!, { ...styles, italic: true }))
     last = m.index + whole.length
   }
   push(text.slice(last), styles)
   return out
+}
+
+function withoutCode(styles: Styles): Styles {
+  const rest = { ...styles }
+  delete rest.code
+  return rest
 }
 
 /** Outermost first. Code is innermost: nothing parses inside backticks. */
