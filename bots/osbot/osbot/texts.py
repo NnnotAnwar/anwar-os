@@ -20,7 +20,7 @@ NOT_OWNER = "Sorry, this is a private bot."
 SHORT_DESCRIPTION = "Private assistant for anwar.os: quick capture, today's agenda and reminders."
 DESCRIPTION = (
     "osbot is the private assistant of anwar.os.\n\n"
-    "Send or forward anything to save it to the Inbox, tasks, notes, links or ideas. "
+    "Send or forward anything to save it to the Inbox, tasks, notes, links, ideas or the calendar. "
     "/today shows the calendar and due tasks. Calendar and task reminders and new feedback arrive here.\n\n"
     "Only the owner of anwar.os can use it."
 )
@@ -33,7 +33,7 @@ PLACEHOLDER = "Type or forward anything to save it…"
 
 WELCOME = (
     "👋 <b>Hi, I'm osbot, your anwar.os assistant.</b>\n\n"
-    "📥 Send or forward me anything and pick where it goes: Inbox, task, note, link or idea.\n"
+    "📥 Send or forward me anything and pick where it goes: Inbox, task, note, link, idea or event.\n"
     "📅 <b>Today</b> shows your calendar and due tasks.\n"
     "⏰ Calendar and task reminders and new feedback arrive here on their own.\n\n"
     "The menu below has the shortcuts; /help lists every command."
@@ -45,19 +45,24 @@ HELP = (
     "Send or forward anything (text, a link, a captioned photo) and tap where it goes.\n"
     "🎙 A voice message is turned into text and saved to the Inbox (up to 5 minutes); ↩ Undo offers the other places.\n"
     "/task <i>text</i> · add a task; dates work: <code>/task Call the bank tomorrow 10:00 !high</code>\n"
+    "/event <i>text</i> · add to the calendar: <code>/event Dentist tue 14-15:30</code>\n"
     "/note, /idea, /link <i>text</i> · save straight there\n"
     "/save <i>text</i> · save to the Inbox\n"
     "<i>Any of these without text asks for it.</i>\n\n"
     "<b>Ask</b>\n"
     "/ask <i>question</i> · ask the AI assistant about your tasks, calendar, money and notes, or have it add things; "
     "every change waits for your ✅ Confirm. Same chat as in the app; /new starts a fresh one. "
-    "Plain messages still go to capture. A voice message captioned /ask, or sent as the answer to /ask, goes to the assistant.\n\n"
+    "Plain messages still go to capture. A voice message captioned /ask, or sent as the answer to /ask, goes to the assistant. "
+    "So does a photo (a receipt, a screenshot), with its caption as the question; it isn't kept.\n\n"
+    "<b>Find</b>\n"
+    "/find <i>text</i> · search notes, tasks, links, files, ideas and the rest; a number opens the result in the app\n\n"
     "<b>Plan</b>\n"
     "/today · calendar, due tasks and new feedback, with Done and Tomorrow buttons\n"
     "/brief · the morning brief: calendar, tasks, habits, money and payments in one card\n"
     "/week · the week in review: tasks, next week's calendar, spending, payments\n"
     "/month · this month's report; <code>/month last</code> or <code>/month 2026-10</code> for another\n"
     "/habits · today's habits; tap one to tick it off\n"
+    "/goals · this year's goals with progress; +1 or Set… logs a step\n"
     "/journal · how was today? A face and one line\n"
     "/closing · the closing checklist (the note «Закрытие смены»)\n\n"
     "<b>Notifications</b>\n"
@@ -133,7 +138,7 @@ CANT_SNOOZE_TASK = "I can't snooze this one any more (I was restarted). Open the
 CANCELLED = "Not saved."
 SOMETHING_WRONG = "Something went wrong on my side. Try again?"
 
-KIND_EMOJI = {"inbox": "📥", "task": "✅", "note": "📝", "link": "🔗", "idea": "💡"}
+KIND_EMOJI = {"inbox": "📥", "task": "✅", "note": "📝", "link": "🔗", "idea": "💡", "event": "📅"}
 
 
 def kind_emoji(kind: str) -> str:
@@ -151,6 +156,7 @@ PROMPTS: dict[str, tuple[str, str, str]] = {
     "note": ("📝 New note", "What should it say? The first line becomes the title.", "Note"),
     "link": ("🔗 New link", "Send the address, with a note if you like.", "https://…"),
     "idea": ("💡 New idea", "What's the idea?", "Idea"),
+    "event": ("📅 New event", "What and when? “Dentist tue 14:00”, “Gym 22.12 18-19:30”.", "Event"),
     "save": ("📥 Save to Inbox", "What should I save?", "Anything"),
 }
 
@@ -170,9 +176,12 @@ def prompt_key(text: str | None) -> str | None:
 
 
 def saved_text(result: dict[str, Any], label: str | None = None) -> str:
-    """✅ Task added / 📝 Note saved / 📥 Saved to Inbox, then the title."""
+    """✅ Task added / 📝 Note saved / 📥 Saved to Inbox, then the title.
+    An event is one line: 📅 <b>Dentist</b> · Tue 22 Dec · 14:00–15:00."""
     kind = str(result.get("kind") or "item")
     title = esc(truncate(str(result.get("title") or ""), 200))
+    if kind == "event" and result.get("when") and title:
+        return f"{kind_emoji(kind)} <b>{title}</b> · {esc(str(result['when']))}"
     if result.get("duplicate"):
         head = "Already saved"
     else:
@@ -187,8 +196,11 @@ def removed_text(title: str | None = None, *, offer_again: bool = False) -> str:
 
 
 def saved_title(message_text: str | None) -> str | None:
-    """The title line of a saved_text message (its second line), for removed_text."""
+    """The title line of a saved_text message (its second line; an event card's one line), for removed_text."""
     lines = (message_text or "").split("\n")
+    event = kind_emoji("event") + " "
+    if len(lines) == 1 and lines[0].startswith(event):
+        return lines[0].removeprefix(event).strip() or None
     return lines[1].strip() if len(lines) > 1 and lines[1].strip() else None
 
 
@@ -390,6 +402,9 @@ ASK_NEW = "🆕 <b>New conversation</b>\nThe last one is still in the app under 
 ASK_NEW_NONE = "🆕 <b>Ready for a new conversation</b>\n/ask to start."
 ASK_STALE = "This question was already answered or replaced by a newer message."
 ASK_WORKING = "⏳ Working on it…"
+PHOTO_TOO_LARGE = "🖼 <b>That picture is too large</b>\nUp to 3 MB; send it as a photo rather than a file and Telegram makes it smaller."
+PHOTO_WRONG_TYPE = "🖼 <b>I can't read that kind of picture</b>\nSend a JPEG, PNG, WebP or GIF, or send it as a photo."
+PHOTO_NOT_DOWNLOADED = "🖼 <b>I couldn't get that picture from Telegram</b>\nSend it again in a moment."
 
 
 def is_ask_prompt(text: str | None) -> bool:

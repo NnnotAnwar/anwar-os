@@ -122,10 +122,14 @@ class OsbotApi:
 
     # --- the AI assistant (/ask) ---------------------------------------------------
 
-    async def assistant(self, text: str) -> dict[str, Any]:
-        """One turn of the owner's Telegram conversation with the assistant:
+    async def assistant(self, text: str, image: bytes | None = None) -> dict[str, Any]:
+        """One turn of the owner's Telegram conversation with the assistant, optionally with one photo
+        (JPEG/PNG/WebP/GIF, seen that turn only, never stored):
         {"status", "text", "cards": [{"id", "title", "details", "destructive"}], "results", "notices", "url"}."""
-        return await self._request("POST", "/assistant", payload={"text": text}, timeout=ASSISTANT_TIMEOUT)
+        payload: dict[str, Any] = {"text": text}
+        if image is not None:
+            payload["image"] = base64.b64encode(image).decode("ascii")
+        return await self._request("POST", "/assistant", payload=payload, timeout=ASSISTANT_TIMEOUT)
 
     async def assistant_decide(self, decision: str, card: str) -> dict[str, Any]:
         """Answers the open confirm cards (decision: approve | reject); `card` is one of their ids. Same answer as `assistant`."""
@@ -258,6 +262,27 @@ class OsbotApi:
     async def ack_habit_nudges(self, date: str, reminders: list[str], evening: bool) -> int:
         data = await self._request("POST", "/habits/nudges/ack", payload={"date": date, "reminders": reminders, "evening": evening})
         return int(data["acked"])
+
+    # --- search (/find) -------------------------------------------------------------
+
+    async def find(self, query: str) -> dict[str, Any]:
+        """The app's global search: {"query", "items": [{"module", "moduleName", "title", "meta", "url"}], "more", "failed"}."""
+        return await self._request("GET", "/search", params={"q": query})
+
+    # --- goals (goals.py) -----------------------------------------------------------
+
+    async def goals(self) -> dict[str, Any]:
+        """This year's active goals: {"year", "yearPercent", "goals": [{"id", "title", "label", "percent",
+        "pace", "measurable", "current", "target", "unit", "url"}], "total", "url"}"""
+        return await self._request("GET", "/goals")
+
+    async def goal_log(self, goal_id: str, by: float = 1) -> dict[str, Any]:
+        """Adds `by` to a measurable goal; returns {"goal", …the card}. 404 gone when it was deleted."""
+        return await self._request("POST", "/goals/log", payload={"id": goal_id, "by": by})
+
+    async def goal_set(self, goal_id: str, value: float) -> dict[str, Any]:
+        """Sets where a measurable goal stands now; returns {"goal", …the card}."""
+        return await self._request("POST", "/goals/set", payload={"id": goal_id, "value": value})
 
     # --- the morning brief (brief.py) ------------------------------------------------
 

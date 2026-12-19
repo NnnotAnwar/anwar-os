@@ -3,6 +3,10 @@
     /ask <question>   one turn of the owner's ongoing conversation (the same
                       engine, tools and chat list as the web app's Assistant)
     /ask              a ForceReply prompt; the answer to it is the question
+    photo + /ask      a photo (or an image sent as a file) captioned /ask, or
+                      sent as the answer to the prompt: the picture goes with
+                      the question (the caption, maybe empty). The web app
+                      shows it to Claude for that turn only and never stores it
     /new              the next /ask starts a new conversation
 
 Plain messages are not sent to the assistant: they stay quick capture
@@ -13,25 +17,63 @@ turn goes on, its reply arriving like any other.
 One question at a time: while a turn runs, more questions and taps get "still
 working" (an asyncio.Lock in the dispatcher, `asking`). Nothing else is kept:
 the conversation lives in the web app, and a card's id is in its buttons.
-Photos (receipts) are not sent to the assistant yet.
+A photo is downloaded from Telegram into memory, posted with the question and
+dropped; it is never written to disk.
 """
 
 from __future__ import annotations
 
 import asyncio
+import io
 import logging
+import re
 from typing import Any
 
-from aiogram import Router, types
+from aiogram import Bot, Router, types
 from aiogram.filters import Command, CommandObject
 
 from .. import markdown, texts
 from ..api import ApiError, OsbotApi
 from ..errors import describe
 from ..keyboards import AskCb, ask_prompt_reply, confirm_keyboard
-from ..tg import accessible, answer_html, edit, keep_typing
+from ..tg import accessible, answer_html, edit, keep_typing, typing
 
 log = logging.getLogger(__name__)
+
+ASK_PREFIX = re.compile(r"^\s*/ask(?:@\w+)?\b[\s,.:;!-]*", re.IGNORECASE)
+# The web app takes a photo up to MAX_IMAGE_BASE64 (4 000 000) base64 characters, ≈ 3 MB.
+MAX_PHOTO_BYTES = 3_000_000
+# Claude scales anything larger down to about this anyway; Telegram keeps several sizes of a photo.
+PHOTO_SIDE = 1600
+IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp", "image/gif"}
+
+
+async def download(bot: Bot, file_id: str) -> bytes:
+    """A picture's bytes, in memory (a seam for the tests)."""
+    buffer = io.BytesIO()
+    await bot.download(file_id, destination=buffer)
+    return buffer.getvalue()
+
+
+def has_picture(message: types.Message) -> bool:
+    return bool(message.photo) or (message.document is not None and (message.document.mime_type or "").startswith("image/"))
+
+
+def picture(message: types.Message) -> str | tuple[str]:
+    """(file_id,) of the picture to send, or the HTML saying why it can't go."""
+    if message.photo:
+        # The largest size up to PHOTO_SIDE, else the largest small enough to send.
+        light = sorted((p for p in message.photo if (p.file_size or 0) <= MAX_PHOTO_BYTES), key=lambda p: p.width * p.height)
+        fitting = [p for p in light if max(p.width, p.height) <= PHOTO_SIDE]
+        chosen = fitting or light
+        return (chosen[-1].file_id,) if chosen else texts.PHOTO_TOO_LARGE
+    document = message.document
+    assert document is not None  # has_picture
+    if (document.mime_type or "") not in IMAGE_TYPES:
+        return texts.PHOTO_WRONG_TYPE
+    if (document.file_size or 0) > MAX_PHOTO_BYTES:
+        return texts.PHOTO_TOO_LARGE
+    return (document.file_id,)
 
 
 def _refusal(error: BaseException) -> str | None:
@@ -56,14 +98,14 @@ async def _show(message: types.Message, reply: dict[str, Any]) -> None:
         await answer_html(message, texts.card_text(cards), confirm_keyboard(cards, reply.get("url")))
 
 
-async def ask(message: types.Message, question: str, api: OsbotApi, asking: asyncio.Lock) -> None:
+async def ask(message: types.Message, question: str, api: OsbotApi, asking: asyncio.Lock, image: bytes | None = None) -> None:
     if asking.locked():
         await message.answer(texts.ASK_BUSY)
         return
     async with asking:
         try:
             async with keep_typing(message):
-                reply = await api.assistant(question)
+                reply = await (api.assistant(question) if image is None else api.assistant(question, image=image))
         except Exception as error:
             await message.answer(_refusal(error) or describe(error, action="assistant").html())
             return
@@ -83,6 +125,31 @@ def ask_prompt_answer(message: types.Message) -> bool:
     original = message.reply_to_message
     sender = getattr(original, "from_user", None)
     return original is not None and sender is not None and sender.is_bot and texts.is_ask_prompt(original.text)
+
+
+def photo_for_ask(message: types.Message) -> bool:
+    """Filter: a photo (or image file) captioned /ask, or sent as the answer to the /ask prompt."""
+    return has_picture(message) and (bool(ASK_PREFIX.match(message.caption or "")) or ask_prompt_answer(message))
+
+
+async def ask_with_photo(message: types.Message, bot: Bot, api: OsbotApi, asking: asyncio.Lock) -> None:
+    chosen = picture(message)
+    if isinstance(chosen, str):
+        await message.reply(chosen)
+        return
+    if asking.locked():
+        await message.answer(texts.ASK_BUSY)
+        return
+    caption = message.caption or ""
+    question = ASK_PREFIX.sub("", caption, count=1).strip() if ASK_PREFIX.match(caption) else caption.strip()
+    await typing(message)
+    try:
+        image = await download(bot, chosen[0])
+    except Exception:
+        log.warning("could not download the photo", exc_info=True)
+        await message.reply(texts.PHOTO_NOT_DOWNLOADED)
+        return
+    await ask(message, question, api, asking, image=image)
 
 
 async def answer_ask_prompt(message: types.Message, api: OsbotApi, asking: asyncio.Lock) -> None:
@@ -141,6 +208,8 @@ async def on_decide(callback: types.CallbackQuery, callback_data: AskCb, api: Os
 
 def make_router() -> Router:
     router = Router(name="assistant")
+    # Before /ask: Command("ask") also matches a caption, and would leave the photo behind.
+    router.message.register(ask_with_photo, photo_for_ask)
     router.message.register(cmd_ask, Command("ask"))
     router.message.register(cmd_new, Command("new"))
     router.message.register(answer_ask_prompt, ask_prompt_answer)

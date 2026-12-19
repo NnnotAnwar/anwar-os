@@ -68,6 +68,26 @@ async def test_sends_json_bodies_exactly_as_signed(fake_web):
     ]
 
 
+async def test_find_and_goals_are_signed_like_the_rest(fake_web):
+    server, calls, replies = fake_web
+    async with OsbotApi(str(server.make_url("")), SECRET) as api:
+        await api.find("káva & beans")
+        await api.goal_log("g1")
+        await api.goal_set("g1", 12.5)
+    assert all(c["signed"] for c in calls)
+    assert calls[0]["path"] == "/api/internal/osbot/search?q=k%C3%A1va+%26+beans"
+    assert [c["body"] for c in calls[1:]] == [{"id": "g1", "by": 1}, {"id": "g1", "value": 12.5}]
+
+
+async def test_a_photo_goes_to_the_assistant_as_base64(fake_web):
+    server, calls, replies = fake_web
+    async with OsbotApi(str(server.make_url("")), SECRET) as api:
+        await api.assistant("What is this?", image=b"\xff\xd8\xff-jpeg")
+        await api.assistant("No photo")
+    assert all(c["signed"] for c in calls)
+    assert [c["body"] for c in calls] == [{"text": "What is this?", "image": "/9j/LWpwZWc="}, {"text": "No photo"}]
+
+
 async def test_every_endpoint(fake_web):
     server, calls, replies = fake_web
     replies.update(

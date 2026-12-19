@@ -13,6 +13,8 @@ import { startOfLocalDay } from "@/modules/calendar/lib/zoned"
 import type { Occurrence } from "@/modules/calendar/schema"
 import type { Task } from "@/modules/tasks/schema"
 import { deliveredKeys, recordDeliveries } from "./deliveries"
+import { goalsLine } from "./goals"
+import type { GoalsSummary } from "./lib/goals"
 import { isMonday, shiftWeek, weekLabel, weekOf, type Week } from "./lib/week"
 
 // osbot's scheduled digests: the reminder the day before a recurring charge and
@@ -140,6 +142,8 @@ export type WeeklyReview = {
     url: string
   } | null
   captured: { ideas: number | null; notes: number | null; links: number | null; feedback: number | null }
+  /** This year's active goals as they stand now, in one line. */
+  goals: GoalsSummary | null
 }
 
 const EVENTS_SHOWN = 5
@@ -166,7 +170,7 @@ export async function weeklyReview(
   const from = midnight(week.start, ownerTimezone)
   const to = midnight(next.start, ownerTimezone)
 
-  const [tasks, focus, calendar, spending, payments, captured, delivered] = await Promise.all([
+  const [tasks, focus, calendar, spending, payments, captured, delivered, goals] = await Promise.all([
     tasksOn ? taskCounts(from, to, base) : null,
     tasksOn ? focusTasks(next.end, base) : [],
     calendarOn ? nextWeekEvents(next, ownerTimezone, base) : null,
@@ -174,6 +178,11 @@ export async function weeklyReview(
     budgetOn ? paymentsIn(next, base) : null,
     createdCounts(from, to, { ideasOn, notesOn, linksOn, feedbackOn }),
     deliveredKeys("weekly", [week.start]).then((s) => s.has(week.start)),
+    // A side line: a failure leaves it out instead of holding the review back.
+    goalsLine(ownerTimezone, now).catch((error) => {
+      console.error("weekly: goals line failed", error)
+      return null
+    }),
   ])
 
   return {
@@ -189,6 +198,7 @@ export async function weeklyReview(
     spending,
     payments,
     captured,
+    goals,
   }
 }
 

@@ -63,6 +63,26 @@ describe("parseQuickAdd", () => {
     })
   })
 
+  it("reads a range whose start is a bare hour", () => {
+    expect(parseQuickAdd("Dentist 14-15:30", base)).toEqual({
+      title: "Dentist",
+      date: base,
+      time: { start: { hour: 14, minute: 0 }, end: { hour: 15, minute: 30 } },
+    })
+    expect(parseQuickAdd("Call 9–10.15 tomorrow", base)).toMatchObject({ title: "Call", date: { year: 2026, month: 11, day: 17 } })
+  })
+
+  it("reads a dotted day and month next to a colon time as the date", () => {
+    expect(parseQuickAdd("Dentist 22.12 14:00", base)).toEqual({
+      title: "Dentist",
+      date: { year: 2026, month: 12, day: 22 },
+      time: { start: { hour: 14, minute: 0 }, end: { hour: 15, minute: 0 } },
+    })
+    expect(parseQuickAdd("Dinner 19:30-21:00 5.1", base)?.date).toEqual({ year: 2027, month: 1, day: 5 })
+    // Alone, a dotted pair is still a time (as in task quick add).
+    expect(parseQuickAdd("Call 9.30", base)?.time?.start).toEqual({ hour: 9, minute: 30 })
+  })
+
   it("keeps what isn't a date or a time in the title", () => {
     expect(parseQuickAdd("Feb 30 party", base)).toEqual({ title: "Feb 30 party", date: base, time: undefined })
     expect(parseQuickAdd("Read chapters 3-5", base)?.title).toBe("Read chapters 3-5")
