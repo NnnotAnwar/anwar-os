@@ -113,12 +113,35 @@ function useEvaluation(config: ThemeConfig) {
   return { state, now }
 }
 
+/**
+ * A scheme someone else decides for this page: Telegram's, inside a Mini App
+ * (src/components/telegram). While set it wins over the saved config, without
+ * touching the cookie or other tabs; null hands control back.
+ */
+let forcedScheme: "light" | "dark" | null = null
+const forcedListeners = new Set<() => void>()
+export function forceColorScheme(scheme: "light" | "dark" | null) {
+  if (forcedScheme === scheme) return
+  forcedScheme = scheme
+  for (const listener of forcedListeners) listener()
+}
+function subscribeForced(onChange: () => void) {
+  forcedListeners.add(onChange)
+  return () => {
+    forcedListeners.delete(onChange)
+  }
+}
+const forcedNow = () => forcedScheme
+const noForced = () => null
+
 /** Paints the theme; its own component, so the clock re-renders nothing else. */
 function ThemePainter({ config }: { config: ThemeConfig }) {
   const { state, now } = useEvaluation(config)
+  const forced = useSyncExternalStore(subscribeForced, forcedNow, noForced)
   useEffect(() => {
-    if (now !== 0) paint(state.dark)
-  }, [now, state.dark])
+    if (forced) paint(forced === "dark")
+    else if (now !== 0) paint(state.dark)
+  }, [now, state.dark, forced])
   return null
 }
 
@@ -181,5 +204,7 @@ export function useTheme(): ThemeContextValue {
 export function useResolvedTheme(): { resolvedTheme: "light" | "dark"; state: ThemeState; now: number } {
   const { config } = useTheme()
   const { state, now } = useEvaluation(config)
+  const forced = useSyncExternalStore(subscribeForced, forcedNow, noForced)
+  if (forced) return { resolvedTheme: forced, state: { ...state, dark: forced === "dark" }, now }
   return { resolvedTheme: state.dark ? "dark" : "light", state, now }
 }
