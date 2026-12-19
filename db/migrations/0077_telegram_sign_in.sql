@@ -1,0 +1,1 @@
+ALTER TABLE "osbot_settings" ADD COLUMN "telegram_sign_in" boolean DEFAULT false NOT NULL;
