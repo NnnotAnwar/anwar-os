@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from aiogram.types import BotCommand, MenuButtonWebApp, WebAppInfo
+from aiogram.types import BotCommand, MenuButtonDefault, MenuButtonWebApp
 
 from . import BOT_NAME, error_report, texts
 from .api import OsbotApi
@@ -96,18 +96,10 @@ def build_dispatcher(
     return dp
 
 
-# The menu button in the owner's chat opens the Today Mini App (anwar.os /tg).
-# Commands still come up when you type "/".
-MENU_BUTTON_TEXT = "Today"
-
-
-def mini_app_url(app_url: str) -> str:
-    return f"{app_url.rstrip('/')}/tg?startapp=today"
-
-
 async def set_up_profile(bot: Bot, owner_chat_id: int | None = None, app_url: str | None = None) -> None:
-    """Command menu, descriptions and (with the owner's chat and the app URL) the owner's menu
-    button, set only when they differ (these calls are rate-limited)."""
+    """Command menu and descriptions, set only when they differ (these calls are rate-limited).
+    With the owner's chat: a Mini App menu button there (set by 9b890ee) goes back to the
+    default, the command list; the Mini App opens from buttons in /start, /help and /today."""
     steps = [
         (
             "commands",
@@ -128,18 +120,13 @@ async def set_up_profile(bot: Bot, owner_chat_id: int | None = None, app_url: st
             lambda: bot.set_my_description(description=texts.DESCRIPTION),
         ),
     ]
-    if owner_chat_id is not None and app_url:
-        url = mini_app_url(app_url)
+    if owner_chat_id is not None:
         steps.append(
             (
                 "menu button",
                 lambda: bot.get_chat_menu_button(chat_id=owner_chat_id),
-                lambda current: isinstance(current, MenuButtonWebApp)
-                and current.text == MENU_BUTTON_TEXT
-                and current.web_app.url == url,
-                lambda: bot.set_chat_menu_button(
-                    chat_id=owner_chat_id, menu_button=MenuButtonWebApp(text=MENU_BUTTON_TEXT, web_app=WebAppInfo(url=url))
-                ),
+                lambda current: not isinstance(current, MenuButtonWebApp),
+                lambda: bot.set_chat_menu_button(chat_id=owner_chat_id, menu_button=MenuButtonDefault()),
             )
         )
     for name, get, same, put in steps:

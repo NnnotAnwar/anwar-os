@@ -39,6 +39,9 @@ WELCOME = (
     "The menu below has the shortcuts; /help lists every command."
 )
 
+# Under /start, above the Today Mini App button.
+MINI_APP_LINE = "📱 Today as an app: tasks, calendar, habits and goals in one screen."
+
 HELP = (
     "<b>osbot</b> · what I can do\n\n"
     "<b>Capture</b>\n"

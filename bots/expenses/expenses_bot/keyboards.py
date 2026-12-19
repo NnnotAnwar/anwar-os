@@ -18,6 +18,7 @@ from aiogram.types import (
     InlineKeyboardMarkup,
     KeyboardButton,
     ReplyKeyboardMarkup,
+    WebAppInfo,
 )
 
 from . import categories
@@ -35,6 +36,19 @@ MENU_MONTH = "📊 Month"
 MENU_HISTORY = "🧾 History"
 MENU_HELP = "❓ Help"
 MENU_BUTTONS = (MENU_TODAY, MENU_WEEK, MENU_MONTH, MENU_HISTORY, MENU_HELP)
+
+
+def mini_app_url(app_url: str) -> str:
+    """The Budget Mini App (anwar.os /tg), signed in with Telegram."""
+    return f"{app_url.rstrip('/')}/tg?startapp=budget"
+
+
+def mini_app_keyboard(app_url: str | None) -> InlineKeyboardMarkup | None:
+    """📱 Open Budget. Telegram only takes https web_app URLs, so none in dev."""
+    if not app_url or not app_url.startswith("https://"):
+        return None
+    button = InlineKeyboardButton(text="📱 Open Budget", web_app=WebAppInfo(url=mini_app_url(app_url)))
+    return InlineKeyboardMarkup(inline_keyboard=[[button]])
 
 
 def main_menu() -> ReplyKeyboardMarkup:

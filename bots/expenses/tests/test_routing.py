@@ -75,10 +75,11 @@ async def test_dispatcher_routes_a_full_session(budget):
         await dp.feed_update(bot, update)
         return session.calls[start:]
 
-    # /start -> welcome with the persistent menu
-    (sent,) = await feed(_message("/start"))
+    # /start -> welcome with the persistent menu, then the Budget Mini App button
+    sent, line = await feed(_message("/start"))
     assert isinstance(sent, SendMessage) and "250 coffee" in sent.text
     assert sent.reply_markup.is_persistent
+    assert line.reply_markup.inline_keyboard[0][0].web_app.url.endswith("/tg?startapp=budget")
 
     # Menu button text is not mistaken for an expense
     (sent,) = await feed(_message("📅 Today"))

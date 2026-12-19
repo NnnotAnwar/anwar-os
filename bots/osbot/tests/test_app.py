@@ -139,22 +139,21 @@ async def test_profile_is_only_written_when_it_differs():
     assert all(len(c.description) <= 256 and c.command.islower() for c in app.COMMANDS)
 
 
-async def test_menu_button_opens_the_today_mini_app_only_when_it_differs():
-    from aiogram.types import MenuButtonCommands, MenuButtonWebApp, WebAppInfo
+async def test_a_mini_app_menu_button_goes_back_to_the_command_list():
+    from aiogram.types import MenuButtonCommands, MenuButtonDefault, MenuButtonWebApp, WebAppInfo
 
-    url = "https://example.test/tg?startapp=today"
     bot = AsyncMock()
     bot.get_my_commands.return_value = app.COMMANDS
     bot.get_my_short_description.return_value = BotShortDescription(short_description=texts.SHORT_DESCRIPTION)
     bot.get_my_description.return_value = BotDescription(description=texts.DESCRIPTION)
-    bot.get_chat_menu_button.return_value = MenuButtonCommands()
-    await app.set_up_profile(bot, 42, "https://example.test/")
+    bot.get_chat_menu_button.return_value = MenuButtonWebApp(text="Today", web_app=WebAppInfo(url="https://example.test/tg"))
+    await app.set_up_profile(bot, 42, "https://example.test")
     bot.get_chat_menu_button.assert_awaited_once_with(chat_id=42)
-    kwargs = bot.set_chat_menu_button.await_args.kwargs
-    assert kwargs["chat_id"] == 42 and kwargs["menu_button"].web_app.url == url
+    bot.set_chat_menu_button.assert_awaited_once_with(chat_id=42, menu_button=MenuButtonDefault())
 
+    # Already the command list: nothing to write.
     bot.set_chat_menu_button.reset_mock()
-    bot.get_chat_menu_button.return_value = MenuButtonWebApp(text=app.MENU_BUTTON_TEXT, web_app=WebAppInfo(url=url))
+    bot.get_chat_menu_button.return_value = MenuButtonCommands()
     await app.set_up_profile(bot, 42, "https://example.test")
     bot.set_chat_menu_button.assert_not_awaited()
 
@@ -236,3 +235,17 @@ async def test_telegram_down_at_start_up_is_retried_and_the_heartbeat_runs_meanw
     stop.set()
     await asyncio.wait_for(task, 2)
     assert dp.stopped
+
+
+def test_mini_app_button_opens_today_and_only_over_https():
+    from osbot import keyboards
+
+    button = keyboards.mini_app_button("https://anwar-os.com/")
+    assert button is not None and button.web_app.url == "https://anwar-os.com/tg?startapp=today"
+    assert keyboards.mini_app_button("http://localhost:3000") is None
+    assert keyboards.mini_app_button("http://web:3000") is None
+    help_rows = keyboards.help_keyboard("https://anwar-os.com").inline_keyboard
+    assert help_rows[-1][0].web_app.url.endswith("/tg?startapp=today")
+    assert keyboards.start_keyboard("http://localhost:3000") is None
+    today = keyboards.today_keyboard({"tasks": [], "url": None}, 0, "https://anwar-os.com")
+    assert today.inline_keyboard[-1][0].web_app is not None

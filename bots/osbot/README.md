@@ -4,10 +4,11 @@ anwar.os's own Telegram bot (aiogram 3, long polling). It serves exactly one
 chat, the owner's (`OSBOT_OWNER_CHAT_ID`); everyone else gets "Sorry, this is a
 private bot."
 
-The menu button in the owner's chat is **Today**: it opens the Today Mini App
-(`<OSBOT_APP_URL>/tg?startapp=today`: tasks, calendar, habits, goals), set at startup
-only when it differs. Sign-in from Telegram must be switched on in anwar.os Settings →
-Telegram. Commands still come up when you type "/".
+**Today Mini App.** `/start`, `/help` and the `/today` card have a **📱 Open Today**
+button that opens the Today Mini App (`<OSBOT_APP_URL>/tg?startapp=today`: tasks,
+calendar, habits, goals). Sign-in from Telegram must be switched on in anwar.os Settings →
+Telegram. Only over https (no button in dev). The menu button stays the command list; a
+Mini App menu button left by an earlier release is put back at startup.
 
 | | |
 |---|---|
@@ -130,7 +131,7 @@ doesn't answer two checks in a row, the bot says so on its own.
 | `OSBOT_API_SECRET` | shared with web, `openssl rand -hex 32` |
 | `OSBOT_OWNER_CHAT_ID` | your chat id (see docs/DEPLOY.md, "Connect osbot") |
 | `BOT_VERSION` | set by the image build |
-| `OSBOT_APP_URL` | optional, default `https://anwar-os.com` (Open anwar.os buttons and the Today Mini App menu button) |
+| `OSBOT_APP_URL` | optional, default `https://anwar-os.com` (Open anwar.os buttons and the 📱 Open Today Mini App button) |
 | `OSBOT_TIMEZONE` | optional, default `Europe/Prague` (times the bot formats itself) |
 
 ## Development

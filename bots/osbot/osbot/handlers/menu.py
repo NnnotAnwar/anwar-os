@@ -6,11 +6,14 @@ from aiogram import F, Router, types
 from aiogram.filters import Command, CommandStart
 
 from .. import texts
-from ..keyboards import help_keyboard, main_menu
+from ..keyboards import help_keyboard, main_menu, start_keyboard
 
 
-async def cmd_start(message: types.Message) -> None:
+async def cmd_start(message: types.Message, app_url: str) -> None:
     await message.answer(texts.WELCOME, reply_markup=main_menu())
+    # The welcome carries the reply keyboard, so the Mini App button needs its own line.
+    if (keyboard := start_keyboard(app_url)) is not None:
+        await message.answer(texts.MINI_APP_LINE, reply_markup=keyboard)
 
 
 async def cmd_help(message: types.Message, app_url: str) -> None:

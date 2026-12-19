@@ -45,8 +45,12 @@ def test_without_command():
 
 async def test_start_welcomes_and_sets_the_main_menu(tg: Tg):
     await tg.send("/start")
-    sent = tg.session.last("SendMessage")
+    welcome, line = tg.session.of("SendMessage")
+    sent = welcome
     assert sent.text == texts.WELCOME
+    # Then a line with the Today Mini App button (the welcome carries the reply keyboard).
+    assert line.text == texts.MINI_APP_LINE
+    assert line.reply_markup.inline_keyboard[0][0].web_app.url == "https://os.example/tg?startapp=today"
     assert isinstance(sent.reply_markup, ReplyKeyboardMarkup)
     assert [b.text for b in sent.reply_markup.keyboard[0]] == ["📅 Today", "➕ Task", "❓ Help"]
     assert sent.reply_markup.is_persistent and sent.reply_markup.input_field_placeholder == texts.PLACEHOLDER
@@ -57,7 +61,11 @@ async def test_help_from_command_and_menu(tg: Tg):
     await tg.send("❓ Help")
     helps = tg.session.of("SendMessage")
     assert [m.text for m in helps] == [texts.HELP, texts.HELP]
-    assert buttons(helps[0].reply_markup) == [("📅 Today", "m:today"), ("↗ Open anwar.os", "https://os.example")]
+    assert buttons(helps[0].reply_markup) == [
+        ("📅 Today", "m:today"),
+        ("↗ Open anwar.os", "https://os.example"),
+        ("📱 Open Today", None),
+    ]
 
 
 async def test_unknown_commands_point_to_help(tg: Tg):
@@ -86,6 +94,7 @@ async def test_today_shows_the_agenda_with_task_buttons(tg: Tg):
         ("🔄 Refresh", "td:0"),
         ("↗ Calendar", "https://os.example/app/calendar"),
         ("↗ Tasks", "https://os.example/app/tasks"),
+        ("📱 Open Today", None),
     ]
 
 

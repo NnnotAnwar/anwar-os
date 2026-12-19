@@ -18,7 +18,7 @@ from aiogram.enums import ParseMode
 
 from . import BOT_NAME, error_report
 from .api import BudgetApi
-from .config import Config
+from .config import DEFAULT_APP_URL, Config
 from .handlers import on_error, routers
 from .heartbeat import heartbeat_loop
 from .middleware import OwnerOnlyMiddleware
@@ -32,10 +32,13 @@ SHUTDOWN_TIMEOUT_SECONDS = 7
 PROFILE_TIMEOUT_SECONDS = 20
 
 
-def build_dispatcher(api: BudgetApi, owner_id: int, tips: TipsMemory | None = None) -> Dispatcher:
+def build_dispatcher(
+    api: BudgetApi, owner_id: int, tips: TipsMemory | None = None, app_url: str = DEFAULT_APP_URL
+) -> Dispatcher:
     # FSM state lives in memory (as before): an /add flow in progress is lost on restart.
     dp = Dispatcher()
     dp["api"] = api  # injected into handlers as the `api` argument
+    dp["app_url"] = app_url  # the Budget Mini App button in /start and /help
     # The last "Tips today?" prompt, shared with its loop (tips.py).
     dp["tips"] = tips if tips is not None else TipsMemory()
     dp.update.outer_middleware(OwnerOnlyMiddleware(owner_id))
@@ -76,9 +79,9 @@ async def run_bot(config: Config) -> None:
             # Never raises (failures are logged); bounded so a slow API can't delay polling long.
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(
-                    setup_bot_profile(bot, owner_id=config.owner_id, app_url=config.app_url), PROFILE_TIMEOUT_SECONDS
+                    setup_bot_profile(bot, owner_id=config.owner_id), PROFILE_TIMEOUT_SECONDS
                 )
-            await _poll_until_stopped(bot, build_dispatcher(api, config.owner_id), api, config, started_at, stop)
+            await _poll_until_stopped(bot, build_dispatcher(api, config.owner_id, app_url=config.app_url), api, config, started_at, stop)
         finally:
             # Idempotent; needed when polling never started or was cancelled.
             await bot.session.close()

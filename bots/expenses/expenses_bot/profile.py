@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 
 from aiogram import Bot
-from aiogram.types import BotCommand, MenuButtonWebApp, WebAppInfo
+from aiogram.types import BotCommand, MenuButtonDefault, MenuButtonWebApp
 
 log = logging.getLogger(__name__)
 
@@ -39,29 +39,20 @@ DESCRIPTION = (
 SHORT_DESCRIPTION = "Personal expense tracker: send “250 coffee”, see where your money goes."
 
 
-# The menu button in the owner's chat opens the Budget Mini App (anwar.os /tg).
-# Commands still come up when you type "/".
-MENU_BUTTON_TEXT = "Budget"
-
-
-def mini_app_url(app_url: str) -> str:
-    return f"{app_url.rstrip('/')}/tg?startapp=budget"
-
-
-async def setup_bot_profile(bot: Bot, *, owner_id: int | None = None, app_url: str | None = None) -> list[str]:
-    """Bring commands, descriptions and (with owner_id and app_url) the owner's menu button up
-    to date; return the names of what changed."""
+async def setup_bot_profile(bot: Bot, *, owner_id: int | None = None) -> list[str]:
+    """Bring commands and descriptions up to date; return the names of what changed. With
+    owner_id, a Mini App menu button in the owner's chat (set by 9b890ee) goes back to the
+    default, the command list; the Mini App opens from a button under /start and /help."""
     changed: list[str] = []
     steps = [
         ("commands", _sync_commands),
         ("description", _sync_description),
         ("short_description", _sync_short_description),
     ]
-    if owner_id is not None and app_url:
-        url = mini_app_url(app_url)
+    if owner_id is not None:
 
         async def _menu(b: Bot) -> bool:
-            return await _sync_menu_button(b, owner_id, url)
+            return await _sync_menu_button(b, owner_id)
 
         steps.append(("menu_button", _menu))
     for name, step in steps:
@@ -98,11 +89,9 @@ async def _sync_short_description(bot: Bot) -> bool:
     return True
 
 
-async def _sync_menu_button(bot: Bot, chat_id: int, url: str) -> bool:
+async def _sync_menu_button(bot: Bot, chat_id: int) -> bool:
     current = await bot.get_chat_menu_button(chat_id=chat_id)
-    if isinstance(current, MenuButtonWebApp) and current.text == MENU_BUTTON_TEXT and current.web_app.url == url:
+    if not isinstance(current, MenuButtonWebApp):
         return False
-    await bot.set_chat_menu_button(
-        chat_id=chat_id, menu_button=MenuButtonWebApp(text=MENU_BUTTON_TEXT, web_app=WebAppInfo(url=url))
-    )
+    await bot.set_chat_menu_button(chat_id=chat_id, menu_button=MenuButtonDefault())
     return True

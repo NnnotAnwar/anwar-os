@@ -34,17 +34,25 @@ router = Router(name="commands")
 
 
 @router.message(CommandStart())
-async def cmd_start(message: types.Message, state: FSMContext) -> None:
+async def cmd_start(message: types.Message, state: FSMContext, app_url: str = "") -> None:
     await end_flow(state)
     first_name = message.from_user.first_name if message.from_user else None
     await message.answer(render.welcome(first_name), reply_markup=keyboards.main_menu())
+    await _mini_app_line(message, app_url)
 
 
 @router.message(Command("help"))
 @router.message(F.text == keyboards.MENU_HELP)
-async def cmd_help(message: types.Message, state: FSMContext, api: BudgetApi) -> None:
+async def cmd_help(message: types.Message, state: FSMContext, api: BudgetApi, app_url: str = "") -> None:
     await end_flow(state)
     await message.answer(render.help_text(await api.currency()), reply_markup=keyboards.main_menu())
+    await _mini_app_line(message, app_url)
+
+
+async def _mini_app_line(message: types.Message, app_url: str) -> None:
+    """The welcome and help carry the reply keyboard, so the Mini App button needs its own line."""
+    if (keyboard := keyboards.mini_app_keyboard(app_url)) is not None:
+        await message.answer(render.MINI_APP_LINE, reply_markup=keyboard)
 
 
 @router.message(Command("cancel"))

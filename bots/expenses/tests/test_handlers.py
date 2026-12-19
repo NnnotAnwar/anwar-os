@@ -276,10 +276,9 @@ def test_profile_texts_fit_telegram_limits():
     assert all(1 <= len(c.description) <= 256 for c in profile.COMMANDS)
 
 
-async def test_menu_button_opens_the_budget_mini_app_and_is_only_written_when_it_differs():
-    from aiogram.types import MenuButtonCommands, MenuButtonWebApp, WebAppInfo
+async def test_a_mini_app_menu_button_goes_back_to_the_command_list():
+    from aiogram.types import MenuButtonCommands, MenuButtonDefault, MenuButtonWebApp, WebAppInfo
 
-    url = "https://example.test/tg?startapp=budget"
     bot = SimpleNamespace(
         get_my_commands=AsyncMock(return_value=profile.COMMANDS),
         set_my_commands=AsyncMock(),
@@ -287,18 +286,21 @@ async def test_menu_button_opens_the_budget_mini_app_and_is_only_written_when_it
         set_my_description=AsyncMock(),
         get_my_short_description=AsyncMock(return_value=SimpleNamespace(short_description=profile.SHORT_DESCRIPTION)),
         set_my_short_description=AsyncMock(),
-        get_chat_menu_button=AsyncMock(return_value=MenuButtonCommands()),
+        get_chat_menu_button=AsyncMock(
+            return_value=MenuButtonWebApp(text="Budget", web_app=WebAppInfo(url="https://example.test/tg"))
+        ),
         set_chat_menu_button=AsyncMock(),
     )
-    assert await profile.setup_bot_profile(bot, owner_id=42, app_url="https://example.test/") == ["menu_button"]
-    bot.set_chat_menu_button.assert_awaited_once()
-    kwargs = bot.set_chat_menu_button.await_args.kwargs
-    assert kwargs["chat_id"] == 42
-    assert kwargs["menu_button"].web_app.url == url
+    assert await profile.setup_bot_profile(bot, owner_id=42) == ["menu_button"]
+    bot.set_chat_menu_button.assert_awaited_once_with(chat_id=42, menu_button=MenuButtonDefault())
 
-    bot.get_chat_menu_button = AsyncMock(
-        return_value=MenuButtonWebApp(text=profile.MENU_BUTTON_TEXT, web_app=WebAppInfo(url=url))
-    )
+    bot.get_chat_menu_button = AsyncMock(return_value=MenuButtonCommands())
     bot.set_chat_menu_button.reset_mock()
-    assert await profile.setup_bot_profile(bot, owner_id=42, app_url="https://example.test") == []
+    assert await profile.setup_bot_profile(bot, owner_id=42) == []
     bot.set_chat_menu_button.assert_not_awaited()
+
+
+def test_mini_app_keyboard_opens_budget_and_only_over_https():
+    markup = keyboards.mini_app_keyboard("https://anwar-os.com/")
+    assert markup.inline_keyboard[0][0].web_app.url == "https://anwar-os.com/tg?startapp=budget"
+    assert keyboards.mini_app_keyboard("http://localhost:3000") is None

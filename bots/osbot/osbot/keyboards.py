@@ -20,6 +20,7 @@ from aiogram.types import (
     InlineKeyboardMarkup,
     KeyboardButton,
     ReplyKeyboardMarkup,
+    WebAppInfo,
 )
 
 from . import texts
@@ -142,6 +143,18 @@ def url_button(text: str, url: str | None) -> InlineKeyboardButton | None:
     return InlineKeyboardButton(text=text, url=url) if url and linkable(url) else None
 
 
+def mini_app_url(app_url: str) -> str:
+    """The Today Mini App (anwar.os /tg), signed in with Telegram."""
+    return f"{app_url.rstrip('/')}/tg?startapp=today"
+
+
+def mini_app_button(app_url: str | None, text: str = "📱 Open Today") -> InlineKeyboardButton | None:
+    """Opens the Today Mini App. Telegram only takes https web_app URLs, so none in dev."""
+    if not app_url or not app_url.startswith("https://") or not linkable(app_url):
+        return None
+    return InlineKeyboardButton(text=text, web_app=WebAppInfo(url=mini_app_url(app_url)))
+
+
 def _rows(*rows: Iterable[InlineKeyboardButton | None]) -> InlineKeyboardMarkup | None:
     kept = [[b for b in row if b is not None] for row in rows]
     kept = [row for row in kept if row]
@@ -166,7 +179,12 @@ def main_menu() -> ReplyKeyboardMarkup:
 
 
 def help_keyboard(app_url: str) -> InlineKeyboardMarkup | None:
-    return _rows([_button("📅 Today", MenuCb(to="today")), url_button("↗ Open anwar.os", app_url)])
+    return _rows([_button("📅 Today", MenuCb(to="today")), url_button("↗ Open anwar.os", app_url)], [mini_app_button(app_url)])
+
+
+def start_keyboard(app_url: str) -> InlineKeyboardMarkup | None:
+    """Under the welcome's follow-up line: the Today Mini App."""
+    return _rows([mini_app_button(app_url)])
 
 
 def force_reply(key: str) -> ForceReply:
@@ -242,6 +260,7 @@ def today_keyboard(data: dict, page: int, app_url: str) -> InlineKeyboardMarkup 
             url_button("↗ Tasks", f"{app_url}/app/tasks") if tasks else None,
         ],
         [url_button(f"💬 Feedback ({new_feedback})", f"{app_url}/app/feedback")] if new_feedback else [],
+        [mini_app_button(app_url)],
     )
 
 

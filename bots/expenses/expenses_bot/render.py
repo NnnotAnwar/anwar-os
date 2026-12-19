@@ -439,3 +439,7 @@ def transfer_undone(transfer: Any) -> str:
         f"↩️ <s>{format_amount(transfer.amount_minor, transfer.currency)} · {_route(transfer)}</s>\n"
         "Transfer undone: both accounts are back as they were."
     )
+
+
+# Under /start and /help, above the Budget Mini App button.
+MINI_APP_LINE = "📱 Budget as an app: add, this month and recent entries in one screen."

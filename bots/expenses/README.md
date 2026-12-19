@@ -94,11 +94,15 @@ Only the owner is served (`BOT_EXPENSES_OWNER_ID`); anyone else gets "This is a 
 bot." and nothing reaches the web app. New expenses go to Budget's default account (the
 first CZK account) in that account's currency, unless typed in another currency (above).
 
-At startup the bot syncs its command list, description and short description via the Bot
-API, and sets the menu button in the owner's chat to **Budget**, which opens the Budget Mini
-App (`<BOT_EXPENSES_APP_URL>/tg?startapp=budget`; sign-in from Telegram must be switched on
-in anwar.os Settings → Telegram). It writes only what differs (`expenses_bot/profile.py`); a
-failure there is logged and does not stop the bot. Commands still come up when you type "/".
+At startup the bot syncs its command list (the menu button), description and short
+description via the Bot API, writing only what differs (`expenses_bot/profile.py`); a
+failure there is logged and does not stop the bot. A Mini App menu button left in the
+owner's chat by an earlier release is put back to the command list.
+
+**Budget Mini App.** `/start` and `/help` end with a **📱 Open Budget** button that opens the
+Budget Mini App (`<BOT_EXPENSES_APP_URL>/tg?startapp=budget`: add, this month, recent
+entries). Sign-in from Telegram must be switched on in anwar.os Settings → Telegram. Only
+over https (no button in dev).
 
 Messages are Telegram HTML (escaped user text), edited in place where possible, every button
 tap is answered, and buttons from old messages (including the numeric-id buttons from the
@@ -153,7 +157,7 @@ bot's own-database days) get a short "expired" answer instead of spinning.
 | `BOT_EXPENSES_API_URL` | yes | web's internal address, `http://web:3000` in the prod compose |
 | `BOT_EXPENSES_API_SECRET` | yes | shared with web, ≥ 32 chars (`openssl rand -hex 32`) |
 | `BOT_EXPENSES_OWNER_ID` | yes | your Telegram user id (the compose falls back to `OSBOT_OWNER_CHAT_ID`, the same number for a private chat) |
-| `BOT_EXPENSES_APP_URL` | no | default `https://anwar-os.com`; the Budget Mini App behind the menu button |
+| `BOT_EXPENSES_APP_URL` | no | default `https://anwar-os.com`; the Budget Mini App button under /start and /help |
 | `BOT_VERSION` | no | shown in the heartbeat; the image bakes the build arg (CI passes the commit SHA) |
 | `HEARTBEAT_FILE` | no | default `/tmp/expenses-bot.heartbeat` |
 
