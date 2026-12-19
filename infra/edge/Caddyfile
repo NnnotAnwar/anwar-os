@@ -27,6 +27,8 @@
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
+		# A site may drop it for paths whose own CSP frame-ancestors allows a
+		# parent (anwar.os: the Telegram Mini Apps, sites/anwar-os.caddy.tmpl).
 		X-Frame-Options "DENY"
 		Cross-Origin-Opener-Policy "same-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"

@@ -50,6 +50,22 @@ describe("contentSecurityPolicy", () => {
   })
 })
 
+describe("Telegram Mini App pages", () => {
+  it("let Telegram Web frame them and Telegram's script run", () => {
+    const d = directives(contentSecurityPolicy("abc", { nodeEnv: "production" }, { miniApp: true }))
+    expect(d["frame-ancestors"]).toEqual(["https://web.telegram.org"])
+    expect(d["script-src"]).toEqual(["'self'", "'nonce-abc'", "'strict-dynamic'", "https://telegram.org"])
+  })
+
+  it("stay closed everywhere else", () => {
+    for (const page of [undefined, {}, { miniApp: false }]) {
+      const d = directives(contentSecurityPolicy("abc", { nodeEnv: "production" }, page))
+      expect(d["frame-ancestors"]).toEqual(["'none'"])
+      expect(d["script-src"]).not.toContain("https://telegram.org")
+    }
+  })
+})
+
 describe("storageOrigins", () => {
   it("uses only the endpoint with path-style addressing", () => {
     expect(storageOrigins({ s3Endpoint: "http://127.0.0.1:55434/", s3Bucket: "b", s3ForcePathStyle: "true" })).toEqual([

@@ -9,6 +9,15 @@ __DOMAIN__ {
 	# header comes after the snippet's, so it's the one sent.
 	header Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
 
+	# The Telegram Mini Apps (/tg, /tg/...) are shown in an iframe by Telegram
+	# Web, so the snippet's X-Frame-Options: DENY must not reach them. Their
+	# Content-Security-Policy (src/core/csp.ts, per request) decides instead:
+	# frame-ancestors https://web.telegram.org there, 'none' on every other
+	# page, which keep X-Frame-Options: DENY as well. A deletion is applied when
+	# the response is written (deferred), after the snippet set the header.
+	@mini_app path /tg /tg/*
+	header @mini_app -X-Frame-Options
+
 	# zstd/gzip for text responses. Streaming (Suspense / PPR) still works:
 	# responses without Content-Length are flushed as they arrive.
 	encode zstd gzip

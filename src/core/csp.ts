@@ -11,7 +11,17 @@
  *
  * Styles allow 'unsafe-inline': React renders style="" attributes and sonner and
  * Base UI inject <style> at runtime. Style injection can't run code.
+ *
+ * Framing: no page may be framed (frame-ancestors 'none'), except the Telegram
+ * Mini App pages (/tg…, `miniApp`), which Telegram Web shows in an iframe:
+ * those allow Telegram Web's origin, and Telegram's script (it is loaded with
+ * the nonce; the host is listed for browsers without 'strict-dynamic').
+ * Decided by path in src/proxy.ts, so nothing a framed page does can open up
+ * another page. The edge drops its X-Frame-Options for /tg… only
+ * (infra/edge/sites/anwar-os.caddy.tmpl).
  */
+
+import { TELEGRAM_FRAME_ANCESTORS, TELEGRAM_SCRIPT_ORIGIN } from "@/lib/telegram-mini-app"
 
 export type CspEnv = {
   /** "development" adds 'unsafe-eval' (React's dev tooling) and ws: for HMR. */
@@ -44,14 +54,25 @@ export const DOI_ORIGINS = ["https://doi.org", "https://api.crossref.org", "http
 /** The Czech business register, for "Look up in ARES" in the Czech ID checker (/tools/czech-ids). */
 export const ARES_ORIGIN = "https://ares.gov.cz"
 
-export function contentSecurityPolicy(nonce: string, env: CspEnv): string {
+export type CspPage = {
+  /** A Telegram Mini App page (/tg…): Telegram Web may frame it, Telegram's script may run. */
+  miniApp?: boolean
+}
+
+export function contentSecurityPolicy(nonce: string, env: CspEnv, { miniApp = false }: CspPage = {}): string {
   const dev = env.nodeEnv === "development"
   const storage = storageOrigins(env)
   const https = env.siteUrl?.startsWith("https://") ?? false
 
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
-    "script-src": ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...(dev ? ["'unsafe-eval'"] : [])],
+    "script-src": [
+      "'self'",
+      `'nonce-${nonce}'`,
+      "'strict-dynamic'",
+      ...(miniApp ? [TELEGRAM_SCRIPT_ORIGIN] : []),
+      ...(dev ? ["'unsafe-eval'"] : []),
+    ],
     "style-src": ["'self'", "'unsafe-inline'", "https://api.fontshare.com"],
     "font-src": ["'self'", "https://cdn.fontshare.com"],
     // Link favicons and project covers come from any https site.
@@ -70,7 +91,8 @@ export function contentSecurityPolicy(nonce: string, env: CspEnv): string {
     "base-uri": ["'self'"],
     "form-action": ["'self'"],
     // Same intent as Caddy's X-Frame-Options: DENY (kept for old browsers).
-    "frame-ancestors": ["'none'"],
+    // Mini App pages: Telegram Web only.
+    "frame-ancestors": miniApp ? TELEGRAM_FRAME_ANCESTORS : ["'none'"],
   }
 
   const policy = Object.entries(directives).map(([name, values]) => `${name} ${[...new Set(values)].join(" ")}`)
