@@ -1,5 +1,6 @@
 import "server-only"
 import { internalApi, InternalApiError, type InternalApiContext } from "@/core/internal-api"
+import { MAX_IMAGE_BASE64, MAX_MESSAGE_CHARS } from "@/modules/assistant/lib/protocol"
 import { OSBOT_SIGNATURE_HEADERS } from "./signature"
 
 // The wrapper every /api/internal/osbot/* handler goes through (the shared
@@ -32,4 +33,15 @@ export const osbotUploadRoute = internalApi({
   secretEnv: "OSBOT_API_SECRET",
   headers: OSBOT_SIGNATURE_HEADERS,
   maxBodyBytes: 6 * 1024 * 1024,
+})
+
+/**
+ * POST assistant: a question can carry one photo (base64, up to MAX_IMAGE_BASE64
+ * characters, ≈ 3 MB) besides its text, so the body may be that much larger.
+ */
+export const osbotAssistantRoute = internalApi({
+  name: "osbot api",
+  secretEnv: "OSBOT_API_SECRET",
+  headers: OSBOT_SIGNATURE_HEADERS,
+  maxBodyBytes: MAX_IMAGE_BASE64 + MAX_MESSAGE_CHARS * 4 + 64 * 1024,
 })

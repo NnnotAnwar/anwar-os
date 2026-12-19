@@ -52,7 +52,8 @@ HELP = (
     "<b>Ask</b>\n"
     "/ask <i>question</i> · ask the AI assistant about your tasks, calendar, money and notes, or have it add things; "
     "every change waits for your ✅ Confirm. Same chat as in the app; /new starts a fresh one. "
-    "Plain messages still go to capture. A voice message captioned /ask, or sent as the answer to /ask, goes to the assistant.\n\n"
+    "Plain messages still go to capture. A voice message captioned /ask, or sent as the answer to /ask, goes to the assistant. "
+    "So does a photo (a receipt, a screenshot), with its caption as the question; it isn't kept.\n\n"
     "<b>Find</b>\n"
     "/find <i>text</i> · search notes, tasks, links, files, ideas and the rest; a number opens the result in the app\n\n"
     "<b>Plan</b>\n"
@@ -401,6 +402,9 @@ ASK_NEW = "🆕 <b>New conversation</b>\nThe last one is still in the app under 
 ASK_NEW_NONE = "🆕 <b>Ready for a new conversation</b>\n/ask to start."
 ASK_STALE = "This question was already answered or replaced by a newer message."
 ASK_WORKING = "⏳ Working on it…"
+PHOTO_TOO_LARGE = "🖼 <b>That picture is too large</b>\nUp to 3 MB; send it as a photo rather than a file and Telegram makes it smaller."
+PHOTO_WRONG_TYPE = "🖼 <b>I can't read that kind of picture</b>\nSend a JPEG, PNG, WebP or GIF, or send it as a photo."
+PHOTO_NOT_DOWNLOADED = "🖼 <b>I couldn't get that picture from Telegram</b>\nSend it again in a moment."
 
 
 def is_ask_prompt(text: str | None) -> bool:

@@ -90,7 +90,8 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
 - **osbot**: forward anything to save it as a task, note, link, idea or calendar event
   (`/event Dentist tue 14-15:30`, with ↩ Undo); voice messages
   (up to 5 minutes, Russian, Czech or English) are transcribed by ElevenLabs and saved to
-  the Inbox with the transcript shown, or go to the assistant when captioned `/ask`; `/ask` the AI
+  the Inbox with the transcript shown, or go to the assistant when captioned `/ask`, and so
+  does a photo captioned `/ask` (seen for that answer only, never stored); `/ask` the AI
   assistant (one ongoing chat, shared with the app; every change waits for ✅ Confirm,
   `/new` starts over); `/find` searches the whole app (a number opens the result); `/today`;
   `/habits` with one-tap check-offs and habit reminders; `/goals` with progress bars and

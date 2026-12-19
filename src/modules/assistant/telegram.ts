@@ -3,11 +3,12 @@ import { z } from "zod"
 import type { Viewer } from "@/core/auth"
 import { modulesFor } from "@/core/module"
 import { claudeClient, claudeConfig, describeClaudeError } from "@/lib/claude"
+import { decodeImage, ImageDataError } from "@/lib/image-data"
 import { modules } from "@/modules/_registry"
 import { runTurn, type EngineStore, type TurnOutcome, type TurnStart } from "./engine"
-import { textOf, titleFrom } from "./lib/history"
+import { textOf, titleFrom, type Block, type StoredMessage } from "./lib/history"
 import { contextLine, SYSTEM_PROMPT } from "./lib/prompt"
-import { MAX_MESSAGE_CHARS, type ConfirmCard, type ToolChip } from "./lib/protocol"
+import { MAX_IMAGE_BASE64, MAX_MESSAGE_CHARS, type ConfirmCard, type ToolChip } from "./lib/protocol"
 import { DISABLED_MESSAGE, overMonthlyLimit, rateLimited } from "./limits"
 import { conversationStore, createConversation, getTelegramConversation } from "./store"
 import { loadTools } from "./tools"
@@ -20,11 +21,20 @@ import { loadTools } from "./tools"
 //     until the bot's /new; it also shows in the web chat list;
 //   - no stream: the bot gets the finished reply in one JSON answer;
 //   - confirm cards become the bot's Confirm / Cancel buttons, and one tap
-//     decides every card of that step at once.
+//     decides every card of that step at once;
+//   - a photo sent with the question is seen during that turn only: the stored
+//     conversation keeps a note in its place (withoutImages), never the photo.
 // Runs inside the internal API's actAs(owner), so every tool goes through RLS.
 
 export const telegramInput = z.union([
-  z.object({ text: z.string().trim().min(1, "Type a question.").max(MAX_MESSAGE_CHARS, "That message is too long.") }).strict(),
+  z
+    .object({
+      text: z.string().trim().max(MAX_MESSAGE_CHARS, "That message is too long.").default(""),
+      /** A photo sent with the question (base64 JPEG/PNG/WebP/GIF): seen this turn, never stored. */
+      image: z.string().max(MAX_IMAGE_BASE64, "That photo is too large.").optional(),
+    })
+    .strict()
+    .refine((input) => Boolean(input.text || input.image), "Type a question."),
   z.object({ decision: z.enum(["approve", "reject"]), card: z.string().min(1).max(100) }).strict(),
 ])
 export type TelegramInput = z.infer<typeof telegramInput>
@@ -63,6 +73,19 @@ function baseUrl() {
   return (process.env.BETTER_AUTH_URL ?? "").replace(/\/+$/, "")
 }
 
+/** What a Telegram photo leaves in the stored conversation. */
+export const PHOTO_NOTE = "[A photo was attached here in Telegram. It was not kept, so it can't be looked at again.]"
+
+/** The message as stored: each image replaced by PHOTO_NOTE. */
+export function withoutImages(content: Block[]): Block[] {
+  return content.map((block) => (block.type === "image" ? { type: "text", text: PHOTO_NOTE } : block))
+}
+
+/** The web chat shows "📷" where the photo was (it has no picture to show). */
+function photoMeta(meta: StoredMessage["meta"]): StoredMessage["meta"] {
+  return { ...meta, hasImage: false, text: meta.text ? `📷 ${meta.text}` : "📷 Photo" }
+}
+
 export async function telegramTurn(owner: Viewer, input: TelegramInput, options: { timeoutMs?: number } = {}): Promise<TelegramReply> {
   if (!modulesFor(modules, owner.role).some((mod) => mod.id === "assistant")) {
     throw new AssistantRefusal(403, "forbidden", "The assistant isn't available to you.")
@@ -83,18 +106,22 @@ export async function telegramTurn(owner: Viewer, input: TelegramInput, options:
     decided = new Set(pending.calls.map((call) => call.id))
     start = { kind: "decisions", decisions: Object.fromEntries(pending.calls.map((call) => [call.id, input.decision])) }
   } else {
-    start = {
-      kind: "message",
-      blocks: [
-        { type: "text", text: contextLine(new Date(), owner.timezone) },
-        { type: "text", text: input.text },
-      ],
-      text: input.text,
-      hasImage: false,
+    // Like the web chat: the photo first, then the time context, then the words.
+    const blocks: Block[] = []
+    if (input.image) {
+      try {
+        const image = decodeImage(input.image)
+        blocks.push({ type: "image", source: { type: "base64", media_type: image.mediaType, data: image.data } })
+      } catch (error) {
+        if (error instanceof ImageDataError) throw new AssistantRefusal(400, "bad_image", error.message)
+        throw error
+      }
     }
+    blocks.push({ type: "text", text: contextLine(new Date(), owner.timezone) }, { type: "text", text: input.text || "(photo)" })
+    start = { kind: "message", blocks, text: input.text, hasImage: blocks[0]?.type === "image" }
     if (!loaded) {
       try {
-        loaded = { conversation: await createConversation(titleFrom(input.text, false), config.chatModel, { telegram: true }), messages: [] }
+        loaded = { conversation: await createConversation(titleFrom(input.text, start.hasImage), config.chatModel, { telegram: true }), messages: [] }
       } catch (error) {
         // Two first messages at once: the other one created it (one Telegram conversation per owner).
         loaded = await getTelegramConversation()
@@ -113,6 +140,12 @@ export async function telegramTurn(owner: Viewer, input: TelegramInput, options:
   const store: EngineStore = {
     ...saved,
     async append(kind, content, meta) {
+      if (kind === "user" && content.some((block) => block.type === "image")) {
+        // A photo from Telegram is seen this turn only: the stored message gets a note in its place
+        // (later turns read that), while this turn's steps keep the photo itself.
+        const stored = await saved.append(kind, withoutImages(content), photoMeta(meta))
+        return { ...stored, content }
+      }
       const message = await saved.append(kind, content, meta)
       if (kind === "assistant") {
         const text = textOf(content).trim()

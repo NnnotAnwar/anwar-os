@@ -122,10 +122,14 @@ class OsbotApi:
 
     # --- the AI assistant (/ask) ---------------------------------------------------
 
-    async def assistant(self, text: str) -> dict[str, Any]:
-        """One turn of the owner's Telegram conversation with the assistant:
+    async def assistant(self, text: str, image: bytes | None = None) -> dict[str, Any]:
+        """One turn of the owner's Telegram conversation with the assistant, optionally with one photo
+        (JPEG/PNG/WebP/GIF, seen that turn only, never stored):
         {"status", "text", "cards": [{"id", "title", "details", "destructive"}], "results", "notices", "url"}."""
-        return await self._request("POST", "/assistant", payload={"text": text}, timeout=ASSISTANT_TIMEOUT)
+        payload: dict[str, Any] = {"text": text}
+        if image is not None:
+            payload["image"] = base64.b64encode(image).decode("ascii")
+        return await self._request("POST", "/assistant", payload=payload, timeout=ASSISTANT_TIMEOUT)
 
     async def assistant_decide(self, decision: str, card: str) -> dict[str, Any]:
         """Answers the open confirm cards (decision: approve | reject); `card` is one of their ids. Same answer as `assistant`."""
