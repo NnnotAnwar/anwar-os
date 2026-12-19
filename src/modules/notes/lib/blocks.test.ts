@@ -276,5 +276,5 @@ describe("any body survives being opened and saved", () => {
       const body = Array.from({ length }, () => pieces[Math.floor(random() * pieces.length)]).join("\n")
       expect(open(body).save(), JSON.stringify(body)).toBe(body)
     }
-  })
+  }, 30_000) // a real editor per body: slow when the whole suite runs in parallel
 })
