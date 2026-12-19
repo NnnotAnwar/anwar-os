@@ -44,6 +44,7 @@ SHUTDOWN_TIMEOUT_SECONDS = 7
 COMMANDS = [
     BotCommand(command="today", description="Today's calendar and due tasks"),
     BotCommand(command="ask", description="Ask the AI assistant (you confirm every change)"),
+    BotCommand(command="find", description="Search notes, tasks, links, files…"),
     BotCommand(command="brief", description="The morning brief: your day in one card"),
     BotCommand(command="week", description="This week in review"),
     BotCommand(command="month", description="This month's report (or /month last)"),

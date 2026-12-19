@@ -92,7 +92,7 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
   (up to 5 minutes, Russian, Czech or English) are transcribed by ElevenLabs and saved to
   the Inbox with the transcript shown, or go to the assistant when captioned `/ask`; `/ask` the AI
   assistant (one ongoing chat, shared with the app; every change waits for ✅ Confirm,
-  `/new` starts over); `/today`;
+  `/new` starts over); `/find` searches the whole app (a number opens the result); `/today`;
   `/habits` with one-tap check-offs and habit reminders; `/goals` with progress bars and
   +1 / Set… for goals that count a number (and a goals line in the brief and the weekly
   review); calendar reminders with

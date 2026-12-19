@@ -53,6 +53,8 @@ HELP = (
     "/ask <i>question</i> · ask the AI assistant about your tasks, calendar, money and notes, or have it add things; "
     "every change waits for your ✅ Confirm. Same chat as in the app; /new starts a fresh one. "
     "Plain messages still go to capture. A voice message captioned /ask, or sent as the answer to /ask, goes to the assistant.\n\n"
+    "<b>Find</b>\n"
+    "/find <i>text</i> · search notes, tasks, links, files, ideas and the rest; a number opens the result in the app\n\n"
     "<b>Plan</b>\n"
     "/today · calendar, due tasks and new feedback, with Done and Tomorrow buttons\n"
     "/brief · the morning brief: calendar, tasks, habits, money and payments in one card\n"

@@ -14,6 +14,7 @@ private bot."
 | `/save <text>` | save to the default destination (Inbox) |
 | `/ask <question>` | the AI assistant (the app's **Assistant**, Claude): reads your tasks, calendar, budget, notes… and answers; without a question, asks for it (ForceReply). "typing…" while it works. A change it wants to make comes as a card (✏️ Create task · Title: …) with ✅ Confirm / ✖️ Cancel and ↗ Open chat; one tap answers every change of that step, then the card shows the outcome (✅ Created task · Buy milk) and the reply follows. One ongoing conversation, also listed in the app; one question at a time. Replies are Claude's light Markdown rendered as Telegram HTML (`markdown.py`). Photos are not sent to it yet |
 | `/new` | the next `/ask` starts a new conversation (the old one stays in the app) |
+| `/find <text>` | the app's global search (the same as ⌘K, every module the owner has): the best 8 across notes, tasks, links, files, ideas and the rest, each a numbered line with the module's icon, title and one fact (a date, an amount), and ↗ 1 … ↗ 8 buttons that open them in the app; "Nothing found" when there is nothing; without text, asks for it (ForceReply) |
 | any message, forward or URL | "Save this to…" 📥 Inbox · ✅ Task · 📝 Note · 🔗 Link · 💡 Idea · 📅 Event · ✕ Cancel |
 | after saving | ↗ Open and ↩ Undo (for 2 hours; Undo offers the other destinations) |
 | voice message | transcribed on the web app (ElevenLabs Speech-to-Text, language detected), then handled like text: `🎙 Heard` + the transcript (with 🤖 Ask the assistant instead), and under it the text saved to the default destination (Inbox) with ↗ Open · ↩ Undo. Captioned `/ask`, sent as the answer to the `/ask` prompt, or starting with "/ask": the transcript goes to the assistant. Up to 5 minutes (longer ones are refused before downloading); without `ELEVENLABS_API_KEY` on web: "Voice messages are off" |
@@ -85,6 +86,7 @@ any mismatch, then acts as the site owner with row-level security on.
 | `GET habits?date=` | the day's habits (default today) for the `/habits` card: `{ date, label, habits: [{ id, name, emoji, done, current }], done, total, url }` |
 | `POST habits/toggle` | `{ id, date? }`: flips one habit for that day, returns `toggled` plus the day's card |
 | `GET habits/nudges`, `POST habits/nudges/ack` | habit reminders and the evening nudge due now; `{ date, reminders: [ids], evening }` once sent |
+| `GET search?q=` | `/find` (`src/modules/osbot/search.ts`): the global search (`src/core/search.ts`) as the owner, flattened and ranked: `{ query, items: [{ module, moduleName, title, meta, url }], more, failed }` (8 at most; `q` up to 100 characters) |
 | `GET goals` | this year's active goals for the `/goals` card (`src/modules/osbot/goals.ts`): `{ year, yearPercent, goals: [{ id, title, label, percent, pace, measurable, current, target, unit, url }], total, url }` (10 at most; `total` counts all) |
 | `POST goals/log` | `{ id, by }` (+1 sends `by: 1`): through the goals module's `logProgress`; returns `{ goal, …the card }`; 404 `gone` when the goal was deleted |
 | `POST goals/set` | `{ id, value }` (Set…): through `setProgress`; the same answer |

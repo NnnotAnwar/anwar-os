@@ -259,6 +259,12 @@ class OsbotApi:
         data = await self._request("POST", "/habits/nudges/ack", payload={"date": date, "reminders": reminders, "evening": evening})
         return int(data["acked"])
 
+    # --- search (/find) -------------------------------------------------------------
+
+    async def find(self, query: str) -> dict[str, Any]:
+        """The app's global search: {"query", "items": [{"module", "moduleName", "title", "meta", "url"}], "more", "failed"}."""
+        return await self._request("GET", "/search", params={"q": query})
+
     # --- goals (goals.py) -----------------------------------------------------------
 
     async def goals(self) -> dict[str, Any]:
