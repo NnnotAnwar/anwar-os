@@ -104,6 +104,21 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
   transaction; day / week / month summaries, history and CSV export. On work days it
   asks for the day's tips at 23:30 and saves the reply as income.
 
+**Telegram Mini Apps** (`/tg`, opened from the bots): each bot has its own small screen
+inside Telegram, in the app's look and following Telegram's light or dark theme, with
+Telegram's own main and back buttons.
+
+- **Budget** (expense bot, `/tg/budget`): quick add with money out / in, category chips
+  (most used first), note, date and an account picker when accounts use more than one
+  currency; this month against last month, category bars and limits with what's left;
+  recent transactions, tap to edit or delete.
+- **Today** (osbot, `/tg/today`): today's and overdue tasks (tick, move to tomorrow, quick
+  add), today's calendar, habits as tick buttons with streaks, active goals with +1.
+- Each has "Open full app ↗" to the same section in the browser. Signing in is off until
+  you switch on **Settings → Telegram → Sign in from Telegram**: then your Telegram account
+  is the way in (Telegram's signed launch data, checked against the bot's token and your
+  user id; no passkey or 2FA step). Setup: [DEPLOY.md §22](docs/DEPLOY.md#22-telegram-mini-apps).
+
 ## Architecture
 
 ```mermaid
@@ -123,7 +138,8 @@ flowchart LR
 
 - **Security first:** the app connects as `os_app`, which can't bypass RLS; every query
   runs as the viewer and every table is owner-scoped (`db/tests` tries to break it).
-  Sign-up is closed; the owner signs in with a password plus TOTP, or a passkey.
+  Sign-up is closed; the owner signs in with a password plus TOTP, or a passkey (and,
+  when switched on, from the bots' Telegram Mini Apps).
   Nonce-based CSP, security headers at the edge, rate limits stored in Postgres.
 - **Modules** live in `src/modules/<id>/` and plug in through one manifest: routes,
   widgets, search, quick-create and typed actions (also what the bots call).

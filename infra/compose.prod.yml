@@ -104,6 +104,13 @@ services:
       # Expense bot (bots/expenses). Turns on the signed internal Budget API
       # (/api/internal/budget-bot/*) the bot calls; empty = that API answers 404.
       BOT_EXPENSES_API_SECRET: ${BOT_EXPENSES_API_SECRET:-}
+      # Telegram Mini Apps (/tg, docs/DEPLOY.md "Telegram Mini Apps"): web checks
+      # the initData each bot's Mini App sends with that bot's token, and that
+      # the user is the owner (OSBOT_TOKEN / OSBOT_OWNER_CHAT_ID above for osbot).
+      # Web never calls the Telegram API with this token. Empty = that bot's Mini
+      # App can't sign in.
+      BOT_EXPENSES_TOKEN: ${BOT_EXPENSES_TOKEN:-}
+      BOT_EXPENSES_OWNER_ID: ${BOT_EXPENSES_OWNER_ID:-${OSBOT_OWNER_CHAT_ID:-}}
       # Control panel (/app/ops). Empty URL = "Control panel not connected".
       OPS_AGENT_URL: ${OPS_AGENT_URL:-}
       OPS_AGENT_SECRET: ${OPS_AGENT_SECRET:-}

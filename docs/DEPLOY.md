@@ -708,11 +708,11 @@ different values:
 | `Strict-Transport-Security` | `infra/edge/Caddyfile` | 1 year, `includeSubDomains` |
 | `X-Content-Type-Options` | `infra/edge/Caddyfile` | `nosniff` |
 | `Referrer-Policy` | `infra/edge/Caddyfile` | `strict-origin-when-cross-origin` (the files `raw` route sends `no-referrer` itself) |
-| `X-Frame-Options` | `infra/edge/Caddyfile` | `DENY`, for old browsers; the CSP's `frame-ancestors 'none'` says the same |
+| `X-Frame-Options` | `infra/edge/Caddyfile`, removed for `/tg` and `/tg/*` in `infra/edge/sites/anwar-os.caddy.tmpl` | `DENY`, for old browsers; the CSP's `frame-ancestors 'none'` says the same. The Telegram Mini Apps (§22) don't get it: Telegram Web frames them, and their CSP decides |
 | `Cross-Origin-Opener-Policy` | `infra/edge/Caddyfile` | `same-origin` |
 | `Permissions-Policy` | `infra/edge/Caddyfile`, overridden in `infra/edge/sites/anwar-os.caddy.tmpl` | camera, microphone, geolocation, payment, usb off (passkeys use WebAuthn, which isn't listed, so it stays allowed); anwar.os allows `camera=(self)` for the document scanner's viewfinder |
 | `Server`, `X-Powered-By` | removed by Caddy | Next's `X-Powered-By` is also off (`poweredByHeader: false`) |
-| `Content-Security-Policy` (pages) | `src/proxy.ts` → `src/core/csp.ts` | per request, fresh nonce: `script-src 'self' 'nonce-…' 'strict-dynamic'`, Fontshare for styles/fonts, `https:` images, the `S3_ENDPOINT` origin (and `bucket.host` when not path-style) for uploads and previews, `frame-ancestors 'none'`, `upgrade-insecure-requests` |
+| `Content-Security-Policy` (pages) | `src/proxy.ts` → `src/core/csp.ts` | per request, fresh nonce: `script-src 'self' 'nonce-…' 'strict-dynamic'`, Fontshare for styles/fonts, `https:` images, the `S3_ENDPOINT` origin (and `bucket.host` when not path-style) for uploads and previews, `frame-ancestors 'none'`, `upgrade-insecure-requests`. Mini App pages (`/tg…`, by path): `frame-ancestors https://web.telegram.org` and Telegram's script host |
 | `Content-Security-Policy` (`/sw.js`, `/offline.html`) | `next.config.ts` | static strict policies; these files skip the proxy |
 | `Cache-Control` for `/sw.js` | `next.config.ts` | `no-cache`, so a deploy's worker is picked up |
 
@@ -1068,3 +1068,81 @@ with a bearer token and caches the answer for 15 minutes; the browser never sees
 2. Check: **Analytics → Shiftella** shows the numbers. "Shiftella isn't connected" means
    the variables are empty; "Shiftella didn't answer" means the function is down, not
    deployed, or the tokens differ (it answers 401).
+
+## 22. Telegram Mini Apps
+
+Each bot opens its own small screen inside Telegram (code in `src/app/tg/`):
+
+| Bot | Mini App | Shows |
+|---|---|---|
+| Expense bot | `/tg/budget` | quick add (out / in, category chips, note, date, account when there are several currencies), this month vs last month, category bars, limits, recent transactions with edit and delete |
+| osbot | `/tg/today` | today's and overdue tasks (tick, tomorrow, quick add), today's calendar, habits with streaks, active goals with +1 |
+
+Both open at `/tg`, which signs in and then forwards to the screen named by `startapp`:
+`budget`, `budget-month`, `budget-recent`, `today` (or `tasks`), `calendar`, `habits`,
+`goals` (`src/lib/telegram-mini-app.ts`). Each screen has "Open full app ↗", which opens
+the matching `/app` page in the system browser, where the browser's own sign-in applies.
+
+### How signing in works
+
+1. Telegram opens `https://anwar-os.com/tg?startapp=…`. Already signed in: straight on.
+2. Otherwise the page posts `Telegram.WebApp.initData` (the launch data Telegram signs
+   for the bot) to `/api/auth/telegram/sign-in`, a Better Auth endpoint
+   (`src/lib/telegram-sign-in.ts`).
+3. web checks the HMAC with each configured bot's token (constant-time; `OSBOT_TOKEN`,
+   `BOT_EXPENSES_TOKEN`), that `auth_date` is under 5 minutes old, that the Telegram user
+   is that bot's owner (`OSBOT_OWNER_CHAT_ID`; `BOT_EXPENSES_OWNER_ID`, defaulting to it),
+   that **Settings → Telegram → Sign in from Telegram** is on, and that this initData
+   hasn't signed in before (one use, counted in `auth.rate_limit`). 5 attempts per minute
+   per address.
+4. It creates an ordinary Better Auth session for the site owner (same cookie, 30 days,
+   listed and revocable like any other) and answers with the page to open.
+
+**Trade-off:** with the switch on, the owner's Telegram account is a way into anwar.os on
+its own: no passkey, password or 2FA code. Anyone who controls that Telegram account (a
+stolen phone with Telegram unlocked, a hijacked session) gets in. The switch is off by
+default; turning it on needs a recent sign-in, like adding a passkey. Turning it off stops
+new Telegram sign-ins; sessions already made stay until they expire or you sign out.
+
+### Switch it on
+
+1. **web needs the tokens.** osbot's are already there (`OSBOT_TOKEN`,
+   `OSBOT_OWNER_CHAT_ID`, §14). For the expense bot, `compose.prod.yml` now passes
+   `BOT_EXPENSES_TOKEN` and `BOT_EXPENSES_OWNER_ID` (from the same `infra/.env` as the bot)
+   to web as well; nothing to add if §13 is done. web never calls Telegram with it, it
+   only checks signatures. `deploy.sh <sha>` (the normal deploy) applies it.
+2. **Settings → Telegram → Mini Apps → Sign in from Telegram**: on. It lists which bots'
+   Mini Apps this server accepts. If it says "Confirm it's you first", sign in again.
+3. **BotFather**, for each bot (`/mybots` → the bot → Bot Settings):
+   - *Configure Mini App* → Enable → URL `https://anwar-os.com/tg?startapp=budget` (expense
+     bot) or `https://anwar-os.com/tg?startapp=today` (osbot). That's the bot's main Mini
+     App: the "Open" button on its profile and `t.me/<bot>?startapp=<page>` links.
+   - *Menu Button* → the same URL, with a label ("Budget", "Today"), for the button next
+     to the message field.
+   Bot messages can also carry `web_app` buttons with any `/tg?startapp=…` URL.
+4. **Edge (Telegram Web only).** The phone and desktop Telegram apps open Mini Apps in
+   their own webview and work without this. Telegram Web (web.telegram.org) shows them in
+   an iframe, which the shared `X-Frame-Options: DENY` forbids, so the site file
+   `infra/edge/sites/anwar-os.caddy.tmpl` removes that header for `/tg` and `/tg/*` (their
+   CSP allows only `https://web.telegram.org` as a parent; every other page keeps `DENY`
+   and `frame-ancestors 'none'`). `deploy.sh` renders that file and reloads the edge Caddy
+   on every deploy, so the normal deploy applies it; nothing to run by hand. To apply it
+   before a deploy, or after editing the template on the server:
+   ```bash
+   cd /opt/anwar-os/repo/infra
+   sed "s/__DOMAIN__/$(sed -n 's/^DOMAIN=//p' .env | tail -n 1)/g" edge/sites/anwar-os.caddy.tmpl > /opt/edge/sites/anwar-os.caddy
+   edge exec caddy caddy reload --config /etc/caddy/base/Caddyfile --adapter caddyfile
+   ```
+   Check: `curl -sI https://anwar-os.com/tg | grep -i -E 'x-frame|frame-ancestors'` shows
+   only the CSP with `frame-ancestors https://web.telegram.org`, while
+   `curl -sI https://anwar-os.com/ | grep -i x-frame` still shows `DENY`.
+   The shared `infra/edge/Caddyfile` itself is unchanged apart from a comment.
+5. Check: open the bot, tap its Mini App. The first time it signs in and lands on Budget
+   or Today; "Couldn't sign you in" says why (switch off, wrong account, too old: close
+   and reopen).
+
+Inside Telegram Web the session cookie is `SameSite=None; Partitioned` (a cookie only for
+pages framed by Telegram Web); browsers that block every third-party cookie (Safari) can't
+keep it, and the page says so: use the Telegram app there. Elsewhere it is the normal
+`SameSite=Lax` cookie. Migration `0077_telegram_sign_in` adds
+`osbot_settings.telegram_sign_in` (default off).
