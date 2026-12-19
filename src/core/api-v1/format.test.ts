@@ -69,11 +69,13 @@ describe("Shortcuts API text", () => {
   it("confirms an expense with today's total", () => {
     const expense: BotExpense = {
       id: "e1",
+      kind: "expense",
       amountMinor: 25000,
       currency: "CZK",
       categoryId: "c1",
       categoryName: "Eating out",
       note: "coffee",
+      original: null,
       occurredOn: "2026-11-24",
       recordedAt: "2026-11-24T09:00:00Z",
       accountId: "a1",

@@ -1,5 +1,5 @@
 import "server-only"
-import { and, desc, eq, gte, isNull, lt, lte, sql, type SQL } from "drizzle-orm"
+import { and, desc, eq, gt, gte, isNull, lt, lte, sql, type SQL } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer } from "@/core/auth"
 import { InternalApiError } from "@/core/internal-api"
@@ -8,13 +8,26 @@ import {
   budgetAccounts as a,
   budgetBotHeartbeats as hb,
   budgetCategories as c,
+  budgetSettings as s,
   budgetTransactions as t,
 } from "@/db/schema"
 import { actions } from "../actions"
+import { convertOn } from "../fx/convert"
+import { rateBookFor } from "../fx/rates"
 import { addDaysIso, monthOf, monthRange, parseIsoDate, todayIn } from "../lib/dates"
 import { defaultAccountId, parseQuickAdd } from "../lib/quick-add"
 import { BudgetInputError, type Account } from "../schema"
-import { rankCategories, toBotExpense, type BotCategory, type BotExpense, type CurrencyTotals } from "./lib"
+import {
+  ORIGINAL_NOTE_SQL,
+  rankCategories,
+  toBotExpense,
+  withOriginal,
+  type BotCategory,
+  type BotExpense,
+  type CurrencyTotals,
+  type EntryKind,
+  type OriginalAmount,
+} from "./lib"
 import { limitForExpense, type BotLimit } from "./limits"
 
 // What the expense bot (bots/expenses) can do in Budget, as the site owner.
@@ -22,6 +35,14 @@ import { limitForExpense, type BotLimit } from "./limits"
 // updateTransaction, deleteTransactions, importTransactions, ensureSetup) and
 // its quick-add parser; the reads here are the bot's views of the same tables.
 // Every query runs inside asViewer(), so RLS scopes it to the owner.
+//
+// The bot logs spending and, since "+25000 salary", income: an entry of kind
+// "expense" or "income". Lists, summaries and the picker order stay
+// spending-only; a single entry (card, edit, undo) can be either.
+//
+// Other currencies: "12 eur lunch" goes into an open account in EUR when there
+// is one; otherwise into the default account, converted at the ČNB rate of
+// its day, with "12.00 EUR" kept at the end of the note (lib.ts, OriginalAmount).
 
 /** Bot heartbeats older than this mean "not connected". The bot beats every 60 s. */
 export const HEARTBEAT_STALE_MS = 3 * 60_000
@@ -31,9 +52,19 @@ const USAGE_DAYS = 90
 const isoDate = z.string().refine((v) => parseIsoDate(v) !== null, "Use a real date (YYYY-MM-DD).")
 const spent = z.number().int().positive("The amount must be above zero.").max(1e13, "That amount is too large.")
 const note = z.string().trim().max(500, "Keep the note under 500 characters.")
+/** The currency the amount was typed in ("12 eur" → EUR); default: the account's. */
+export const currencyCode = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z]{3}$/, "Use a three-letter currency code, e.g. EUR.")
+const entryKind = z.enum(["expense", "income"])
 
 /** A spending transaction (money out, not a transfer leg). */
 const isExpense = and(lt(t.amountMinor, 0), isNull(t.transferId))!
+/** Money out or in that isn't a transfer leg: what a card can show, edit or undo. */
+const isEntry = isNull(t.transferId)
+const ofKind = (kind: EntryKind) => (kind === "income" ? and(gt(t.amountMinor, 0), isNull(t.transferId))! : isExpense)
 
 // ---------------------------------------------------------------------------
 // Reads
@@ -52,60 +83,98 @@ const expenseColumns = {
   accountName: a.name,
 }
 
-async function selectExpenses(tx: Tx, where: SQL | undefined, { limit, offset = 0, newestFirst = true }: { limit: number; offset?: number; newestFirst?: boolean }) {
+async function selectExpenses(
+  tx: Tx,
+  where: SQL | undefined,
+  { limit, offset = 0, newestFirst = true, only = isExpense }: { limit: number; offset?: number; newestFirst?: boolean; only?: SQL },
+) {
   const order = newestFirst ? [desc(t.occurredOn), desc(t.createdAt), desc(t.id)] : [t.occurredOn, t.createdAt, t.id]
   const rows = await tx
     .select(expenseColumns)
     .from(t)
     .innerJoin(a, eq(a.id, t.accountId))
     .leftJoin(c, eq(c.id, t.categoryId))
-    .where(and(isExpense, where))
+    .where(and(only, where))
     .orderBy(...order)
     .limit(limit)
     .offset(offset)
   return rows.map(toBotExpense)
 }
 
-async function findExpense(tx: Tx, id: string): Promise<BotExpense | null> {
-  const [row] = await selectExpenses(tx, eq(t.id, id), { limit: 1 })
-  return row ?? null
+/** One expense or income entry (not a transfer leg), with its stored note (original amount included). */
+async function findEntry(tx: Tx, id: string): Promise<{ entry: BotExpense; storedNote: string; tags: string[] } | null> {
+  const [row] = await tx
+    .select({ ...expenseColumns, tags: t.tags })
+    .from(t)
+    .innerJoin(a, eq(a.id, t.accountId))
+    .leftJoin(c, eq(c.id, t.categoryId))
+    .where(and(isEntry, eq(t.id, id)))
+  if (!row) return null
+  const { tags, ...rest } = row
+  return { entry: toBotExpense(rest), storedNote: row.note, tags }
 }
 
 const GONE = "That expense doesn't exist any more."
 
-async function requireExpense(id: string): Promise<BotExpense> {
-  const row = await asViewer((tx) => findExpense(tx, id))
+async function requireEntry(id: string) {
+  const row = await asViewer((tx) => findEntry(tx, id))
   if (!row) throw new InternalApiError(404, "gone", GONE)
   return row
 }
 
-/** Spent per currency today and in the current month (in the owner's timezone). */
-export async function runningTotals(timezone: string): Promise<{ today: string; month: string; day: CurrencyTotals; monthTotals: CurrencyTotals }> {
+const requireExpense = async (id: string): Promise<BotExpense> => (await requireEntry(id)).entry
+
+async function baseCurrency(tx: Tx): Promise<string> {
+  const [row] = await tx.select({ currency: s.baseCurrency }).from(s).limit(1)
+  return row?.currency ?? "CZK"
+}
+
+/**
+ * Spent per currency today and in the current month, and received this month
+ * (in the owner's timezone; transfers left out). Other currencies count in the
+ * base currency at the ČNB rate of their day (per currency and day), like
+ * Budget's own reports; one without a rate stays in its own currency.
+ */
+export async function runningTotals(
+  timezone: string,
+): Promise<{ today: string; month: string; day: CurrencyTotals; monthTotals: CurrencyTotals; monthIncome: CurrencyTotals }> {
   const today = todayIn(timezone)
   const month = monthOf(today)
   const { from, to } = monthRange(month)
-  const rows = await asViewer((tx) =>
-    tx
+  const { base, rows } = await asViewer(async (tx) => ({
+    base: await baseCurrency(tx),
+    rows: await tx
       .select({
         currency: t.currency,
-        day: sql<string>`coalesce(-sum(${t.amountMinor}) filter (where ${t.occurredOn} = ${today}), 0)`,
-        month: sql<string>`coalesce(-sum(${t.amountMinor}), 0)`,
+        day: t.occurredOn,
+        spent: sql<string>`coalesce(-sum(${t.amountMinor}) filter (where ${t.amountMinor} < 0), 0)`,
+        received: sql<string>`coalesce(sum(${t.amountMinor}) filter (where ${t.amountMinor} > 0), 0)`,
       })
       .from(t)
-      .where(and(isExpense, gte(t.occurredOn, from), lte(t.occurredOn, to)))
-      .groupBy(t.currency),
-  )
+      .where(and(isEntry, gte(t.occurredOn, from), lte(t.occurredOn, to)))
+      .groupBy(t.currency, t.occurredOn),
+  }))
+  const foreign = rows.filter((r) => r.currency !== base)
+  const book = foreign.length ? await rateBookFor(foreign.map((r) => ({ currency: r.currency, day: r.day })), base) : null
   const day: CurrencyTotals = {}
   const monthTotals: CurrencyTotals = {}
-  for (const row of rows) {
-    if (Number(row.day)) day[row.currency] = Number(row.day)
-    if (Number(row.month)) monthTotals[row.currency] = Number(row.month)
+  const monthIncome: CurrencyTotals = {}
+  const add = (into: CurrencyTotals, minor: number, row: { currency: string; day: string }) => {
+    if (!minor) return
+    const converted = row.currency !== base && book ? convertOn(book, minor, row.currency, row.day, base) : null
+    const currency = converted ? base : row.currency
+    into[currency] = (into[currency] ?? 0) + (converted ? converted.minor : minor)
   }
-  return { today, month, day, monthTotals }
+  for (const row of rows) {
+    add(monthTotals, Number(row.spent), row)
+    add(monthIncome, Number(row.received), row)
+    if (row.day === today) add(day, Number(row.spent), row)
+  }
+  return { today, month, day, monthTotals, monthIncome }
 }
 
 type Totals = Awaited<ReturnType<typeof runningTotals>>
-const totalsJson = (x: Totals) => ({ today: x.today, month: x.month, day: x.day, monthTotals: x.monthTotals })
+const totalsJson = (x: Totals) => ({ today: x.today, month: x.month, day: x.day, monthTotals: x.monthTotals, monthIncome: x.monthIncome })
 
 // ---------------------------------------------------------------------------
 // Setup: accounts, categories, defaults
@@ -120,6 +189,8 @@ export type BotSetup = {
   accounts: Pick<Account, "id" | "name" | "kind" | "currency" | "balanceMinor">[]
   /** Expense categories, most used in the last 90 days first. */
   categories: BotCategory[]
+  /** Income categories, most used in the last 90 days first. */
+  incomeCategories: BotCategory[]
 }
 
 export async function setup(timezone: string): Promise<BotSetup> {
@@ -136,22 +207,24 @@ export async function setup(timezone: string): Promise<BotSetup> {
           lastUsedAt: sql<string>`max(${t.createdAt})::text`,
         })
         .from(t)
-        .where(and(isExpense, gte(t.occurredOn, addDaysIso(today, -USAGE_DAYS)), sql`${t.categoryId} is not null`))
+        .where(and(isEntry, gte(t.occurredOn, addDaysIso(today, -USAGE_DAYS)), sql`${t.categoryId} is not null`))
         .groupBy(t.categoryId),
     ),
   ])
-  const expense = categories.filter((x) => x.kind === "expense")
   const names = new Map(categories.map((x) => [x.id, x.name]))
-  const ranked = rankCategories(
-    expense.map((x) => ({
-      id: x.id,
-      name: x.name,
-      parentId: x.parentId,
-      parentName: x.parentId ? (names.get(x.parentId) ?? null) : null,
-      color: x.color,
-    })),
-    usage.map((u) => ({ categoryId: u.categoryId!, uses: u.uses, lastUsedAt: u.lastUsedAt })),
-  )
+  const ranked = (kind: EntryKind) =>
+    rankCategories(
+      categories
+        .filter((x) => x.kind === kind)
+        .map((x) => ({
+          id: x.id,
+          name: x.name,
+          parentId: x.parentId,
+          parentName: x.parentId ? (names.get(x.parentId) ?? null) : null,
+          color: x.color,
+        })),
+      usage.map((u) => ({ categoryId: u.categoryId!, uses: u.uses, lastUsedAt: u.lastUsedAt })),
+    )
   const defaultId = defaultAccountId(accounts)
   return {
     timezone,
@@ -159,7 +232,8 @@ export async function setup(timezone: string): Promise<BotSetup> {
     defaultAccountId: defaultId,
     currency: accounts.find((x) => x.id === defaultId)?.currency ?? "CZK",
     accounts: accounts.map(({ id, name, kind, currency, balanceMinor }) => ({ id, name, kind, currency, balanceMinor })),
-    categories: ranked,
+    categories: ranked("expense"),
+    incomeCategories: ranked("income"),
   }
 }
 
@@ -174,11 +248,11 @@ export async function accountFor(requested: string | null | undefined, preloaded
   return id
 }
 
-async function checkCategory(categoryId: string | null) {
+async function checkCategory(categoryId: string | null, kind: EntryKind = "expense") {
   if (!categoryId) return
   const [row] = await asViewer((tx) => tx.select({ kind: c.kind, archived: c.archived }).from(c).where(eq(c.id, categoryId)))
   if (!row || row.archived) throw new InternalApiError(422, "no_category", "That category doesn't exist any more.")
-  if (row.kind !== "expense") throw new InternalApiError(422, "no_category", "Pick a spending category.")
+  if (row.kind !== kind) throw new InternalApiError(422, "no_category", kind === "income" ? "Pick an income category." : "Pick a spending category.")
 }
 
 /** Budget's own errors ("That account or category doesn't exist any more.") reach the bot as 422s. */
@@ -192,6 +266,39 @@ export async function budget<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 // ---------------------------------------------------------------------------
+// Other currencies
+// ---------------------------------------------------------------------------
+
+/** `amountMinor` of `from` in `to` at the ČNB rate of `day` (Budget's rule, fx/convert.ts). */
+async function convertAmount(amountMinor: number, from: string, to: string, day: string): Promise<number> {
+  const book = await rateBookFor([{ currency: from, day }], to)
+  const result = convertOn(book, amountMinor, from, day, to)
+  if (!result) {
+    throw new InternalApiError(422, "no_rate", `There's no ČNB rate for ${from} right now. Try again later, or send the amount in ${to}.`)
+  }
+  return result.minor
+}
+
+type Placement = { accountId: string; amountMinor: number; original: OriginalAmount | null }
+
+/**
+ * Where an amount typed in `currency` goes: the chosen account when it is in
+ * that currency; else (unless the account was named) the first open account in
+ * that currency; else the chosen account, converted, keeping the original.
+ */
+async function place(
+  amountMinor: number,
+  currency: string | undefined,
+  { accountId, named, accounts, day }: { accountId: string; named: boolean; accounts: Account[]; day: string },
+): Promise<Placement> {
+  const account = accounts.find((x) => x.id === accountId)
+  if (!currency || !account || account.currency === currency) return { accountId, amountMinor, original: null }
+  const inCurrency = named ? undefined : accounts.find((x) => x.currency === currency)
+  if (inCurrency) return { accountId: inCurrency.id, amountMinor, original: null }
+  return { accountId, amountMinor: await convertAmount(amountMinor, currency, account.currency, day), original: { amountMinor, currency } }
+}
+
+// ---------------------------------------------------------------------------
 // Create
 // ---------------------------------------------------------------------------
 
@@ -201,20 +308,31 @@ export const quickInput = z.object({
   /** true: when no category is clear, save nothing and say so (the bot then shows its picker). */
   requireCategory: z.boolean().default(true),
   accountId: z.uuid().nullable().optional(),
+  currency: currencyCode.optional(),
+  /** "income": money in ("+25000 salary"), matched among income categories. */
+  kind: entryKind.default("expense"),
 })
 
 export type QuickResult =
   | { status: "created"; expense: BotExpense; totals: ReturnType<typeof totalsJson>; limit: BotLimit | null; matchedBy: "name" | "note" | null }
-  | { status: "needs_category"; draft: { amountMinor: number; note: string; occurredOn: string; currency: string } }
+  | { status: "needs_category"; draft: { kind: EntryKind; amountMinor: number; note: string; occurredOn: string; currency: string } }
 
-/** The category the owner filed this exact note under most often (case-insensitive), if any. */
-async function learnedCategory(tx: Tx, noteText: string): Promise<string | null> {
+/** The category of this kind the owner filed this exact note under most often (case-insensitive), if any. */
+async function learnedCategory(tx: Tx, noteText: string, kind: EntryKind): Promise<string | null> {
   if (!noteText) return null
   const [row] = await tx
     .select({ categoryId: t.categoryId })
     .from(t)
     .innerJoin(c, eq(c.id, t.categoryId))
-    .where(and(isExpense, eq(c.kind, "expense"), eq(c.archived, false), sql`lower(${t.note}) = lower(${noteText})`))
+    .where(
+      and(
+        ofKind(kind),
+        eq(c.kind, kind),
+        eq(c.archived, false),
+        // "lunch · 12.00 EUR" was "lunch" too.
+        sql`lower(regexp_replace(${t.note}, ${ORIGINAL_NOTE_SQL}, '')) = lower(${noteText})`,
+      ),
+    )
     .groupBy(t.categoryId)
     .orderBy(sql`count(*) desc`, sql`max(${t.createdAt}) desc`)
     .limit(1)
@@ -222,10 +340,11 @@ async function learnedCategory(tx: Tx, noteText: string): Promise<string | null>
 }
 
 /**
- * Parses one line with Budget's quick-add parser, restricted to spending: the
- * category from the words after the amount, else the one this note was filed
- * under before. Creates the expense, or with requireCategory and nothing clear,
- * returns the parsed draft for the bot's category picker.
+ * Parses one line with Budget's quick-add parser, restricted to one kind
+ * (spending unless kind is "income"): the category from the words after the
+ * amount, else the one this note was filed under before. Creates the entry, or
+ * with requireCategory and nothing clear, returns the parsed draft for the
+ * bot's category picker.
  */
 export async function quickAdd(input: z.infer<typeof quickInput>, timezone: string): Promise<QuickResult> {
   // The first thing a new owner may ever do in Budget: seed its defaults (a no-op afterwards).
@@ -237,33 +356,33 @@ export async function quickAdd(input: z.infer<typeof quickInput>, timezone: stri
   ])
   const accountId = await accountFor(input.accountId, accounts)
   const parsed = parseQuickAdd(input.text, {
-    categories: categories.filter((x) => x.kind === "expense"),
+    categories: categories.filter((x) => x.kind === input.kind),
     accounts,
     today,
     defaultAccountId: accountId,
   })
   if (!parsed.ok) throw new InternalApiError(400, "invalid_input", parsed.error)
-  if (parsed.amountMinor > 0) throw new InternalApiError(422, "not_expense", "The bot logs spending. Add income in Budget.")
+  if (input.kind === "expense" && parsed.amountMinor > 0) throw new InternalApiError(422, "not_expense", "The bot logs spending. Add income in Budget.")
 
   let categoryId = parsed.categoryId
   let matchedBy: "name" | "note" | null = categoryId ? "name" : null
   if (!categoryId) {
-    categoryId = await asViewer((tx) => learnedCategory(tx, parsed.note))
+    categoryId = await asViewer((tx) => learnedCategory(tx, parsed.note, input.kind))
     if (categoryId) matchedBy = "note"
   }
-  const account = accounts.find((x) => x.id === parsed.accountId)
+  const amountMinor = Math.abs(parsed.amountMinor)
+  const target = parsed.accountId ?? accountId
   if (!categoryId && input.requireCategory) {
+    const account = accounts.find((x) => x.id === target)
     return {
       status: "needs_category",
-      draft: { amountMinor: -parsed.amountMinor, note: parsed.note, occurredOn: parsed.occurredOn, currency: account?.currency ?? "CZK" },
+      draft: { kind: input.kind, amountMinor, note: parsed.note, occurredOn: parsed.occurredOn, currency: input.currency ?? account?.currency ?? "CZK" },
     }
   }
-  const expense = await insertExpense(
-    { amountMinor: -parsed.amountMinor, categoryId, note: parsed.note, occurredOn: parsed.occurredOn, tags: parsed.tags },
-    parsed.accountId ?? accountId,
-    timezone,
-  )
-  return { status: "created", matchedBy, ...expense }
+  const named = Boolean(input.accountId) || target !== accountId
+  const placed = await place(amountMinor, input.currency, { accountId: target, named, accounts, day: parsed.occurredOn })
+  const entry = await insertEntry({ ...placed, kind: input.kind, categoryId, note: parsed.note, occurredOn: parsed.occurredOn, tags: parsed.tags }, timezone)
+  return { status: "created", matchedBy, ...entry }
 }
 
 export const createInput = z.object({
@@ -273,35 +392,42 @@ export const createInput = z.object({
   /** Default: today in the owner's timezone. */
   occurredOn: isoDate.optional(),
   accountId: z.uuid().nullable().optional(),
+  currency: currencyCode.optional(),
+  kind: entryKind.default("expense"),
 })
 
 export async function create(input: z.infer<typeof createInput>, timezone: string) {
-  await checkCategory(input.categoryId)
-  return insertExpense(input, await accountFor(input.accountId), timezone)
+  await checkCategory(input.categoryId, input.kind)
+  const accounts = await actions.listAccounts.handler({ includeArchived: false })
+  const accountId = await accountFor(input.accountId, accounts)
+  const occurredOn = input.occurredOn ?? todayIn(timezone)
+  const placed = await place(input.amountMinor, input.currency, { accountId, named: Boolean(input.accountId), accounts, day: occurredOn })
+  return insertEntry({ ...placed, kind: input.kind, categoryId: input.categoryId, note: input.note, occurredOn }, timezone)
 }
 
-async function insertExpense(
-  input: { amountMinor: number; categoryId: string | null; note: string; occurredOn?: string; tags?: string[] },
-  accountId: string,
+async function insertEntry(
+  input: Placement & { kind: EntryKind; categoryId: string | null; note: string; occurredOn: string; tags?: string[] },
   timezone: string,
 ): Promise<{ expense: BotExpense; totals: ReturnType<typeof totalsJson>; limit: BotLimit | null }> {
   const { id } = await budget(() =>
     actions.createTransaction.handler({
-      accountId,
+      accountId: input.accountId,
       categoryId: input.categoryId,
-      amountMinor: -input.amountMinor,
-      occurredOn: input.occurredOn ?? todayIn(timezone),
-      note: input.note,
+      amountMinor: input.kind === "income" ? input.amountMinor : -input.amountMinor,
+      occurredOn: input.occurredOn,
+      note: withOriginal(input.note, input.original),
       tags: input.tags ?? [],
     }),
   )
   const [expense, totals] = await Promise.all([requireExpense(id), runningTotals(timezone)])
   // The category's monthly limit as it stands now ("Food: 800 of 6 000 left").
-  return { expense, totals: totalsJson(totals), limit: await limitForExpense(expense) }
+  return { expense, totals: totalsJson(totals), limit: await limitFor(expense) }
 }
 
+const limitFor = (entry: BotExpense) => (entry.kind === "expense" ? limitForExpense(entry) : Promise.resolve(null))
+
 // ---------------------------------------------------------------------------
-// One expense: get, update, delete
+// One entry: get, update, delete
 // ---------------------------------------------------------------------------
 
 export const idQuery = z.object({ id: z.uuid("Not an expense id.") })
@@ -315,6 +441,11 @@ export const updateInput = z
   .object({
     id: z.uuid("Not an expense id."),
     amountMinor: spent.optional(),
+    /**
+     * The currency amountMinor is in. Default: the original one for an entry
+     * kept in another currency (so "15" edits 12 EUR to 15 EUR), else the account's.
+     */
+    currency: currencyCode.optional(),
     /** null = uncategorised. */
     categoryId: z.uuid().nullable().optional(),
     /** "" clears it. */
@@ -324,25 +455,37 @@ export const updateInput = z
   .refine((v) => v.amountMinor !== undefined || v.categoryId !== undefined || v.note !== undefined || v.occurredOn !== undefined, "Nothing to change.")
 
 export async function updateExpense(input: z.infer<typeof updateInput>, timezone: string) {
-  const current = await requireExpense(input.id)
-  if (input.categoryId !== undefined) await checkCategory(input.categoryId)
-  const [row] = await asViewer((tx) => tx.select({ tags: t.tags }).from(t).where(eq(t.id, input.id)))
+  const { entry: current, tags } = await requireEntry(input.id)
+  if (input.categoryId !== undefined) await checkCategory(input.categoryId, current.kind)
+  const occurredOn = input.occurredOn ?? current.occurredOn
+  let amountMinor = current.amountMinor
+  let original = current.original
+  if (input.amountMinor !== undefined) {
+    const typed = input.currency ?? current.original?.currency ?? current.currency
+    if (typed === current.currency) {
+      amountMinor = input.amountMinor
+      original = null
+    } else {
+      amountMinor = await convertAmount(input.amountMinor, typed, current.currency, occurredOn)
+      original = { amountMinor: input.amountMinor, currency: typed }
+    }
+  }
   await budget(() =>
     actions.updateTransaction.handler({
       id: input.id,
       accountId: current.accountId,
       categoryId: input.categoryId !== undefined ? input.categoryId : current.categoryId,
-      amountMinor: -(input.amountMinor ?? current.amountMinor),
-      occurredOn: input.occurredOn ?? current.occurredOn,
-      note: input.note ?? current.note,
-      tags: row?.tags ?? [],
+      amountMinor: current.kind === "income" ? amountMinor : -amountMinor,
+      occurredOn,
+      note: withOriginal(input.note ?? current.note, original),
+      tags,
     }),
   )
   const updated = await getExpense(input.id, timezone)
-  return { ...updated, limit: await limitForExpense(updated.expense) }
+  return { ...updated, limit: await limitFor(updated.expense) }
 }
 
-/** Deletes one expense; returns it as it was (for the bot's "Removed" line). */
+/** Deletes one entry; returns it as it was (for the bot's "Removed" line). */
 export async function deleteExpense(id: string, timezone: string) {
   const expense = await requireExpense(id)
   const { deleted } = await actions.deleteTransactions.handler({ ids: [id] })
