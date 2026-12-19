@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from aiogram.types import BotCommand
+from aiogram.types import BotCommand, MenuButtonWebApp, WebAppInfo
 
 from . import BOT_NAME, error_report, texts
 from .api import OsbotApi
@@ -96,8 +96,18 @@ def build_dispatcher(
     return dp
 
 
-async def set_up_profile(bot: Bot) -> None:
-    """Command menu and descriptions, set only when they differ (these calls are rate-limited)."""
+# The menu button in the owner's chat opens the Today Mini App (anwar.os /tg).
+# Commands still come up when you type "/".
+MENU_BUTTON_TEXT = "Today"
+
+
+def mini_app_url(app_url: str) -> str:
+    return f"{app_url.rstrip('/')}/tg?startapp=today"
+
+
+async def set_up_profile(bot: Bot, owner_chat_id: int | None = None, app_url: str | None = None) -> None:
+    """Command menu, descriptions and (with the owner's chat and the app URL) the owner's menu
+    button, set only when they differ (these calls are rate-limited)."""
     steps = [
         (
             "commands",
@@ -118,6 +128,20 @@ async def set_up_profile(bot: Bot) -> None:
             lambda: bot.set_my_description(description=texts.DESCRIPTION),
         ),
     ]
+    if owner_chat_id is not None and app_url:
+        url = mini_app_url(app_url)
+        steps.append(
+            (
+                "menu button",
+                lambda: bot.get_chat_menu_button(chat_id=owner_chat_id),
+                lambda current: isinstance(current, MenuButtonWebApp)
+                and current.text == MENU_BUTTON_TEXT
+                and current.web_app.url == url,
+                lambda: bot.set_chat_menu_button(
+                    chat_id=owner_chat_id, menu_button=MenuButtonWebApp(text=MENU_BUTTON_TEXT, web_app=WebAppInfo(url=url))
+                ),
+            )
+        )
     for name, get, same, put in steps:
         try:
             if not same(await get()):
@@ -162,7 +186,7 @@ async def run_bot(config: Config) -> None:
 STARTUP_RETRY_SECONDS = (2, 4, 8, 15, 30, 60)
 
 
-async def _telegram(bot: Bot, dp: Dispatcher) -> None:
+async def _telegram(bot: Bot, dp: Dispatcher, owner_chat_id: int | None = None, app_url: str | None = None) -> None:
     """Clears any webhook (retrying until Telegram answers), sets the profile, then polls."""
     attempt = 0
     while True:
@@ -174,7 +198,7 @@ async def _telegram(bot: Bot, dp: Dispatcher) -> None:
             attempt += 1
             log.warning(f"Telegram unreachable at start-up ({type(error).__name__}); retrying in {wait} s")
             await asyncio.sleep(wait)
-    await set_up_profile(bot)
+    await set_up_profile(bot, owner_chat_id, app_url)
     # aiogram retries polling errors itself, with its own backoff.
     await dp.start_polling(bot, handle_signals=False, tasks_shutdown_timeout=SHUTDOWN_TIMEOUT_SECONDS)
 
@@ -191,7 +215,7 @@ async def _poll_until_stopped(
     # Telegram comes first in its own task, so a Telegram outage at start-up
     # neither kills the bot nor holds back the heartbeat to web (which is what
     # the deploy waits for): it would roll a good image back over a network blip.
-    polling = asyncio.create_task(_telegram(bot, dp), name="polling")
+    polling = asyncio.create_task(_telegram(bot, dp, config.owner_chat_id, config.app_url), name="polling")
     loops = background_tasks(bot, api, config.owner_chat_id, config.version, started_at, reminders)
     loops += digest_tasks(bot, api, config.owner_chat_id, dp.get("weekly") or WeeklyMemory())
     loops.append(ops_alerts_task(bot, api, config.owner_chat_id, config.app_url))

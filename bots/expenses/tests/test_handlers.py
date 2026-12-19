@@ -274,3 +274,31 @@ def test_profile_texts_fit_telegram_limits():
     assert len(profile.DESCRIPTION) <= 512
     assert len(profile.SHORT_DESCRIPTION) <= 120
     assert all(1 <= len(c.description) <= 256 for c in profile.COMMANDS)
+
+
+async def test_menu_button_opens_the_budget_mini_app_and_is_only_written_when_it_differs():
+    from aiogram.types import MenuButtonCommands, MenuButtonWebApp, WebAppInfo
+
+    url = "https://example.test/tg?startapp=budget"
+    bot = SimpleNamespace(
+        get_my_commands=AsyncMock(return_value=profile.COMMANDS),
+        set_my_commands=AsyncMock(),
+        get_my_description=AsyncMock(return_value=SimpleNamespace(description=profile.DESCRIPTION)),
+        set_my_description=AsyncMock(),
+        get_my_short_description=AsyncMock(return_value=SimpleNamespace(short_description=profile.SHORT_DESCRIPTION)),
+        set_my_short_description=AsyncMock(),
+        get_chat_menu_button=AsyncMock(return_value=MenuButtonCommands()),
+        set_chat_menu_button=AsyncMock(),
+    )
+    assert await profile.setup_bot_profile(bot, owner_id=42, app_url="https://example.test/") == ["menu_button"]
+    bot.set_chat_menu_button.assert_awaited_once()
+    kwargs = bot.set_chat_menu_button.await_args.kwargs
+    assert kwargs["chat_id"] == 42
+    assert kwargs["menu_button"].web_app.url == url
+
+    bot.get_chat_menu_button = AsyncMock(
+        return_value=MenuButtonWebApp(text=profile.MENU_BUTTON_TEXT, web_app=WebAppInfo(url=url))
+    )
+    bot.set_chat_menu_button.reset_mock()
+    assert await profile.setup_bot_profile(bot, owner_id=42, app_url="https://example.test") == []
+    bot.set_chat_menu_button.assert_not_awaited()

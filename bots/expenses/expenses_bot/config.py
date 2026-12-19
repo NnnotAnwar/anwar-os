@@ -12,6 +12,8 @@ TIMEZONE = "Europe/Prague"
 # Shown until Budget has told the bot the default account's currency.
 DEFAULT_CURRENCY = "CZK"
 
+DEFAULT_APP_URL = "https://anwar-os.com"
+
 HEARTBEAT_INTERVAL_SECONDS = 60
 # Touched after every heartbeat the web app accepted; read by the Docker HEALTHCHECK.
 HEARTBEAT_FILE = Path(os.environ.get("HEARTBEAT_FILE", "/tmp/expenses-bot.heartbeat"))
@@ -32,6 +34,8 @@ class Config:
     owner_id: int
     bot_token: str = field(default="", repr=False)
     version: str = "dev"
+    # Public site address, for the menu button that opens the Budget Mini App.
+    app_url: str = DEFAULT_APP_URL
 
 
 def load_config(env: dict[str, str] | None = None, *, require_token: bool = True) -> Config:
@@ -55,4 +59,5 @@ def load_config(env: dict[str, str] | None = None, *, require_token: bool = True
         owner_id=owner,
         bot_token=env.get("BOT_TOKEN", "").strip(),
         version=env.get("BOT_VERSION", "").strip() or "dev",
+        app_url=(env.get("BOT_EXPENSES_APP_URL", "").strip() or DEFAULT_APP_URL).rstrip("/"),
     )

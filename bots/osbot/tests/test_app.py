@@ -139,6 +139,31 @@ async def test_profile_is_only_written_when_it_differs():
     assert all(len(c.description) <= 256 and c.command.islower() for c in app.COMMANDS)
 
 
+async def test_menu_button_opens_the_today_mini_app_only_when_it_differs():
+    from aiogram.types import MenuButtonCommands, MenuButtonWebApp, WebAppInfo
+
+    url = "https://example.test/tg?startapp=today"
+    bot = AsyncMock()
+    bot.get_my_commands.return_value = app.COMMANDS
+    bot.get_my_short_description.return_value = BotShortDescription(short_description=texts.SHORT_DESCRIPTION)
+    bot.get_my_description.return_value = BotDescription(description=texts.DESCRIPTION)
+    bot.get_chat_menu_button.return_value = MenuButtonCommands()
+    await app.set_up_profile(bot, 42, "https://example.test/")
+    bot.get_chat_menu_button.assert_awaited_once_with(chat_id=42)
+    kwargs = bot.set_chat_menu_button.await_args.kwargs
+    assert kwargs["chat_id"] == 42 and kwargs["menu_button"].web_app.url == url
+
+    bot.set_chat_menu_button.reset_mock()
+    bot.get_chat_menu_button.return_value = MenuButtonWebApp(text=app.MENU_BUTTON_TEXT, web_app=WebAppInfo(url=url))
+    await app.set_up_profile(bot, 42, "https://example.test")
+    bot.set_chat_menu_button.assert_not_awaited()
+
+    # Without the owner's chat (tests, old callers) the menu button is left alone.
+    bot.reset_mock()
+    await app.set_up_profile(bot)
+    bot.get_chat_menu_button.assert_not_awaited()
+
+
 class FakeDispatcher:
     def __init__(self):
         self._stop = asyncio.Event()

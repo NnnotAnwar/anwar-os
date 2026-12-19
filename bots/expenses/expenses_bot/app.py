@@ -75,7 +75,9 @@ async def run_bot(config: Config) -> None:
         try:
             # Never raises (failures are logged); bounded so a slow API can't delay polling long.
             with contextlib.suppress(TimeoutError):
-                await asyncio.wait_for(setup_bot_profile(bot), PROFILE_TIMEOUT_SECONDS)
+                await asyncio.wait_for(
+                    setup_bot_profile(bot, owner_id=config.owner_id, app_url=config.app_url), PROFILE_TIMEOUT_SECONDS
+                )
             await _poll_until_stopped(bot, build_dispatcher(api, config.owner_id), api, config, started_at, stop)
         finally:
             # Idempotent; needed when polling never started or was cancelled.

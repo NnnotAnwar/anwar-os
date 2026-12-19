@@ -1117,8 +1117,9 @@ new Telegram sign-ins; sessions already made stay until they expire or you sign 
    - *Configure Mini App* → Enable → URL `https://anwar-os.com/tg?startapp=budget` (expense
      bot) or `https://anwar-os.com/tg?startapp=today` (osbot). That's the bot's main Mini
      App: the "Open" button on its profile and `t.me/<bot>?startapp=<page>` links.
-   - *Menu Button* → the same URL, with a label ("Budget", "Today"), for the button next
-     to the message field.
+   - *Menu Button*: nothing to do. Each bot sets the button next to the message field in
+     the owner's chat at startup ("Budget" / "Today", the same URLs built from
+     `BOT_EXPENSES_APP_URL` / `OSBOT_APP_URL`).
    Bot messages can also carry inline `web_app` buttons with any `/tg?startapp=…` URL.
    Not reply-keyboard buttons: Telegram sends no signed launch data from those, so the
    page can't sign in (it says so).
