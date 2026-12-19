@@ -1,13 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { getSessionCookie } from "better-auth/cookies"
 import { contentSecurityPolicy, createNonce } from "@/core/csp"
+import { isMiniAppPath, MINI_APP_PREFIX, safeMiniAppNext } from "@/lib/telegram-mini-app"
 
 /**
  * Runs before every page (not static files, not /api):
  *
- * 1. Optimistic gate for /app: no session cookie → /login. This only checks the
- *    cookie is present; the DAL (requireViewer) validates it against the
- *    database, and RLS is the last line.
+ * 1. Optimistic gate for /app: no session cookie → /login (and for the Telegram
+ *    Mini Apps under /tg/…: → /tg). This only checks the cookie is present;
+ *    the DAL (requireViewer) validates it against the database, and RLS is
+ *    the last line.
  * 2. Content-Security-Policy with a fresh nonce. Next.js finds the nonce in the
  *    request's CSP header and adds it to its scripts; layouts read `x-nonce`.
  *    The same policy goes on the response. Other security headers (HSTS,
@@ -24,14 +26,30 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
+  // Telegram Mini App pages: no session cookie → /tg, which signs in with
+  // Telegram (requireMiniAppViewer does the real check).
+  const miniApp = isMiniAppPath(pathname)
+  if (miniApp && pathname !== MINI_APP_PREFIX && !getSessionCookie(request)) {
+    const url = request.nextUrl.clone()
+    const next = safeMiniAppNext(pathname)
+    url.search = next ? new URLSearchParams({ next }).toString() : ""
+    url.pathname = MINI_APP_PREFIX
+    return NextResponse.redirect(url)
+  }
+
   const nonce = createNonce()
-  const csp = contentSecurityPolicy(nonce, {
-    nodeEnv: process.env.NODE_ENV,
-    siteUrl: process.env.BETTER_AUTH_URL,
-    s3Endpoint: process.env.S3_ENDPOINT,
-    s3Bucket: process.env.S3_BUCKET,
-    s3ForcePathStyle: process.env.S3_FORCE_PATH_STYLE,
-  })
+  const csp = contentSecurityPolicy(
+    nonce,
+    {
+      nodeEnv: process.env.NODE_ENV,
+      siteUrl: process.env.BETTER_AUTH_URL,
+      s3Endpoint: process.env.S3_ENDPOINT,
+      s3Bucket: process.env.S3_BUCKET,
+      s3ForcePathStyle: process.env.S3_FORCE_PATH_STYLE,
+    },
+    // Only Mini App pages may be framed (by Telegram Web); decided by path.
+    { miniApp },
+  )
 
   const requestHeaders = new Headers(request.headers)
   requestHeaders.set("x-nonce", nonce)

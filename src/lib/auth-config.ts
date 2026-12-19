@@ -10,6 +10,8 @@ import type { PostgresJsDatabase } from "drizzle-orm/postgres-js"
 import * as schema from "@/db/schema"
 import { postgresRateLimitStorage } from "@/lib/rate-limit"
 import { safeNext } from "@/lib/safe-next"
+import { telegramBotsFromEnv, type TelegramBot } from "@/lib/telegram-init-data"
+import { telegramSignIn } from "@/lib/telegram-sign-in"
 
 /**
  * The Better Auth instance, built from explicit inputs so integration tests can
@@ -22,6 +24,9 @@ import { safeNext } from "@/lib/safe-next"
  *   implicit linking by email, no sign-up); TOTP afterwards when 2FA is on.
  * - passkey: WebAuthn with user verification required. It is already two
  *   factors (the device + its PIN/biometric), so it skips the TOTP step.
+ * - Telegram Mini App (src/lib/telegram-sign-in.ts): off until the owner turns
+ *   it on in Settings; initData signed by one of the owner's bots, from the
+ *   owner's Telegram account. No TOTP step: the Telegram account is the factor.
  * Adding a sign-in method (passkey, Google) needs a session younger than
  * FRESH_AGE_SECONDS, otherwise the owner signs in again first.
  */
@@ -40,6 +45,8 @@ export type AuthEnv = {
    * default follows NODE_ENV, which made tests depend on the shell they ran in.
    */
   rateLimit?: boolean
+  /** The owner's bots whose Mini Apps may sign in (OSBOT_*, BOT_EXPENSES_*). */
+  telegramBots?: TelegramBot[]
 }
 
 export function readAuthEnv(env: Record<string, string | undefined> = process.env): AuthEnv {
@@ -49,6 +56,7 @@ export function readAuthEnv(env: Record<string, string | undefined> = process.en
     googleClientId: env.GOOGLE_CLIENT_ID || undefined,
     googleClientSecret: env.GOOGLE_CLIENT_SECRET || undefined,
     rateLimit: env.AUTH_RATE_LIMIT ? env.AUTH_RATE_LIMIT !== "off" : env.NODE_ENV === "production",
+    telegramBots: telegramBotsFromEnv(env),
   }
 }
 
@@ -228,6 +236,7 @@ export function createAuth(db: PostgresJsDatabase<typeof schema>, env: AuthEnv) 
           }),
         },
       }),
+      telegramSignIn({ db, bots: () => env.telegramBots ?? [] }),
       nextCookies(),
     ],
   })

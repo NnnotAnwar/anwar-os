@@ -130,6 +130,11 @@ export const osbotSettings = pgTable("osbot_settings", {
   briefEnabled: boolean("brief_enabled").notNull().default(true),
   briefTime: time("brief_time").notNull().default("08:00"),
   briefPlan: boolean("brief_plan").notNull().default(true),
+  /**
+   * "Sign in from Telegram" (the Mini Apps at /tg): off until the owner turns
+   * it on. Read by src/lib/telegram-sign-in.ts as the owner, before any session.
+   */
+  telegramSignIn: boolean("telegram_sign_in").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 })
 

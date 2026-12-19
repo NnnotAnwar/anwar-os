@@ -10,6 +10,8 @@ import { AppearanceSettings } from "./appearance-settings"
 import { TelegramStatus } from "@/modules/osbot/components/telegram-status"
 import { BriefSettings } from "@/modules/osbot/components/brief-settings"
 import { readBriefSettings } from "@/modules/osbot/brief"
+import { TelegramSignInSetting } from "@/modules/osbot/components/telegram-sign-in-setting"
+import { telegramSignInSettings } from "@/modules/osbot/telegram-sign-in"
 import { isClaudeEnabled } from "@/lib/claude"
 import { ApiTokens } from "./api-tokens"
 import { AssistantUsageSection } from "@/modules/assistant/components/usage-section"
@@ -85,6 +87,7 @@ async function Appearance() {
 async function TelegramSection() {
   const viewer = await requireViewer()
   if (viewer.role !== "owner") return null
+  const [brief, signIn, fresh] = await Promise.all([asViewer(readBriefSettings), telegramSignInSettings(), isSessionFresh()])
   return (
     <section aria-labelledby="telegram-heading" className="grid gap-4 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-8">
       <div className="grid content-start gap-1">
@@ -92,13 +95,17 @@ async function TelegramSection() {
           Telegram
         </h2>
         <p className="text-sm text-muted-foreground">
-          osbot sends reminders, alerts and a morning brief, and saves what you forward to it.
+          osbot sends reminders, alerts and a morning brief, and saves what you forward to it. Its Mini App shows
+          today; the expense bot&apos;s shows Budget.
         </p>
       </div>
       <div className="glass grid gap-5 rounded-xl p-5">
         <TelegramStatus />
         <div className="border-t border-border/60 pt-5">
-          <BriefSettings settings={await asViewer(readBriefSettings)} timezone={viewer.timezone} aiOn={isClaudeEnabled()} />
+          <BriefSettings settings={brief} timezone={viewer.timezone} aiOn={isClaudeEnabled()} />
+        </div>
+        <div className="border-t border-border/60 pt-5">
+          <TelegramSignInSetting settings={signIn} fresh={fresh} siteUrl={process.env.BETTER_AUTH_URL ?? ""} />
         </div>
       </div>
     </section>
