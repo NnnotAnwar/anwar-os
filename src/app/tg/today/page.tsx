@@ -4,7 +4,7 @@ import { actions } from "@/modules/tasks/actions"
 import { ListSkeleton } from "./_components/bits"
 import { TodayTasks } from "./_components/today-tasks"
 
-export const metadata = { title: "Tasks" }
+export const metadata = { title: "Tasks · Today" }
 
 export default function TodayTasksPage() {
   return (

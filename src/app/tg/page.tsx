@@ -4,7 +4,7 @@ import { getViewer } from "@/core/auth"
 import { miniAppLanding } from "@/lib/telegram-mini-app"
 import { SignInWaiting, TelegramSignIn } from "./telegram-sign-in"
 
-export const metadata = { title: "Telegram" }
+export const metadata = { title: { absolute: "anwar.os" } }
 
 const param = (value: string | string[] | undefined) => (typeof value === "string" ? value : undefined)
 

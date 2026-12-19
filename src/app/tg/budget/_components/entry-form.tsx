@@ -115,7 +115,7 @@ export function EntryForm({ data, editing }: { data: EntryData; editing?: Edited
 
   return (
     <form
-      className="grid gap-4"
+      className="grid grid-cols-1 gap-4"
       onSubmit={(event) => {
         event.preventDefault()
         save()
@@ -142,7 +142,7 @@ export function EntryForm({ data, editing }: { data: EntryData; editing?: Edited
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? `${id}-error` : undefined}
             autoFocus={!editing}
-            className="min-w-0 flex-1 bg-transparent font-display text-4xl font-bold tracking-[-0.02em] tabular-nums outline-none placeholder:text-muted-foreground/50"
+            className="w-0 min-w-0 flex-1 bg-transparent font-display text-4xl font-bold tracking-[-0.02em] tabular-nums outline-none placeholder:text-muted-foreground/50"
           />
           <span className="text-body-strong text-muted-foreground">{currency}</span>
         </div>

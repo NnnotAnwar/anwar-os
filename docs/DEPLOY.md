@@ -1119,7 +1119,9 @@ new Telegram sign-ins; sessions already made stay until they expire or you sign 
      App: the "Open" button on its profile and `t.me/<bot>?startapp=<page>` links.
    - *Menu Button* → the same URL, with a label ("Budget", "Today"), for the button next
      to the message field.
-   Bot messages can also carry `web_app` buttons with any `/tg?startapp=…` URL.
+   Bot messages can also carry inline `web_app` buttons with any `/tg?startapp=…` URL.
+   Not reply-keyboard buttons: Telegram sends no signed launch data from those, so the
+   page can't sign in (it says so).
 4. **Edge (Telegram Web only).** The phone and desktop Telegram apps open Mini Apps in
    their own webview and work without this. Telegram Web (web.telegram.org) shows them in
    an iframe, which the shared `X-Frame-Options: DENY` forbids, so the site file

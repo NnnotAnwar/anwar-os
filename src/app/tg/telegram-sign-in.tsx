@@ -29,8 +29,16 @@ export function TelegramSignIn({ next, startapp }: { next?: string; startapp?: s
   useEffect(() => {
     async function signIn() {
       const app = getWebApp()
-      if (!app || !app.initData) {
+      if (!app) {
         setState({ kind: "outside" })
+        return
+      }
+      if (!app.initData) {
+        // Telegram sends no signed data to Mini Apps opened from a reply-keyboard button.
+        setState({
+          kind: "error",
+          message: "Telegram didn't send sign-in data from this button. Open the Mini App from the bot's menu button or its Open button instead.",
+        })
         return
       }
       if (started.current) return

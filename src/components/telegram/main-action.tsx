@@ -5,6 +5,10 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useWebApp } from "./web-app"
 
+/** --primary / --primary-foreground (globals.css); Telegram takes #RRGGBB only. */
+const PRIMARY = "#4f46e5"
+const PRIMARY_TEXT = "#ffffff"
+
 /**
  * A screen's primary action. Inside Telegram it is Telegram's MainButton (the
  * wide button at the bottom of the Mini App) and renders nothing here; in a
@@ -48,7 +52,8 @@ export function MainAction({
   useEffect(() => {
     if (!app) return
     const button = app.MainButton
-    button.setParams({ text, is_visible: true, is_active: !disabled })
+    // The app's primary button (--primary in globals.css, both themes), not Telegram's blue.
+    button.setParams({ text, color: PRIMARY, text_color: PRIMARY_TEXT, is_visible: true, is_active: !disabled })
     if (pending) button.showProgress(false)
     else button.hideProgress()
   }, [app, text, disabled, pending])

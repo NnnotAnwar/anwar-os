@@ -1,6 +1,6 @@
 import { MiniAppFrame } from "@/components/telegram/mini-app-frame"
 
-export const metadata = { title: "Today" }
+export const metadata = { title: { absolute: "Today · anwar.os", template: "%s · Today · anwar.os" } }
 
 /** osbot's Mini App: the day at a glance. Sections match START_TARGETS (src/lib/telegram-mini-app.ts). */
 const SECTIONS = [

@@ -1,6 +1,6 @@
 import { MiniAppFrame } from "@/components/telegram/mini-app-frame"
 
-export const metadata = { title: "Budget" }
+export const metadata = { title: { absolute: "Budget · anwar.os", template: "%s · anwar.os" } }
 
 const SECTIONS = [
   { href: "/tg/budget", label: "Add" },

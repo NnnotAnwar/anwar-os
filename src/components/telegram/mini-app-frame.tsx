@@ -33,7 +33,7 @@ export function MiniAppFrame({
     .find((s) => pathname === s.href || pathname.startsWith(`${s.href}/`))?.href
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <header className="flex items-center justify-between gap-3">
         <h1 className="font-display text-xl font-bold tracking-[-0.02em]">{title}</h1>
         <OpenFullApp href={fullAppHref} />
