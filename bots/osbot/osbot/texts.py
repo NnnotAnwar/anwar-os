@@ -20,7 +20,7 @@ NOT_OWNER = "Sorry, this is a private bot."
 SHORT_DESCRIPTION = "Private assistant for anwar.os: quick capture, today's agenda and reminders."
 DESCRIPTION = (
     "osbot is the private assistant of anwar.os.\n\n"
-    "Send or forward anything to save it to the Inbox, tasks, notes, links or ideas. "
+    "Send or forward anything to save it to the Inbox, tasks, notes, links, ideas or the calendar. "
     "/today shows the calendar and due tasks. Calendar and task reminders and new feedback arrive here.\n\n"
     "Only the owner of anwar.os can use it."
 )
@@ -33,7 +33,7 @@ PLACEHOLDER = "Type or forward anything to save it…"
 
 WELCOME = (
     "👋 <b>Hi, I'm osbot, your anwar.os assistant.</b>\n\n"
-    "📥 Send or forward me anything and pick where it goes: Inbox, task, note, link or idea.\n"
+    "📥 Send or forward me anything and pick where it goes: Inbox, task, note, link, idea or event.\n"
     "📅 <b>Today</b> shows your calendar and due tasks.\n"
     "⏰ Calendar and task reminders and new feedback arrive here on their own.\n\n"
     "The menu below has the shortcuts; /help lists every command."
@@ -45,6 +45,7 @@ HELP = (
     "Send or forward anything (text, a link, a captioned photo) and tap where it goes.\n"
     "🎙 A voice message is turned into text and saved to the Inbox (up to 5 minutes); ↩ Undo offers the other places.\n"
     "/task <i>text</i> · add a task; dates work: <code>/task Call the bank tomorrow 10:00 !high</code>\n"
+    "/event <i>text</i> · add to the calendar: <code>/event Dentist tue 14-15:30</code>\n"
     "/note, /idea, /link <i>text</i> · save straight there\n"
     "/save <i>text</i> · save to the Inbox\n"
     "<i>Any of these without text asks for it.</i>\n\n"
@@ -133,7 +134,7 @@ CANT_SNOOZE_TASK = "I can't snooze this one any more (I was restarted). Open the
 CANCELLED = "Not saved."
 SOMETHING_WRONG = "Something went wrong on my side. Try again?"
 
-KIND_EMOJI = {"inbox": "📥", "task": "✅", "note": "📝", "link": "🔗", "idea": "💡"}
+KIND_EMOJI = {"inbox": "📥", "task": "✅", "note": "📝", "link": "🔗", "idea": "💡", "event": "📅"}
 
 
 def kind_emoji(kind: str) -> str:
@@ -151,6 +152,7 @@ PROMPTS: dict[str, tuple[str, str, str]] = {
     "note": ("📝 New note", "What should it say? The first line becomes the title.", "Note"),
     "link": ("🔗 New link", "Send the address, with a note if you like.", "https://…"),
     "idea": ("💡 New idea", "What's the idea?", "Idea"),
+    "event": ("📅 New event", "What and when? “Dentist tue 14:00”, “Gym 22.12 18-19:30”.", "Event"),
     "save": ("📥 Save to Inbox", "What should I save?", "Anything"),
 }
 
@@ -170,9 +172,12 @@ def prompt_key(text: str | None) -> str | None:
 
 
 def saved_text(result: dict[str, Any], label: str | None = None) -> str:
-    """✅ Task added / 📝 Note saved / 📥 Saved to Inbox, then the title."""
+    """✅ Task added / 📝 Note saved / 📥 Saved to Inbox, then the title.
+    An event is one line: 📅 <b>Dentist</b> · Tue 22 Dec · 14:00–15:00."""
     kind = str(result.get("kind") or "item")
     title = esc(truncate(str(result.get("title") or ""), 200))
+    if kind == "event" and result.get("when") and title:
+        return f"{kind_emoji(kind)} <b>{title}</b> · {esc(str(result['when']))}"
     if result.get("duplicate"):
         head = "Already saved"
     else:
@@ -187,8 +192,11 @@ def removed_text(title: str | None = None, *, offer_again: bool = False) -> str:
 
 
 def saved_title(message_text: str | None) -> str | None:
-    """The title line of a saved_text message (its second line), for removed_text."""
+    """The title line of a saved_text message (its second line; an event card's one line), for removed_text."""
     lines = (message_text or "").split("\n")
+    event = kind_emoji("event") + " "
+    if len(lines) == 1 and lines[0].startswith(event):
+        return lines[0].removeprefix(event).strip() or None
     return lines[1].strip() if len(lines) > 1 and lines[1].strip() else None
 
 

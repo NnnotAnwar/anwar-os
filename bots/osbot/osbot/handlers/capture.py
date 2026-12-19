@@ -4,7 +4,7 @@ Three ways in, one result card (✅ Task added · ↗ Open · ↩ Undo):
 
   - any message or forward: "Save this to…" with one button per destination,
     sent as a reply; a press reads the original back from reply_to_message;
-  - /task, /note, /idea, /link, /save <text>: saved straight away;
+  - /task, /note, /idea, /link, /event, /save <text>: saved straight away;
   - the same commands without text (or ➕ Task in the menu): a ForceReply
     prompt; the owner's answer comes back replying to it, and the prompt's
     first line says what to save it as.
@@ -217,7 +217,7 @@ def make_router() -> Router:
     router = Router(name="capture")
     # Messages, in order: commands, the menu's ➕ Task, answers to prompts,
     # unknown commands, then everything else gets the destination buttons.
-    router.message.register(cmd_capture, Command("note", "idea", "task", "link", "save"))
+    router.message.register(cmd_capture, Command("note", "idea", "task", "link", "save", "event"))
     router.message.register(menu_task, F.text == texts.MENU_TASK)
     router.message.register(answer_prompt, prompt_reply)
     router.message.register(unknown_command, F.text.startswith("/"))

@@ -1,19 +1,32 @@
 import "server-only"
 import { z } from "zod"
+import { requireViewer } from "@/core/auth"
 import { hasModule, runModuleAction } from "@/core/module-actions"
+import { parseQuickAdd } from "@/modules/calendar/lib/quick-add"
+import { wallClock } from "@/modules/calendar/lib/zoned"
+import { EventInputError } from "@/modules/calendar/schema"
 import { InboxInputError } from "@/modules/inbox/actions"
 import { TaskInputError } from "@/modules/tasks/actions"
+import { eventInput, eventWhen } from "./lib/event"
 
 // Where osbot can save things. The bot asks GET capture/targets and builds its
 // "Save to Inbox / Save as …" buttons from this list, so adding a destination is
 // one entry here and no bot change. Every save goes through the owning
 // module's own action (runModuleAction), as the owner (actAs in api.ts).
 //
-// Inbox is the default: /save and the first button. /note, /link, /idea and
-// /task in the bot are direct shortcuts to the other targets.
+// Inbox is the default: /save and the first button. /note, /link, /idea,
+// /task and /event in the bot are direct shortcuts to the other targets.
 // OSBOT_DEFAULT_CAPTURE=<kind> overrides the default without a code change.
 
-export type CaptureResult = { kind: string; id: string; title: string; url: string; duplicate: boolean }
+export type CaptureResult = {
+  kind: string
+  id: string
+  title: string
+  url: string
+  duplicate: boolean
+  /** Events only: when it is ("Tue 22 Dec · 14:00–15:00"); the bot's card shows it after the title. */
+  when?: string
+}
 
 export type CaptureTarget = {
   kind: string
@@ -58,7 +71,9 @@ async function run<T>(moduleId: string, name: string, input: unknown): Promise<T
     return await runModuleAction<T>(moduleId, name, input)
   } catch (error) {
     if (error instanceof z.ZodError) throw new CaptureError(error.issues[0]?.message ?? "That couldn't be saved.")
-    if (error instanceof InboxInputError || error instanceof TaskInputError) throw new CaptureError(error.message)
+    if (error instanceof InboxInputError || error instanceof TaskInputError || error instanceof EventInputError) {
+      throw new CaptureError(error.message)
+    }
     throw error
   }
 }
@@ -123,6 +138,29 @@ export const captureTargets: CaptureTarget[] = [
       const fields = splitTitle(requireText(text))
       const { id } = await run<{ id: string }>("ideas", "create", fields)
       return { kind: "idea", id, title: fields.title, url: `${baseUrl()}/app/ideas/${id}`, duplicate: false }
+    },
+  },
+  {
+    kind: "event",
+    module: "calendar",
+    label: "Event",
+    save: async ({ text }) => {
+      // The first line is read like the calendar's quick add ("Dentist tue 14-15:30"), in the
+      // owner's time zone; the rest goes into the notes.
+      const { timezone } = await requireViewer()
+      const now = wallClock(new Date(), timezone)
+      const { title: line, body } = splitTitle(requireText(text), 300)
+      const draft = parseQuickAdd(line, now)
+      if (!draft) throw new CaptureError("Give the event a name, e.g. “Dentist fri 14:00”.")
+      const { id } = await run<{ id: string }>("calendar", "create", eventInput(draft, body, timezone))
+      return {
+        kind: "event",
+        id,
+        title: draft.title,
+        url: `${baseUrl()}/app/calendar?event=${id}`,
+        duplicate: false,
+        when: eventWhen(draft, now),
+      }
     },
   },
 ]

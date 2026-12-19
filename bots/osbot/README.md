@@ -10,10 +10,11 @@ private bot."
 | `/help` | every command, with Today and Open anwar.os buttons |
 | `/today` | calendar, due tasks (5 per page, numbered) and new feedback; a number opens the task: ✓ Done, ⏭ Tomorrow, ↗ Open, each with ↩ Undo |
 | `/note`, `/link`, `/idea`, `/task` `<text>` | save straight into that module; without text, asks for it (ForceReply) |
+| `/event <text>` | a calendar event, read like the calendar's quick add in the owner's time zone: today, tomorrow, weekday names, `22.12.` (or `22.12` next to a time), `14:00`, `14-15:30`, `7pm-8pm`; no time = all day, no end = one hour; lines after the first go into its notes. The card: `📅 Dentist · Tue 22 Dec · 14:00–15:00` with ↗ Open and ↩ Undo; without text, asks for it (ForceReply) |
 | `/save <text>` | save to the default destination (Inbox) |
 | `/ask <question>` | the AI assistant (the app's **Assistant**, Claude): reads your tasks, calendar, budget, notes… and answers; without a question, asks for it (ForceReply). "typing…" while it works. A change it wants to make comes as a card (✏️ Create task · Title: …) with ✅ Confirm / ✖️ Cancel and ↗ Open chat; one tap answers every change of that step, then the card shows the outcome (✅ Created task · Buy milk) and the reply follows. One ongoing conversation, also listed in the app; one question at a time. Replies are Claude's light Markdown rendered as Telegram HTML (`markdown.py`). Photos are not sent to it yet |
 | `/new` | the next `/ask` starts a new conversation (the old one stays in the app) |
-| any message, forward or URL | "Save this to…" 📥 Inbox · ✅ Task · 📝 Note · 🔗 Link · 💡 Idea · ✕ Cancel |
+| any message, forward or URL | "Save this to…" 📥 Inbox · ✅ Task · 📝 Note · 🔗 Link · 💡 Idea · 📅 Event · ✕ Cancel |
 | after saving | ↗ Open and ↩ Undo (for 2 hours; Undo offers the other destinations) |
 | voice message | transcribed on the web app (ElevenLabs Speech-to-Text, language detected), then handled like text: `🎙 Heard` + the transcript (with 🤖 Ask the assistant instead), and under it the text saved to the default destination (Inbox) with ↗ Open · ↩ Undo. Captioned `/ask`, sent as the answer to the `/ask` prompt, or starting with "/ask": the transcript goes to the assistant. Up to 5 minutes (longer ones are refused before downloading); without `ELEVENLABS_API_KEY` on web: "Voice messages are off" |
 | reminders | `⏰ Dentist in 30 min · 14:00` with 💤 10 min / 1 h, ✓ Got it, ↗ Open in calendar |
@@ -61,7 +62,7 @@ any mismatch, then acts as the site owner with row-level security on.
 | Endpoint | |
 |---|---|
 | `GET capture/targets` | destinations for the buttons, default first |
-| `POST capture` | `{ kind?, text, url? }` (no kind = default) |
+| `POST capture` | `{ kind?, text, url? }` (no kind = default) → `{ kind, id, title, url, duplicate }`; `kind: "event"` parses the first line with the calendar's quick add (`src/modules/calendar/lib/quick-add.ts`) and adds `when` ("Tue 22 Dec · 14:00–15:00") |
 | `POST capture/undo` | `{ kind, id }`: deletes what a capture just created |
 | `GET today` | agenda summary (tasks with their `id`) |
 | `POST tasks/action` | `{ id, action: complete \| reopen \| postpone \| schedule, dueDate? }` |

@@ -50,6 +50,7 @@ COMMANDS = [
     BotCommand(command="journal", description="How was today? A face and one line"),
     BotCommand(command="closing", description="The closing checklist for the shift"),
     BotCommand(command="task", description="Add a task"),
+    BotCommand(command="event", description="Add a calendar event"),
     BotCommand(command="note", description="Save a note"),
     BotCommand(command="link", description="Save a link"),
     BotCommand(command="idea", description="Save an idea"),
