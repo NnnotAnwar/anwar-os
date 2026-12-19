@@ -23,10 +23,11 @@ from aiogram.types import BufferedInputFile
 from .. import keyboards, render
 from ..api import BudgetApi
 from ..keyboards import ExportCb, HistoryCb, NoopCb, PeriodCb
-from ..money import format_number
+from ..money import format_number, parse_entry
 from ..periods import Period, to_local
 from ..ui import show
 from .common import Flow, end_flow, history_screen, overview_screen
+from .expense import handle_entry
 
 log = logging.getLogger(__name__)
 router = Router(name="commands")
@@ -57,6 +58,21 @@ async def cmd_add(message: types.Message, state: FSMContext) -> None:
     await end_flow(state)
     await state.set_state(Flow.amount)
     await message.answer(render.ask_amount())
+
+
+@router.message(Command("income"))
+async def cmd_income(message: types.Message, command: CommandObject, state: FSMContext, api: BudgetApi) -> None:
+    """/income asks for the amount; /income 25000 salary saves it at once (like "+25000 salary")."""
+    await end_flow(state)
+    if command.args:
+        entry = parse_entry(command.args)
+        if entry is None:
+            await message.answer(render.invalid_amount())
+            return
+        await handle_entry(message, state, api, entry, "income")
+        return
+    await state.set_state(Flow.income)
+    await message.answer(render.ask_income())
 
 
 # --- overviews ---------------------------------------------------------------------
@@ -128,6 +144,16 @@ async def on_noop(callback: types.CallbackQuery) -> None:
 _MONTH_ARG = re.compile(r"^(\d{4})-(\d{1,2})$")
 
 
+def _csv_note(row: Any) -> str:
+    """The note as Budget has it: with the amount typed in another currency ("lunch · 12.00 EUR")."""
+    note = row["note"] or ""
+    if not row.get("original"):
+        return note
+    minor, currency = row["original"]
+    typed = f"{minor // 100}.{minor % 100:02d} {currency}"
+    return f"{note} · {typed}" if note else typed
+
+
 def build_csv(rows: Sequence[Any]) -> bytes:
     buffer = io.StringIO()
     writer = csv.writer(buffer)
@@ -138,7 +164,7 @@ def build_csv(rows: Sequence[Any]) -> bytes:
         if "." not in amount:
             amount += ".00"
         writer.writerow(
-            [f"{row['occurred_on']:%Y-%m-%d}", clock, amount, row["currency"], row["category"], row["note"] or ""]
+            [f"{row['occurred_on']:%Y-%m-%d}", clock, amount, row["currency"], row["category"], _csv_note(row)]
         )
     # BOM so spreadsheet apps detect UTF-8 (category names, notes).
     return buffer.getvalue().encode("utf-8-sig")

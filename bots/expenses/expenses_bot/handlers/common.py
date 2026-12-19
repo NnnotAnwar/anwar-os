@@ -3,7 +3,8 @@
 Expenses live in Budget (anwar.os); handlers reach them through `api` (api.BudgetApi,
 injected by the dispatcher). FSM data (aiogram MemoryStorage, per chat+user, lost on
 restart like the old bot's /add):
-  drafts  {picker message id: {"a": amount_minor, "n": note, "d": iso day}}  pending pickers
+  drafts  {picker message id: {"a": amount_minor, "n": note, "d": iso day,   pending pickers
+           "c": currency as typed (when not the default), "k": "income" (for income)}}
   used    [picker message ids]                                               pickers already saved
   edit    {"id", "origin", "card"}                                           expense being edited by text
 """
@@ -29,6 +30,8 @@ MAX_USED = 20
 
 class Flow(StatesGroup):
     amount = State()  # after /add or the "Add" prompt: next message is an amount
+    income = State()  # after /income: next message is money in
+    transfer = State()  # after a bare /transfer: next message is "2000 savings"
     edit_amount = State()
     edit_note = State()
 
@@ -42,10 +45,24 @@ async def end_flow(state: FSMContext) -> None:
         await state.set_data(data)
 
 
-async def put_draft(state: FSMContext, message_id: int, amount_minor: int, note: str | None, day: str | None = None) -> None:
+async def put_draft(
+    state: FSMContext,
+    message_id: int,
+    amount_minor: int,
+    note: str | None,
+    day: str | None = None,
+    currency: str | None = None,
+    kind: str = "expense",
+) -> None:
     data = await state.get_data()
     drafts: dict[str, Any] = dict(data.get("drafts", {}))
-    drafts[str(message_id)] = {"a": amount_minor, "n": note, "d": day}
+    draft: dict[str, Any] = {"a": amount_minor, "n": note, "d": day}
+    # Only when they differ from a plain expense in the default currency.
+    if currency:
+        draft["c"] = currency
+    if kind != "expense":
+        draft["k"] = kind
+    drafts[str(message_id)] = draft
     while len(drafts) > MAX_DRAFTS:
         drafts.pop(next(iter(drafts)))
     await state.update_data(drafts=drafts)
@@ -72,16 +89,16 @@ async def restore_draft(state: FSMContext, message_id: int, draft: dict[str, Any
     used = [m for m in data.get("used", []) if m != message_id]
     await state.update_data(used=used)
     if draft is not None:
-        await put_draft(state, message_id, draft["a"], draft["n"], draft.get("d"))
+        await put_draft(state, message_id, draft["a"], draft["n"], draft.get("d"), draft.get("c"), draft.get("k") or "expense")
 
 
-async def category_candidates(api: BudgetApi) -> list[Category]:
-    """Budget's expense categories, most used first."""
-    return (await api.setup()).categories
+async def category_candidates(api: BudgetApi, kind: str = "expense") -> list[Category]:
+    """Budget's expense (or income) categories, most used first."""
+    return (await api.setup()).categories_for(kind)
 
 
-async def picker_names(api: BudgetApi) -> list[Category]:
-    return categories.picker_order(await category_candidates(api))
+async def picker_names(api: BudgetApi, kind: str = "expense") -> list[Category]:
+    return categories.picker_order(await category_candidates(api, kind))
 
 
 def category_of(row: Expense, candidates: Sequence[Category]) -> Category | None:
@@ -101,17 +118,24 @@ def card_text(
     prompt: str | None = None,
     limit: Limit | None = None,
 ) -> str:
-    """The card for one expense. Right after saving ("s") it carries today's and this month's totals.
+    """The card for one expense (or income entry). Right after saving ("s") it carries today's and this month's
+    spending totals (for income: this month's income).
 
     After a save or an edit, `limit` adds what's left of the category's monthly limit.
     """
     footer = None
+    income = render.is_income(row)
     if origin == "s":
-        title = title or "✅ <b>Saved</b>"
+        title = title or ("💰 <b>Income saved</b>" if income else "✅ <b>Saved</b>")
         if totals is not None:
-            footer = render.running_totals(totals.day, totals.month, Period.current("m"), currency or row["currency"])
+            month = Period.current("m")
+            footer = (
+                render.income_total(totals.month_income, month, currency or row["currency"])
+                if income
+                else render.running_totals(totals.day, totals.month, month, currency or row["currency"])
+            )
     else:
-        title = title or "🧾 <b>Expense</b>"
+        title = title or ("💰 <b>Income</b>" if income else "🧾 <b>Expense</b>")
     if limit is not None:
         footer = "\n".join(x for x in (render.limit_line(limit), footer) if x)
     return render.expense_card(row, render.CardContext(title=title, footer=footer, prompt=prompt))

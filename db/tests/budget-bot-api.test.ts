@@ -27,9 +27,11 @@ process.env.OSBOT_API_SECRET = OSBOT_SECRET
 const routes = await import("@/modules/budget/bot-api/routes")
 const { budgetBotStatus } = await import("@/modules/budget/bot-api/service")
 const { actAs, loadViewer } = await import("@/core/auth")
+const { setFxFetcher } = await import("@/modules/budget/fx/rates")
 
 const admin = postgres(process.env.MIGRATION_DATABASE_URL!, { max: 1, onnotice: () => {} })
 const app = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} })
+const startedAt = admin<{ now: Date }[]>`select now()`.then(([row]) => row!.now)
 
 const run = randomBytes(4).toString("hex")
 const bob = `test-budget-bot-bob-${run}`
@@ -92,8 +94,14 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
+  setFxFetcher(null)
   await admin`delete from budget_transactions where owner_id = ${owner} and note like ${`%${marker}%`}`
   await admin`delete from budget_categories where owner_id = ${owner} and name like ${`%${marker}%`}`
+  await admin`delete from budget_accounts where owner_id = ${owner} and name like ${`%${marker}%`}`
+  // Stand-in ČNB rates this run may have cached must not outlive it.
+  const since = await startedAt
+  await admin`delete from budget_fx_rates where created_at >= ${since}`
+  await admin`delete from budget_fx_days where checked_at >= ${since}`
   await admin`delete from budget_transactions where owner_id = ${bob}`
   await admin`delete from auth."user" where id = ${bob}`
   if (createdOwner) {
@@ -298,6 +306,127 @@ describe("budget-bot API: lists", () => {
     expect(notes).not.toContain(`bob ${marker}`)
     const backwards = await get(routes.rangeGET, `/expenses/range?from=2026-11-02&to=2026-11-01`)
     expect(backwards.status).toBe(400)
+  })
+})
+
+// ---------------------------------------------------------------------------
+
+describe("budget-bot API: income", () => {
+  it("saves '+25000 salary' as income in an income category, with the month's income", async () => {
+    const { status, json } = await post(routes.quickPOST, "/expenses/quick", { text: `25000 salary ${marker}`, kind: "income" })
+    expect(status).toBe(200)
+    expect(json).toMatchObject({ status: "created", expense: { kind: "income", amountMinor: 2500000, categoryName: "Salary", original: null } })
+    expect(json.totals.monthIncome.CZK).toBeGreaterThanOrEqual(2500000)
+    const id = json.expense.id
+    const [row] = await admin`select amount_minor::int from budget_transactions where id = ${id}`
+    expect(row!.amount_minor).toBe(2500000)
+
+    // Its card works like an expense's: amount stays income, the category must be an income one.
+    const edited = await post(routes.updatePOST, "/expense/update", { id, amountMinor: 2600000 })
+    expect(edited.json.expense).toMatchObject({ kind: "income", amountMinor: 2600000 })
+    const wrong = await post(routes.updatePOST, "/expense/update", { id, categoryId: food })
+    expect(wrong).toMatchObject({ status: 422, json: { error: "no_category" } })
+    // Never in the spending lists.
+    const { json: setup } = await get(routes.setupGET, "/setup")
+    const day = await get(routes.rangeGET, `/expenses/range?from=${setup.today}&to=${setup.today}`)
+    expect(day.json.items.map((x: { id: string }) => x.id)).not.toContain(id)
+    expect(setup.incomeCategories.map((c: { name: string }) => c.name)).toContain("Salary")
+    expect((await post(routes.deletePOST, "/expense/delete", { id })).json.expense).toMatchObject({ id, kind: "income" })
+  })
+
+  it("returns an income draft without a clear category", async () => {
+    const { json } = await post(routes.quickPOST, "/expenses/quick", { text: `500 from mum ${marker}`, kind: "income" })
+    expect(json).toMatchObject({ status: "needs_category", draft: { kind: "income", amountMinor: 50000 } })
+    const refused = await post(routes.createPOST, "/expenses", { amountMinor: 100, categoryId: food, note: marker, kind: "income" })
+    expect(refused).toMatchObject({ status: 422, json: { error: "no_category" } })
+  })
+})
+
+// ---------------------------------------------------------------------------
+
+/** A stand-in for ČNB's daily file: every requested day fixes on itself (or the weekday before). */
+function stubCnb() {
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+  setFxFetcher(async (url) => {
+    const m = /daily\.txt\?date=(\d{2})\.(\d{2})\.(\d{4})$/.exec(url)
+    if (!m) return ""
+    const d = new Date(`${m[3]}-${m[2]}-${m[1]}T00:00:00Z`)
+    while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() - 1)
+    const iso = d.toISOString().slice(0, 10)
+    const header = `${Number(iso.slice(8))} ${months[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)} #1`
+    return `${header}\nCountry|Currency|Amount|Code|Rate\nEMU|euro|1|EUR|25.000\nUSA|dollar|1|USD|20.000\nUK|pound|1|GBP|30.000\nSwitzerland|franc|1|CHF|26.000\nPoland|zloty|1|PLN|6.000\n`
+  })
+}
+
+describe("budget-bot API: other currencies", () => {
+  it("saves into an open account in that currency", async () => {
+    const [eur] = await admin`select id from budget_accounts where owner_id = ${owner} and currency = 'EUR' and not archived`
+    if (!eur) await admin`insert into budget_accounts (owner_id, name, currency) values (${owner}, ${`Euro ${marker}`}, 'EUR')`
+    const { json } = await post(routes.quickPOST, "/expenses/quick", { text: `12 food ${marker}`, currency: "EUR" })
+    expect(json).toMatchObject({ status: "created", expense: { amountMinor: 1200, currency: "EUR", original: null, note: marker } })
+  })
+
+  it("converts into the default account at the ČNB rate otherwise, keeping the original in the note", async () => {
+    stubCnb()
+    const held = await admin`select distinct currency from budget_accounts where owner_id = ${owner} and not archived`
+    const currency = ["USD", "GBP", "CHF", "PLN"].find((c) => !held.some((h) => h.currency === c))
+    if (!currency) return // the owner has accounts in all of them: nothing to convert
+    const { status, json } = await post(routes.quickPOST, "/expenses/quick", { text: `12 food ${marker}`, currency })
+    expect(status).toBe(200)
+    expect(json.expense).toMatchObject({ currency: "CZK", note: marker, original: { amountMinor: 1200, currency } })
+    expect(json.expense.amountMinor).toBeGreaterThan(1200)
+    const id = json.expense.id
+    const [row] = await admin`select note from budget_transactions where id = ${id}`
+    expect(row!.note).toBe(`${marker} · 12.00 ${currency}`)
+
+    // "15" edits the original amount; a note edit keeps it; "320 CZK" makes it plain.
+    const more = await post(routes.updatePOST, "/expense/update", { id, amountMinor: 1500 })
+    expect(more.json.expense).toMatchObject({ original: { amountMinor: 1500, currency } })
+    // Same rate, so 15 is 15/12 of 12 (± rounding).
+    expect(Math.abs(more.json.expense.amountMinor - (json.expense.amountMinor * 15) / 12)).toBeLessThanOrEqual(1)
+    const noted = await post(routes.updatePOST, "/expense/update", { id, note: `dinner ${marker}` })
+    expect(noted.json.expense).toMatchObject({ note: `dinner ${marker}`, original: { amountMinor: 1500, currency } })
+
+    // The note it was filed under is learned without the original amount.
+    const again = await post(routes.quickPOST, "/expenses/quick", { text: `5 dinner ${marker}`, currency })
+    expect(again.json).toMatchObject({ status: "created", matchedBy: "note", expense: { categoryId: food } })
+
+    const plain = await post(routes.updatePOST, "/expense/update", { id, amountMinor: 32000, currency: "CZK" })
+    expect(plain.json.expense).toMatchObject({ amountMinor: 32000, original: null, note: `dinner ${marker}` })
+  })
+})
+
+// ---------------------------------------------------------------------------
+
+describe("budget-bot API: transfers", () => {
+  it("moves money to a named account through Budget's transfer, and undoes it", async () => {
+    const [savings] = await admin`
+      insert into budget_accounts (owner_id, name, kind, currency) values (${owner}, ${`Savings ${marker}`}, 'savings', 'CZK') returning id`
+    const { status, json } = await post(routes.transferPOST, "/transfer", { amountMinor: 200000, to: `savings ${marker}`, note: marker })
+    expect(status).toBe(200)
+    expect(json).toMatchObject({ status: "created", transfer: { amountMinor: 200000, currency: "CZK", to: { id: savings!.id, balanceMinor: 200000 } } })
+    const legs = await admin`select amount_minor::int, transfer_id from budget_transactions where transfer_id = ${json.transfer.id}`
+    expect(legs.map((l) => l.amount_minor).sort()).toEqual([-200000, 200000])
+    // Not spending.
+    const recent = await get(routes.recentGET, "/expenses/recent?limit=50")
+    expect(recent.json.items.some((x: { note: string; amountMinor: number }) => x.note === marker && x.amountMinor === 200000)).toBe(false)
+
+    const undone = await post(routes.transferUndoPOST, "/transfer/undo", { id: json.transfer.id })
+    expect(undone.json.transfer).toMatchObject({ id: json.transfer.id, to: { balanceMinor: 0 } })
+    expect(await admin`select 1 from budget_transactions where transfer_id = ${json.transfer.id}`).toHaveLength(0)
+    expect((await post(routes.transferUndoPOST, "/transfer/undo", { id: json.transfer.id })).status).toBe(404)
+  })
+
+  it("offers the accounts to pick from when the target is missing or unknown", async () => {
+    const { json } = await post(routes.transferPOST, "/transfer", { amountMinor: 100, to: `nowhere ${marker}` })
+    expect(json.status).toBe("needs_account")
+    expect(json.draft.unmatched).toBe(`nowhere ${marker}`)
+    expect(json.draft.accounts.every((a: { currency: string }) => a.currency === json.draft.currency)).toBe(true)
+    expect(json.draft.accounts.map((a: { id: string }) => a.id)).not.toContain(json.draft.from.id)
+    const unknown = await post(routes.transferPOST, "/transfer", { amountMinor: 100, from: `nowhere ${marker}`, to: "savings" })
+    expect(unknown).toMatchObject({ status: 422, json: { error: "no_account" } })
+    // Bob's accounts are never offered or used.
+    expect((await post(routes.transferPOST, "/transfer", { amountMinor: 100, toAccountId: bobAccount })).status).toBe(422)
   })
 })
 

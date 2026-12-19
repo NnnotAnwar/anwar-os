@@ -15,6 +15,8 @@ log = logging.getLogger(__name__)
 
 COMMANDS = [
     BotCommand(command="add", description="Log an expense"),
+    BotCommand(command="income", description="Log income (or send +25000 salary)"),
+    BotCommand(command="transfer", description="Move money between your accounts"),
     BotCommand(command="today", description="Today's spending"),
     BotCommand(command="week", description="This week by category"),
     BotCommand(command="month", description="This month by category"),
@@ -28,7 +30,8 @@ COMMANDS = [
 # Shown in the empty chat before /start (max 512 chars).
 DESCRIPTION = (
     "Track your spending in seconds.\n\n"
-    "Send an amount like “250 coffee” and pick a category. "
+    "Send an amount like “250 coffee” (or “12 eur lunch”) and pick a category; “+25000 salary” logs income "
+    "and /transfer moves money between your accounts. "
     "See today, this week and this month at a glance, fix or delete entries, "
     "and export a month to CSV. Everything lands in your anwar.os Budget."
 )

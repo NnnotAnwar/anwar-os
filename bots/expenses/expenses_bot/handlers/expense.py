@@ -1,9 +1,14 @@
-"""Logging a new expense: "250 coffee" -> (category picker) -> saved card.
+"""Logging a new expense: "250 coffee" -> (category picker) -> saved card. Income likewise: "+25000 salary".
 
 The amount is read here (so a typo gets a hint at once); Budget's quick-add parser then
 finds the category ("250 food lunch"), a date word ("250 food yesterday") or the
 category this note was filed under before, and saves the expense. When nothing points
 to a category, the bot shows its picker and saves on the tap.
+
+A currency after or before the amount ("12 eur lunch", "€12", "$5") goes along: Budget
+saves it in an account in that currency, or converts it into the default account at
+the ČNB rate (the card then shows "12.00 EUR ≈ 302 CZK"). A leading "+" (or /income)
+makes it income, matched among Budget's income categories.
 """
 
 from __future__ import annotations
@@ -18,8 +23,8 @@ from aiogram.fsm.context import FSMContext
 from .. import categories, keyboards, render
 from ..api import BudgetApi, Draft
 from ..errors import describe
-from ..keyboards import PickCb
-from ..money import Entry, format_number, parse_entry
+from ..keyboards import NewPickCb, PickCb
+from ..money import NBSP, Entry, format_number, parse_entry
 from ..ui import show
 from .common import (
     Flow,
@@ -37,17 +42,18 @@ router = Router(name="expense")
 
 
 def budget_text(entry: Entry) -> str:
-    """The entry as one line for Budget's parser: amount first, decimal point, no currency word."""
-    amount = format_number(entry.amount_minor).replace(" ", "")
+    """The entry as one line for Budget's parser: amount first, decimal point, no currency word or sign."""
+    amount = format_number(entry.amount_minor).replace(NBSP, "")
     return f"{amount} {entry.text}" if entry.text else amount
 
 
-async def handle_entry(message: types.Message, state: FSMContext, api: BudgetApi, entry: Entry) -> None:
+async def handle_entry(message: types.Message, state: FSMContext, api: BudgetApi, entry: Entry, kind: str = "expense") -> None:
     await end_flow(state)
+    action = "save income" if kind == "income" else "save expense"
     try:
-        result = await api.quick(budget_text(entry))
+        result = await api.quick(budget_text(entry), currency=entry.currency, kind=kind)
     except Exception as exc:
-        await message.answer(describe(exc, action="save expense").html())
+        await message.answer(describe(exc, action=action).html())
         return
     if not isinstance(result, Draft):
         await message.answer(
@@ -56,15 +62,30 @@ async def handle_entry(message: types.Message, state: FSMContext, api: BudgetApi
         )
         return
     try:
-        names = await picker_names(api)
+        names = await picker_names(api, result.kind)
+        default_currency = await api.currency()
     except Exception as exc:
         await message.answer(describe(exc, action="load categories").html())
         return
+    plain = result.kind == "expense" and result.currency == default_currency
+    if plain:
+        # The picker the bot always had (its buttons in older chats keep working).
+        markup = keyboards.category_picker(names, result.amount_minor, result.note is not None)
+    else:
+        markup = keyboards.new_picker(names, result.amount_minor, result.note is not None, kind=result.kind, currency=result.currency)
     sent = await message.answer(
-        render.picker(result.amount_minor, result.note, result.currency, result.occurred_on),
-        reply_markup=keyboards.category_picker(names, result.amount_minor, result.note is not None),
+        render.picker(result.amount_minor, result.note, result.currency, result.occurred_on, kind=result.kind, exact=result.currency != default_currency),
+        reply_markup=markup,
     )
-    await put_draft(state, sent.message_id, result.amount_minor, result.note, result.occurred_on.isoformat())
+    await put_draft(
+        state,
+        sent.message_id,
+        result.amount_minor,
+        result.note,
+        result.occurred_on.isoformat(),
+        None if plain else result.currency,
+        result.kind,
+    )
 
 
 @router.message(StateFilter(Flow.amount))
@@ -74,7 +95,17 @@ async def process_amount(message: types.Message, state: FSMContext, api: BudgetA
     if entry is None:
         await message.answer(render.invalid_amount())
         return
-    await handle_entry(message, state, api, entry)
+    await handle_entry(message, state, api, entry, "income" if entry.income else "expense")
+
+
+@router.message(StateFilter(Flow.income))
+async def process_income(message: types.Message, state: FSMContext, api: BudgetApi) -> None:
+    """The message after /income: money in, with or without the "+"."""
+    entry = parse_entry(message.text)
+    if entry is None:
+        await message.answer(render.invalid_amount())
+        return
+    await handle_entry(message, state, api, entry, "income")
 
 
 @router.message(StateFilter(None), F.text, ~F.text.startswith("/"))
@@ -83,15 +114,43 @@ async def quick_entry(message: types.Message, state: FSMContext, api: BudgetApi)
     if entry is None:
         await message.answer(render.unknown_text())
         return
-    await handle_entry(message, state, api, entry)
+    await handle_entry(message, state, api, entry, "income" if entry.income else "expense")
 
 
 @router.callback_query(PickCb.filter())
 async def process_category(callback: types.CallbackQuery, callback_data: PickCb, state: FSMContext, api: BudgetApi) -> None:
+    await _pick(callback, state, api, cat=callback_data.cat, amount=callback_data.amount, has_note=callback_data.note)
+
+
+@router.callback_query(NewPickCb.filter())
+async def process_new_pick(callback: types.CallbackQuery, callback_data: NewPickCb, state: FSMContext, api: BudgetApi) -> None:
+    await _pick(
+        callback,
+        state,
+        api,
+        cat=callback_data.cat,
+        amount=callback_data.amount,
+        has_note=callback_data.note,
+        kind="income" if callback_data.kind == "i" else "expense",
+        currency=callback_data.cur or None,
+    )
+
+
+async def _pick(
+    callback: types.CallbackQuery,
+    state: FSMContext,
+    api: BudgetApi,
+    *,
+    cat: str,
+    amount: int,
+    has_note: bool,
+    kind: str = "expense",
+    currency: str | None = None,
+) -> None:
     message = callback.message
     message_id = message.message_id if message is not None else 0
 
-    if callback_data.cat == "x":
+    if cat == "x":
         await take_draft(state, message_id)
         await show(callback, "Cancelled. Send an amount whenever you're ready.")
         await callback.answer()
@@ -103,25 +162,27 @@ async def process_category(callback: types.CallbackQuery, callback_data: PickCb,
         return
     if draft is not None:
         amount_minor, note, day = draft["a"], draft["n"], draft.get("d")
-    elif not callback_data.note and callback_data.amount > 0:
-        # No note to lose: the button itself carries the amount (e.g. after a restart).
-        amount_minor, note, day = callback_data.amount, None, None
+        currency, kind = draft.get("c") or currency, draft.get("k") or kind
+    elif not has_note and amount > 0:
+        # No note to lose: the button itself carries the amount (and currency, kind), e.g. after a restart.
+        amount_minor, note, day = amount, None, None
     else:
         await restore_draft(state, message_id, None)
         await callback.answer("This entry expired (the bot restarted). Please send it again.", show_alert=True)
         return
 
+    action = "save income" if kind == "income" else "save expense"
     try:
-        category = categories.resolve(callback_data.cat, await category_candidates(api))
+        category = categories.resolve(cat, await category_candidates(api, kind))
         if category is None:
             await restore_draft(state, message_id, draft)
             await callback.answer(render.stale(), show_alert=True)
             return
-        saved = await api.create(amount_minor, category.id, note, date.fromisoformat(day) if day else None)
+        saved = await api.create(amount_minor, category.id, note, date.fromisoformat(day) if day else None, currency=currency, kind=kind)
     except Exception as exc:
         # Put the draft back so the owner can simply tap the category again.
-        await restore_draft(state, message_id, draft or {"a": amount_minor, "n": note, "d": day})
-        await callback.answer(describe(exc, action="save expense").toast(), show_alert=True)
+        await restore_draft(state, message_id, draft or {"a": amount_minor, "n": note, "d": day, "c": currency, "k": kind})
+        await callback.answer(describe(exc, action=action).toast(), show_alert=True)
         return
 
     await show(callback, card_text(saved.expense, "s", totals=saved.totals, limit=saved.limit), keyboards.expense_actions(saved.expense["id"]))

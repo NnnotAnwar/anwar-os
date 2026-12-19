@@ -1,4 +1,4 @@
-"""Actions on saved expenses: undo, edit amount / category / note, delete with confirmation.
+"""Actions on saved expenses and income entries: undo, edit amount / category / note, delete with confirmation.
 
 Every action goes to Budget; an expense deleted there (or in another chat) answers
 "no longer exists" and, from the history, shows the list again.
@@ -17,7 +17,7 @@ from .. import categories, keyboards, render
 from ..api import ApiError, BudgetApi, Saved
 from ..errors import describe
 from ..keyboards import EntryCb, full_id
-from ..money import NOTE_MAX_LENGTH, parse_amount
+from ..money import NOTE_MAX_LENGTH, parse_money
 from ..ui import delete_quietly, show
 from .common import (
     Flow,
@@ -82,7 +82,9 @@ async def _act(callback: types.CallbackQuery, callback_data: EntryCb, state: FSM
         return
 
     if action == "cs":
-        category = categories.resolve(callback_data.cat, await category_candidates(api))
+        # The button doesn't say whether the entry is income; Budget checks the kind matches.
+        setup = await api.setup()
+        category = categories.resolve(callback_data.cat, [*setup.categories, *setup.income_categories])
         if category is None:
             await callback.answer(render.stale(), show_alert=True)
             return
@@ -100,8 +102,9 @@ async def _act(callback: types.CallbackQuery, callback_data: EntryCb, state: FSM
         await show(callback, card_text(row, origin, totals=current.totals), keyboards.expense_actions(expense_id, origin))
     elif action == "c":
         await end_flow(state)
-        candidates = await category_candidates(api)
-        names = categories.with_current(await picker_names(api), category_of(row, candidates))
+        kind = row.get("kind") or "expense"
+        candidates = await category_candidates(api, kind)
+        names = categories.with_current(await picker_names(api, kind), category_of(row, candidates))
         await show(
             callback,
             card_text(row, origin, totals=current.totals, prompt=render.PROMPT_CATEGORY),
@@ -112,7 +115,7 @@ async def _act(callback: types.CallbackQuery, callback_data: EntryCb, state: FSM
         await state.set_state(Flow.edit_amount if action == "a" else Flow.edit_note)
         card_id = callback.message.message_id if callback.message is not None else None
         await state.update_data(edit={"id": expense_id, "origin": origin, "card": card_id})
-        prompt = render.PROMPT_AMOUNT if action == "a" else render.PROMPT_NOTE
+        prompt = render.prompt_amount(row, await api.currency()) if action == "a" else render.PROMPT_NOTE
         await show(
             callback,
             card_text(row, origin, totals=current.totals, prompt=prompt),
@@ -165,11 +168,13 @@ async def on_new_amount(message: types.Message, state: FSMContext, api: BudgetAp
         await end_flow(state)
         await message.answer(render.unknown_text())
         return
-    amount = parse_amount((message.text or "").replace("kč", "").replace("Kč", "").strip())
-    if amount is None:
+    # "15" keeps the entry's currency (12 EUR becomes 15 EUR); "320 kč" or "€15" says which one.
+    parsed = parse_money(message.text)
+    if parsed is None:
         await message.answer(render.invalid_amount() + "\nOr tap ✖ Cancel on the card.")
         return
-    await _update(message, state, api, edit, amount_minor=amount)
+    amount, currency = parsed
+    await _update(message, state, api, edit, amount_minor=amount, currency=currency)
 
 
 @router.message(StateFilter(Flow.edit_note))

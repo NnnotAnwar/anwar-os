@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { sign, signedHeaders, verifyRequest, type SignedParts } from "@/lib/signed-request"
-import { BUDGET_BOT_SIGNATURE_HEADERS, rankCategories, toBotExpense } from "./lib"
+import { BUDGET_BOT_SIGNATURE_HEADERS, findAccount, ORIGINAL_NOTE_SQL, originalText, rankCategories, splitOriginal, toBotExpense, withOriginal } from "./lib"
 
 const SECRET = "test-secret-0123456789abcdef0123456789abcdef"
 const NOW = 1_794_830_400_000
@@ -51,16 +51,83 @@ describe("expense shape", () => {
       }),
     ).toEqual({
       id: "t1",
+      kind: "expense",
       amountMinor: 25050,
       currency: "CZK",
       categoryId: "c1",
       categoryName: "Food",
       note: "lunch",
+      original: null,
       occurredOn: "2026-11-23",
       recordedAt: "2026-11-23T11:15:00.000Z",
       accountId: "a1",
       accountName: "Main account",
     })
+  })
+})
+
+describe("income and other currencies", () => {
+  const row = {
+    id: "t2",
+    amountMinor: -30240,
+    currency: "CZK",
+    categoryId: "c1",
+    categoryName: "Food",
+    note: "lunch · 12.00 EUR",
+    occurredOn: "2026-12-19",
+    createdAt: "2026-12-19T11:00:00Z",
+    accountId: "a1",
+    accountName: "Main account",
+  }
+
+  it("reads the original amount off the end of the note", () => {
+    expect(toBotExpense(row)).toMatchObject({ kind: "expense", amountMinor: 30240, note: "lunch", original: { amountMinor: 1200, currency: "EUR" } })
+    expect(toBotExpense({ ...row, note: "12.50 USD" })).toMatchObject({ note: "", original: { amountMinor: 1250, currency: "USD" } })
+    expect(toBotExpense({ ...row, amountMinor: 2500000, note: "salary" })).toMatchObject({ kind: "income", amountMinor: 2500000, original: null })
+  })
+
+  it("leaves notes alone that only look similar", () => {
+    for (const note of ["paid 12.00 EUR", "lunch · 12 EUR", "lunch · 12.00 eur", "lunch · 0.00 EUR"]) {
+      expect(splitOriginal(note, "CZK")).toEqual({ note, original: null })
+    }
+    // In the account's own currency it is just a note.
+    expect(splitOriginal("lunch · 12.00 CZK", "CZK")).toEqual({ note: "lunch · 12.00 CZK", original: null })
+  })
+
+  it("writes the original so it reads back exactly", () => {
+    const original = { amountMinor: 123456, currency: "EUR" }
+    expect(originalText(original)).toBe("1234.56 EUR")
+    expect(withOriginal("lunch", original)).toBe("lunch · 1234.56 EUR")
+    expect(withOriginal("  ", original)).toBe("1234.56 EUR")
+    expect(withOriginal("lunch ", null)).toBe("lunch")
+    expect(splitOriginal(withOriginal("lunch", original), "CZK")).toEqual({ note: "lunch", original })
+    const long = withOriginal("x".repeat(600), original)
+    expect(long).toHaveLength(500)
+    expect(splitOriginal(long, "CZK").original).toEqual(original)
+  })
+
+  it("matches the same suffix in Postgres as in JS", () => {
+    // ORIGINAL_NOTE_SQL is a POSIX regex; as a JS regex it must find the same suffix.
+    const re = new RegExp(ORIGINAL_NOTE_SQL)
+    expect("lunch · 12.00 EUR".replace(re, "")).toBe("lunch")
+    expect("12.00 EUR".replace(re, "")).toBe("")
+    expect("paid 12.00 EUR".replace(re, "")).toBe("paid 12.00 EUR")
+  })
+})
+
+describe("transfer accounts", () => {
+  const accounts = [
+    { id: "a", name: "Main account", kind: "bank" },
+    { id: "b", name: "Hotovost", kind: "cash" },
+    { id: "c", name: "Spořicí účet", kind: "savings" },
+  ]
+
+  it("matches by name (accents ignored), then by kind", () => {
+    expect(findAccount(accounts, "sporici")?.id).toBe("c")
+    expect(findAccount(accounts, "main")?.id).toBe("a")
+    expect(findAccount(accounts, "savings")?.id).toBe("c")
+    expect(findAccount(accounts, "Cash")?.id).toBe("b")
+    expect(findAccount(accounts, "crypto")).toBeNull()
   })
 })
 

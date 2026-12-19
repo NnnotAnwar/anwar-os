@@ -124,3 +124,33 @@ async def test_dispatcher_routes_a_full_session(budget):
     assert isinstance(answer, AnswerCallbackQuery) and "private" in answer.text
     assert len(fake.calls) == calls_before
     assert len(fake.expenses()) == 1
+
+
+async def test_dispatcher_routes_income_currencies_and_transfers(budget):
+    fake = budget.fake
+    fake.add_account("Savings", kind="savings")
+    session = RecordingSession()
+    bot = app.create_bot("42:TEST")
+    bot.session = session
+    dp = fresh_dispatcher(budget.api, owner_id=USER.id)
+
+    async def feed(update: Update) -> list[TelegramMethod[Any]]:
+        start = len(session.calls)
+        await dp.feed_update(bot, update)
+        return session.calls[start:]
+
+    (sent,) = await feed(_message("+25000 salary"))
+    assert sent.text.startswith("💰 <b>Income saved</b>")
+    (sent,) = await feed(_message("12 eur food lunch"))
+    assert "12.00 EUR ≈ 302 CZK" in sent.text
+
+    # An amount edit in progress doesn't swallow /transfer or /income.
+    entry = next(b.callback_data for row in sent.reply_markup.inline_keyboard for b in row if b.text == "✏️ Amount")
+    await feed(_tap(entry, 77))
+    (sent,) = await feed(_message("/transfer 2000 savings"))
+    assert sent.text.startswith("🔁 <b>Transferred</b>")
+    (sent,) = await feed(_message("/income"))
+    assert "How much came in" in sent.text
+    (sent,) = await feed(_message("500 refund"))
+    assert sent.text.startswith("💰 <b>Income saved</b>")
+    assert sorted(t.amount_minor for t in fake.entries()) == [-30240, 50000, 2500000]

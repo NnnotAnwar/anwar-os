@@ -12,7 +12,7 @@ from typing import Any
 
 from . import categories
 from .config import DEFAULT_CURRENCY
-from .money import NBSP, format_amount, format_number
+from .money import NBSP, format_amount, format_exact, format_number
 from .periods import Period, human_datetime, human_day, to_local
 
 EXAMPLE = "<code>250 coffee</code>"
@@ -53,8 +53,13 @@ def help_text(currency: str = DEFAULT_CURRENCY) -> str:
         "• <code>250 food</code> → saved straight to Food\n"
         "• <code>250 food lunch</code> → Food, with the note “lunch”\n"
         "• <code>15,50</code> or <code>15.50</code> → decimals work too\n"
+        "• <code>12 eur lunch</code>, <code>€12</code>, <code>$5</code> → other currencies: saved in your account "
+        f"in that currency, or converted to {currency} at the ČNB rate\n"
         "Notes you have used before are filed under the same category automatically.\n"
         "📷 Or send a photo of a receipt: I read the total, shop and date and ask before saving.\n\n"
+        "<b>Log income</b> — start with a plus: <code>+25000 salary</code>, <code>+500 refund</code> (or /income)\n"
+        "<b>Move money</b> between your accounts: <code>/transfer 2000 savings</code>, "
+        "<code>/transfer 2000 cash → savings</code>\n\n"
         "<b>See your spending</b>\n"
         "/today · /week · /month — totals, top categories, comparison with the previous period; "
         "use ◀ ▶ to move between periods\n"
@@ -78,6 +83,10 @@ def ask_amount() -> str:
     return f"💸 How much did you spend? Send an amount, optionally with a note, e.g. {EXAMPLE}."
 
 
+def ask_income() -> str:
+    return "💰 How much came in? Send an amount, optionally with a note, e.g. <code>25000 salary</code>."
+
+
 def invalid_amount() -> str:
     return "That doesn't look like an amount. Send a positive number like <code>250</code> or <code>15.50</code>."
 
@@ -85,15 +94,36 @@ def invalid_amount() -> str:
 # --- expense cards ---------------------------------------------------------------
 
 
+def is_income(row: Row) -> bool:
+    return row.get("kind") == "income"
+
+
+def money_text(row: Row) -> str:
+    """"250 CZK"; "+25 000 CZK" for income; "12.00 EUR ≈ 302 CZK" for an amount typed in another currency."""
+    sign = "+" if is_income(row) else ""
+    original = row.get("original")
+    if original:
+        return f"{sign}{format_exact(original[0], original[1])} ≈ {format_amount(row['amount_minor'], row['currency'], whole_only=True)}"
+    return f"{sign}{format_amount(row['amount_minor'], row['currency'])}"
+
+
 def amount_line(row: Row) -> str:
-    return (
-        f"<b>{format_amount(row['amount_minor'], row['currency'])}</b> · "
-        f"{escape(categories.label(row['category']))}"
-    )
+    return f"<b>{money_text(row)}</b> · {escape(categories.label(row['category']))}"
 
 
-def picker(amount_minor: int, note: str | None, currency: str = DEFAULT_CURRENCY, day: Any = None, today: Any = None) -> str:
-    head = f"💸 <b>{format_amount(amount_minor, currency)}</b>"
+def picker(
+    amount_minor: int,
+    note: str | None,
+    currency: str = DEFAULT_CURRENCY,
+    day: Any = None,
+    today: Any = None,
+    *,
+    kind: str = "expense",
+    exact: bool = False,
+) -> str:
+    """The question above the category picker; `exact` shows hundredths (an amount in another currency)."""
+    amount = format_exact(amount_minor, currency) if exact else format_amount(amount_minor, currency)
+    head = f"💰 <b>+{amount}</b>" if kind == "income" else f"💸 <b>{amount}</b>"
     if note:
         head += f" · {escape(note)}"
     if day is not None and human_day(day, today) != "Today":
@@ -136,6 +166,12 @@ def running_totals(
     return f"<i>Today {day} · {period_month.start:%B} {month}</i>"
 
 
+def income_total(month_income: Mapping[str, int], period_month: Period, currency: str = DEFAULT_CURRENCY) -> str:
+    """Under a saved income entry: "December income 25 000 CZK"."""
+    month = _currency_list(month_income) or format_amount(0, currency)
+    return f"<i>{period_month.start:%B} income {month}</i>"
+
+
 def limit_line(limit: Any) -> str:
     """The monthly limit the expense counts against (api.Limit):
 
@@ -155,25 +191,31 @@ def limit_line(limit: Any) -> str:
 
 
 def undone(row: Row) -> str:
-    return (
-        f"↩️ <s>{format_amount(row['amount_minor'], row['currency'])} · {escape(row['category'])}</s>\n"
-        "Removed. Send a new amount whenever you're ready."
-    )
+    return f"↩️ <s>{money_text(row)} · {escape(row['category'])}</s>\nRemoved. Send a new amount whenever you're ready."
 
 
 def deleted(row: Row) -> str:
-    return f"🗑 Deleted {format_amount(row['amount_minor'], row['currency'])} · {escape(row['category'])}."
+    return f"🗑 Deleted {money_text(row)} · {escape(row['category'])}."
 
 
 def confirm_delete(row: Row, today: Any = None) -> str:
-    return expense_card(
-        row,
-        CardContext(title="🗑 <b>Delete this expense?</b>", prompt="This can't be undone."),
-        today,
-    )
+    title = "🗑 <b>Delete this income?</b>" if is_income(row) else "🗑 <b>Delete this expense?</b>"
+    return expense_card(row, CardContext(title=title, prompt="This can't be undone."), today)
 
 
 PROMPT_AMOUNT = "✏️ <b>Send the new amount</b>, e.g. <code>320</code> or <code>15.50</code>."
+
+
+def prompt_amount(row: Row, default_currency: str = DEFAULT_CURRENCY) -> str:
+    """The amount prompt; names the currency when it isn't the default one (12 EUR edits as EUR)."""
+    original = row.get("original")
+    currency = original[1] if original else row["currency"]
+    if currency == default_currency:
+        return PROMPT_AMOUNT
+    return (
+        f"✏️ <b>Send the new amount in {escape(currency)}</b>, e.g. <code>15.50</code> "
+        f"(or <code>320 {escape(default_currency.lower())}</code> for another currency)."
+    )
 PROMPT_NOTE = "📝 <b>Send the note</b> (up to 200 characters). Send <code>-</code> to remove it."
 PROMPT_CATEGORY = "🏷 <b>Pick the new category:</b>"
 
@@ -339,10 +381,7 @@ def history_page(rows: Sequence[Row], page: int, pages: int, total: int, offset:
             lines += ["", f"<b>{human_day(current_day, today)}</b>"]
         note = f" — {escape(row['note'])}" if row.get("note") else ""
         clock = f" <i>{to_local(row['when']):%H:%M}</i>" if row.get("timed", True) else ""
-        lines.append(
-            f"{number}. <b>{format_amount(row['amount_minor'], row['currency'])}</b> "
-            f"{escape(categories.label(row['category']))}{note}{clock}"
-        )
+        lines.append(f"{number}. <b>{money_text(row)}</b> {escape(categories.label(row['category']))}{note}{clock}")
     lines += ["", "Tap a number to edit or delete."]
     return "\n".join(lines)
 
@@ -353,3 +392,50 @@ def export_caption(period: Period, count: int) -> str:
 
 def stale() -> str:
     return "This button has expired."
+
+
+# --- transfers -------------------------------------------------------------------
+
+TRANSFER_EXAMPLES = "<code>/transfer 2000 savings</code> or <code>/transfer 2000 cash → savings</code>"
+
+
+def ask_transfer() -> str:
+    return "🔁 How much should move, and where to? Send e.g. <code>2000 savings</code> or <code>2000 cash → savings</code>."
+
+
+def invalid_transfer() -> str:
+    return f"That doesn't look like a transfer. Send an amount and the account, e.g. {TRANSFER_EXAMPLES}."
+
+
+def _route(transfer: Any) -> str:
+    return f"{escape(transfer.source.name)} → {escape(transfer.target.name)}"
+
+
+def transfer_card(transfer: Any, today: Any = None) -> str:
+    """🔁 Transferred · 2 000 CZK · Main account → Savings, when, and both balances now."""
+    balances = " · ".join(f"{escape(a.name)} {format_amount(a.balance_minor, a.currency)}" for a in (transfer.source, transfer.target))
+    return "\n".join(
+        [
+            "🔁 <b>Transferred</b>",
+            "",
+            f"<b>{format_amount(transfer.amount_minor, transfer.currency)}</b> · {_route(transfer)}",
+            f"🕘 {human_datetime(transfer.recorded_at, today)}",
+            "",
+            f"<i>{balances}</i>",
+        ]
+    )
+
+
+def transfer_picker(draft: Any) -> str:
+    lines = [f"🔁 <b>{format_amount(draft.amount_minor, draft.currency)}</b> from {escape(draft.source.name)}"]
+    if draft.unmatched:
+        lines.append(f"No account matches “{escape(draft.unmatched)}”.")
+    lines.append("Move it to:")
+    return "\n".join(lines)
+
+
+def transfer_undone(transfer: Any) -> str:
+    return (
+        f"↩️ <s>{format_amount(transfer.amount_minor, transfer.currency)} · {_route(transfer)}</s>\n"
+        "Transfer undone: both accounts are back as they were."
+    )

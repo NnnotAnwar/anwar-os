@@ -1,9 +1,10 @@
 """Keyboards and callback data.
 
 Callback data stays well under Telegram's 64-byte limit and carries everything needed to
-act on it (expense ids, period anchors), so buttons keep working after a restart. The one
-exception is the category picker for a new expense with a note: the note lives in memory
-(see handlers/expense.py) and an expired picker says so.
+act on it (expense ids, period anchors, the currency and kind of a new entry, transfer
+accounts and amount), so buttons keep working after a restart. The one exception is the
+category picker for a new entry with a note: the note lives in memory (see
+handlers/expense.py) and an expired picker says so.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from aiogram.types import (
 )
 
 from . import categories
-from .api import Category
+from .api import Category, TransferAccount
 from .periods import Period
 
 # Old bot's picker ("category_Food"); still answered as expired if tapped in old chats.
@@ -57,6 +58,34 @@ class PickCb(CallbackData, prefix="pk"):
     cat: str
     amount: int
     note: bool  # the draft has a note (kept in memory, not in the button)
+
+
+class NewPickCb(CallbackData, prefix="np"):
+    """Category for new income, or for an expense typed in another currency than the default account's.
+
+    Like PickCb (whose buttons in older chats keep working), plus what that one can't carry:
+    kind "e" expense / "i" income, and cur, the currency the amount was typed in.
+    """
+
+    kind: str
+    cat: str
+    amount: int
+    cur: str
+    note: bool
+
+
+class TransferCb(CallbackData, prefix="tf"):
+    """The account to move `amount` to: to/frm = categories.token(account id)."""
+
+    to: str
+    frm: str
+    amount: int
+
+
+class TransferUndoCb(CallbackData, prefix="tu"):
+    """Undo a transfer: id = Budget's transfer id as 32 hex digits."""
+
+    id: str
 
 
 class EntryCb(CallbackData, prefix="ex"):
@@ -125,6 +154,43 @@ def category_picker(names: Sequence[Category], amount_minor: int, has_note: bool
         [InlineKeyboardButton(text="✖ Cancel", callback_data=PickCb(cat="x", amount=0, note=False).pack())]
     )
     return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def new_picker(names: Sequence[Category], amount_minor: int, has_note: bool, *, kind: str, currency: str) -> InlineKeyboardMarkup:
+    """The picker for income, or for an expense in another currency (NewPickCb carries kind and currency)."""
+    k = "i" if kind == "income" else "e"
+
+    def data(cat: str, amount: int, note: bool) -> str:
+        return NewPickCb(kind=k, cat=cat, amount=amount, cur=currency, note=note).pack()
+
+    buttons = [InlineKeyboardButton(text=categories.label(c.name), callback_data=data(categories.token(c.id), amount_minor, has_note)) for c in names]
+    rows = _rows(buttons, 3)
+    rows.append([InlineKeyboardButton(text="✖ Cancel", callback_data=data("x", 0, False))])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+# --- transfers -------------------------------------------------------------------
+
+
+def transfer_picker(accounts: Sequence[TransferAccount], source_id: str, amount_minor: int) -> InlineKeyboardMarkup:
+    """One button per account the money can go to (api.TransferAccount), plus Cancel."""
+    frm = categories.token(source_id)
+    buttons = [
+        InlineKeyboardButton(
+            text=account.name,
+            callback_data=TransferCb(to=categories.token(account.id), frm=frm, amount=amount_minor).pack(),
+        )
+        for account in accounts
+    ]
+    rows = _rows(buttons, 2)
+    rows.append([InlineKeyboardButton(text="✖ Cancel", callback_data=TransferCb(to="x", frm=frm, amount=0).pack())])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def transfer_actions(transfer_id: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[[InlineKeyboardButton(text="↩️ Undo", callback_data=TransferUndoCb(id=short_id(transfer_id)).pack())]]
+    )
 
 
 # --- saved expense ---------------------------------------------------------------

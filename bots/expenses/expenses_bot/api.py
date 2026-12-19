@@ -4,14 +4,17 @@ The bot keeps no expense data of its own: every expense is a Budget transaction
 in anwar.os, read and written through these signed HTTP calls. The web app acts
 as the site owner with row-level security on.
 
-Expenses come back as plain dicts (what render.py and the handlers read):
+Expenses (and income entries) come back as plain dicts (what render.py and the
+handlers read):
 
     id           Budget transaction id (uuid string)
-    amount_minor spent, positive minor units
+    kind         "expense" or "income"
+    amount_minor spent (or received), positive minor units
     currency     the account's currency
+    original     (amount_minor, currency) as typed in another currency, or None
     category_id  uuid or None (uncategorised)
     category     category name, "Uncategorised" when there is none
-    note         None when empty
+    note         None when empty (without the original amount Budget keeps at its end)
     occurred_on  date it counts for
     created_at   aware datetime it was recorded
     timed        True when created_at falls on occurred_on (then its time is shown)
@@ -69,10 +72,13 @@ def parse_expense(data: dict[str, Any]) -> Expense:
     occurred_on = date.fromisoformat(data["occurredOn"])
     created_at = datetime.fromisoformat(data["recordedAt"].replace("Z", "+00:00"))
     timed = to_local(created_at).date() == occurred_on
+    original = data.get("original")
     return {
         "id": data["id"],
+        "kind": data.get("kind") or "expense",
         "amount_minor": int(data["amountMinor"]),
         "currency": data["currency"],
+        "original": (int(original["amountMinor"]), original["currency"]) if original else None,
         "category_id": data.get("categoryId"),
         "category": data.get("categoryName") or UNCATEGORISED,
         "note": data.get("note") or None,
@@ -86,10 +92,12 @@ def parse_expense(data: dict[str, Any]) -> Expense:
 
 @dataclass(frozen=True)
 class Totals:
-    """Spent today and this month (per currency), as the web app counted right after a change."""
+    """Spent today and this month, and received this month (per currency), as the web app counted right
+    after a change. Other currencies are already counted in the base currency where ČNB has a rate."""
 
     day: dict[str, int] = field(default_factory=dict)
     month: dict[str, int] = field(default_factory=dict)
+    month_income: dict[str, int] = field(default_factory=dict)
 
     @classmethod
     def parse(cls, data: dict[str, Any] | None) -> Totals:
@@ -97,6 +105,7 @@ class Totals:
         return cls(
             day={k: int(v) for k, v in (data.get("day") or {}).items()},
             month={k: int(v) for k, v in (data.get("monthTotals") or {}).items()},
+            month_income={k: int(v) for k, v in (data.get("monthIncome") or {}).items()},
         )
 
 
@@ -108,6 +117,10 @@ class Category:
     parent: str | None = None
 
 
+def _categories(items: list[dict[str, Any]] | None) -> list[Category]:
+    return [Category(id=c["id"], name=c["name"], uses=int(c.get("uses") or 0), parent=c.get("parentName")) for c in items or []]
+
+
 @dataclass(frozen=True)
 class Setup:
     currency: str
@@ -115,19 +128,22 @@ class Setup:
     categories: list[Category]
     accounts: list[dict[str, Any]]
     timezone: str = "Europe/Prague"
+    income_categories: list[Category] = field(default_factory=list)
 
     @classmethod
     def parse(cls, data: dict[str, Any]) -> Setup:
         return cls(
             currency=data.get("currency") or DEFAULT_CURRENCY,
             default_account_id=data.get("defaultAccountId"),
-            categories=[
-                Category(id=c["id"], name=c["name"], uses=int(c.get("uses") or 0), parent=c.get("parentName"))
-                for c in data.get("categories", [])
-            ],
+            categories=_categories(data.get("categories")),
             accounts=list(data.get("accounts", [])),
             timezone=data.get("timezone") or "Europe/Prague",
+            income_categories=_categories(data.get("incomeCategories")),
         )
+
+    def categories_for(self, kind: str) -> list[Category]:
+        """Expense or income categories, most used first."""
+        return self.income_categories if kind == "income" else self.categories
 
 
 @dataclass(frozen=True)
@@ -176,12 +192,61 @@ class Saved:
 
 @dataclass(frozen=True)
 class Draft:
-    """A parsed entry without a clear category: the bot asks for one."""
+    """A parsed entry without a clear category: the bot asks for one. The amount is in `currency`, as typed."""
 
     amount_minor: int
     note: str | None
     occurred_on: date
     currency: str
+    kind: str = "expense"
+
+
+@dataclass(frozen=True)
+class TransferAccount:
+    id: str
+    name: str
+    currency: str
+    balance_minor: int
+
+    @classmethod
+    def parse(cls, data: dict[str, Any]) -> TransferAccount:
+        return cls(id=data["id"], name=data["name"], currency=data["currency"], balance_minor=int(data.get("balanceMinor") or 0))
+
+
+@dataclass(frozen=True)
+class Transfer:
+    """Money moved between two of the owner's accounts (both legs of one Budget transfer)."""
+
+    id: str  # the transfer id both legs share
+    amount_minor: int
+    currency: str
+    occurred_on: date
+    recorded_at: datetime
+    source: TransferAccount
+    target: TransferAccount
+
+    @classmethod
+    def parse(cls, data: dict[str, Any]) -> Transfer:
+        return cls(
+            id=data["id"],
+            amount_minor=int(data["amountMinor"]),
+            currency=data["currency"],
+            occurred_on=date.fromisoformat(data["occurredOn"]),
+            recorded_at=datetime.fromisoformat(data["recordedAt"].replace("Z", "+00:00")),
+            source=TransferAccount.parse(data["from"]),
+            target=TransferAccount.parse(data["to"]),
+        )
+
+
+@dataclass(frozen=True)
+class TransferDraft:
+    """A transfer without a target account: the bot shows the accounts it can go to."""
+
+    amount_minor: int
+    currency: str
+    source: TransferAccount
+    accounts: list[TransferAccount]
+    unmatched: str | None  # the words that named no account
 
 
 class BudgetApi:
@@ -256,9 +321,17 @@ class BudgetApi:
 
     # --- writes ---------------------------------------------------------------
 
-    async def quick(self, text: str) -> Saved | Draft:
-        """Parse one line in Budget and save it, or get a draft back when no category is clear."""
-        data = await self._request("POST", "/expenses/quick", payload={"text": text, "requireCategory": True})
+    async def quick(self, text: str, *, currency: str | None = None, kind: str = "expense") -> Saved | Draft:
+        """Parse one line in Budget and save it, or get a draft back when no category is clear.
+
+        currency: what the amount was typed in (None: the default account's); kind "income" for money in.
+        """
+        payload: dict[str, Any] = {"text": text, "requireCategory": True}
+        if currency:
+            payload["currency"] = currency
+        if kind != "expense":
+            payload["kind"] = kind
+        data = await self._request("POST", "/expenses/quick", payload=payload)
         if data.get("status") == "created":
             self.forget_setup()
             return Saved.parse(data)
@@ -268,12 +341,26 @@ class BudgetApi:
             note=draft.get("note") or None,
             occurred_on=date.fromisoformat(draft["occurredOn"]),
             currency=draft.get("currency") or DEFAULT_CURRENCY,
+            kind=draft.get("kind") or kind,
         )
 
-    async def create(self, amount_minor: int, category_id: str | None, note: str | None, occurred_on: date | None = None) -> Saved:
+    async def create(
+        self,
+        amount_minor: int,
+        category_id: str | None,
+        note: str | None,
+        occurred_on: date | None = None,
+        *,
+        currency: str | None = None,
+        kind: str = "expense",
+    ) -> Saved:
         payload: dict[str, Any] = {"amountMinor": amount_minor, "categoryId": category_id, "note": note or ""}
         if occurred_on is not None:
             payload["occurredOn"] = occurred_on.isoformat()
+        if currency:
+            payload["currency"] = currency
+        if kind != "expense":
+            payload["kind"] = kind
         data = await self._request("POST", "/expenses", payload=payload)
         self.forget_setup()
         return Saved.parse(data)
@@ -289,11 +376,17 @@ class BudgetApi:
         amount_minor: int | None = None,
         category_id: str | None = None,
         note: str | None = None,
+        currency: str | None = None,
     ) -> Saved:
-        """Change the given fields; note="" removes the note."""
+        """Change the given fields; note="" removes the note.
+
+        currency: what amount_minor is in; None keeps the entry's (the one it was typed in, for 12 EUR saved in CZK).
+        """
         payload: dict[str, Any] = {"id": expense_id}
         if amount_minor is not None:
             payload["amountMinor"] = amount_minor
+            if currency:
+                payload["currency"] = currency
         if category_id is not None:
             payload["categoryId"] = category_id
         if note is not None:
@@ -332,6 +425,49 @@ class BudgetApi:
         """Budget's recurring expenses for /subscriptions: {"today", "currency", "items", "subscriptions",
         "allRecurring", "url"}; amounts are positive minor units (subscriptions.py renders it)."""
         return await self._request("GET", "/subscriptions")
+
+    # --- transfers (handlers/transfer.py) ----------------------------------------------
+
+    async def transfer(
+        self,
+        amount_minor: int,
+        *,
+        currency: str | None = None,
+        source: str | None = None,
+        target: str | None = None,
+        source_id: str | None = None,
+        target_id: str | None = None,
+    ) -> Transfer | TransferDraft:
+        """Move money between own accounts. source/target are words naming them ("cash", "savings"), *_id the
+        accounts themselves; no source means the default account. Without a (matching) target: a draft."""
+        payload: dict[str, Any] = {"amountMinor": amount_minor}
+        for key, value in (
+            ("currency", currency),
+            ("from", source),
+            ("to", target),
+            ("fromAccountId", source_id),
+            ("toAccountId", target_id),
+        ):
+            if value:
+                payload[key] = value
+        data = await self._request("POST", "/transfer", payload=payload)
+        if data.get("status") == "created":
+            self.forget_setup()
+            return Transfer.parse(data["transfer"])
+        draft = data["draft"]
+        return TransferDraft(
+            amount_minor=int(draft["amountMinor"]),
+            currency=draft["currency"],
+            source=TransferAccount.parse(draft["from"]),
+            accounts=[TransferAccount.parse(x) for x in draft.get("accounts", [])],
+            unmatched=draft.get("unmatched") or None,
+        )
+
+    async def undo_transfer(self, transfer_id: str) -> Transfer:
+        """Deletes both legs; returns the transfer as it was (balances after the undo)."""
+        data = await self._request("POST", "/transfer/undo", payload={"id": transfer_id})
+        self.forget_setup()
+        return Transfer.parse(data["transfer"])
 
     # --- tips (tips.py) --------------------------------------------------------------
 

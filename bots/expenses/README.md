@@ -21,6 +21,36 @@ Send an amount, optionally with a note: `250 coffee`, `89`, `15,50`, `coffee 250
   updated cards add what's left of it: `🎯 Food · 800 CZK left of 6 000 CZK`, `⚠️` from
   90 %, `🔴 … over by …` once used up. osbot sends the 90 % and "used up" alerts.
 
+**Other currencies.** `12 eur lunch`, `12€ coffee`, `€12`, `12 EUR`, `$5`, `5 usd`, `£20`,
+`100 zł`, `5000 kzt` / `5000₸`, `300 rub` / `300 руб`, `10 chf` (Budget's currency list:
+CZK, EUR, USD, GBP, PLN, KZT, RUB, CHF; a symbol before or after the amount, a code after
+it; `kč`, `kc`, `czk`, `,-` are CZK). When Budget has an open account in that currency the
+expense is saved there, in that currency. Otherwise it goes into the default account,
+converted at the ČNB rate of its day (the rate Budget already fetches and caches), and the
+amount as typed is kept at the end of the note, where Budget shows it too:
+`lunch · 12.00 EUR` (Budget has no column for an original amount, so no migration). The
+card shows both, `12.00 EUR ≈ 302 CZK`; history and CSV keep the original as well. An
+amount edit stays in that currency (`15` makes it 15 EUR, re-converted at that day's
+rate; `320 kč` turns it into a plain CZK amount), note edits keep the original. Without a
+ČNB rate (ČNB unreachable and nothing cached) nothing is saved and the bot says so. The
+day/month totals on the card are in CZK: other currencies count at their day's rate.
+
+**Income.** Start with a plus: `+25000 salary`, `+500 refund`, `+12 eur refund`, or use
+`/income` (`/income 25000 salary`, or `/income` and then the amount). The category is
+matched like for expenses but among Budget's **income** categories (name, then a note used
+before), else an income-category picker appears. Same card, titled `💰 Income saved`,
+with **Undo · Amount · Category · Note** and the month's income instead of the spending
+totals. Tips work as before. Overviews, history, CSV and limits stay spending-only.
+
+**Transfers.** `/transfer 2000 savings` moves money from the default account to the
+account named "savings" (name, accents ignored, or else its kind: cash, bank, savings,
+investment); `/transfer 2000 cash → savings` (also `->`, `>`, `to`, `from cash to
+savings`) names both. `/transfer 2000` (or a name that matches nothing) shows the
+accounts in the same currency to pick from; a bare `/transfer` asks for `2000 savings`
+first. It is Budget's own transfer (two linked transactions), so it stays out of spending
+and income as always. The card shows both balances and has **↩️ Undo**, which deletes both
+legs. Picker and Undo buttons carry the accounts and amount, so they work after a restart.
+
 **Tips after a shift.** At 23:30 on a work day (an event in the **Work** category in the
 anwar.os calendar that day) the bot asks `💶 Tips · Fri 11 Dec 2026` with the shift and its
 hours, once a day (the web app keeps that across restarts: `GET tips/due`, `POST tips/ack`).
@@ -45,6 +75,8 @@ Persistent menu (reply keyboard): **📅 Today · 🗓 Week · 📊 Month · �
 | `/start` | welcome, example, shows the menu |
 | `/help` | how to use the bot |
 | `/add` | asks for an amount |
+| `/income [amount note]` | logs income (same as `+25000 salary`); without arguments it asks for the amount |
+| `/transfer [amount [from →] to]` | moves money between your accounts (`/transfer 2000 savings`, `/transfer 2000 cash → savings`); picker when the target is missing |
 | `/today`, `/week`, `/month` | overview card: total, count, comparison with the previous period (up to the same point in time for the current period), daily average, top categories with bars; the day card lists its entries. ◀ ▶ move between periods, tabs switch day/week/month, the month card has **Export CSV** |
 | `/stats` | same as `/month` |
 | `/history` | recent expenses, 8 per page; tap a number to edit or delete (delete asks to confirm) |
@@ -60,7 +92,7 @@ accounts excluded), including what you typed on the web. Days are Budget's
 
 Only the owner is served (`BOT_EXPENSES_OWNER_ID`); anyone else gets "This is a private
 bot." and nothing reaches the web app. New expenses go to Budget's default account (the
-first CZK account, i.e. the only one today) in that account's currency.
+first CZK account) in that account's currency, unless typed in another currency (above).
 
 At startup the bot syncs its command list (menu button), description and short description
 via the Bot API, writing only what differs (`expenses_bot/profile.py`); a failure there is
@@ -73,9 +105,12 @@ bot's own-database days) get a short "expired" answer instead of spinning.
 ## How it works
 
 - **aiogram 3, long polling.** No public endpoint. Conversation state is in memory: pending
-  category pickers (amount, note, day) and an amount/note edit in progress. Buttons carry
-  the Budget transaction id (32 hex digits) and period dates, so they keep working after a
-  restart; only a picker for an entry with a note expires (it says so).
+  category pickers (amount, note, day, currency, kind) and an amount/note edit in progress.
+  Buttons carry the Budget transaction id (32 hex digits), period dates, a new entry's
+  currency and kind, and a transfer's accounts and amount, so they keep working after a
+  restart; only a picker for an entry with a note expires (it says so). Plain expense
+  pickers keep their old button format (`pk:`); income and other-currency pickers use
+  `np:`, transfers `tf:` / `tu:`.
 - **Budget API, no database.** Every read and write is an HMAC-signed HTTP call to
   `http://web:3000/api/internal/budget-bot/*` (`expenses_bot/api.py`, signing in
   `expenses_bot/signing.py`, headers `x-budget-bot-*`). web checks the signature with
@@ -85,10 +120,11 @@ bot's own-database days) get a short "expired" answer instead of spinning.
 
   | Endpoint | Used for |
   |---|---|
-  | `GET setup` | timezone, default account + currency, expense categories (frequent first) |
-  | `POST expenses/quick` | `250 food lunch` → saved, or a draft when no category is clear |
-  | `POST expenses` | save after a picker tap |
-  | `GET expense?id=` · `POST expense/update` · `POST expense/delete` | cards, edits, undo, delete |
+  | `GET setup` | timezone, default account + currency, accounts, expense and income categories (frequent first) |
+  | `POST expenses/quick` | `250 food lunch` → saved, or a draft when no category is clear; `currency` (as typed) and `kind: "income"` optional |
+  | `POST expenses` | save after a picker tap (same `currency` / `kind`) |
+  | `GET expense?id=` · `POST expense/update` · `POST expense/delete` | cards, edits (amount with an optional `currency`), undo, delete; an expense or an income entry, never a transfer leg |
+  | `POST transfer` · `POST transfer/undo` | `/transfer`: Budget's transfer between own accounts (or the accounts to pick from), and its undo |
   | `GET expenses/recent?limit&offset` | history pages |
   | `GET expenses/range?from&to` | day/week/month overviews, comparisons, CSV |
   | `POST heartbeat` | Bots panel + Docker health |
@@ -142,10 +178,12 @@ uv run pytest
 
 The handlers and the API client run against an in-memory fake of the Budget API served
 over HTTP on localhost (`tests/fake_budget.py`, signatures checked the way web checks
-them).
+them; fixed EUR/USD rates stand in for ČNB). `tests/test_currencies.py`,
+`tests/test_income.py` and `tests/test_transfer.py` cover the three newer features.
 
 The web side is covered by `src/modules/budget/bot-api/lib.test.ts` (shared signature
-vector), `db/tests/budget-bot-api.test.ts` (every endpoint, RLS) and
+vector, the original amount in the note, account words for transfers),
+`db/tests/budget-bot-api.test.ts` (every endpoint, RLS) and
 `db/tests/budget-receipt.test.ts` (the receipt endpoint with a scripted Claude).
 `tests/test_receipt.py` drives the photo flow against the fake API plus a canned draft.
 
