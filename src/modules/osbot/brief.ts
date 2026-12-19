@@ -12,6 +12,8 @@ import type { HabitsDay } from "@/modules/habits/schema"
 import type { BriefWeather } from "@/modules/weather/lib/forecast"
 import { briefPlan } from "./brief-plan"
 import { deliveredKeys, recordDeliveries } from "./deliveries"
+import { goalsLine } from "./goals"
+import type { GoalsSummary } from "./lib/goals"
 import { clockIn, moneyFacts, type PlanFacts } from "./lib/plan"
 import { dailySlot } from "./lib/schedule"
 import { today as agenda, type TodayItem, type TodayTask } from "./service"
@@ -81,6 +83,8 @@ export type Brief = {
   } | null
   /** Recurring expenses charging today. */
   payments: { items: { title: string; amountMinor: number; currency: string; subscription: boolean }[]; url: string } | null
+  /** This year's active goals in one line: how many keep up with the year, which are behind. */
+  goals: GoalsSummary | null
   /** Nothing in the calendar, no tasks, habits or payments: "a clear day". */
   clear: boolean
   /** The AI "Plan for today": 2–4 plain lines, or null (off, no key, over budget, slow or failed). */
@@ -96,7 +100,7 @@ export async function morningBrief(timezone: string, now = new Date()): Promise<
   const [tasksOn, habitsOn, budgetOn, weatherOn] = await Promise.all(["tasks", "habits", "budget", "weather"].map((m) => hasModule(m)))
   const day = await agenda(timezone, now)
   const date = day.day
-  const [counts, habits, money, payments, weather, delivered, settings] = await Promise.all([
+  const [counts, habits, money, payments, weather, delivered, settings, goals] = await Promise.all([
     tasksOn ? runModuleAction<{ overdue: number; today: number }>("tasks", "counts", {}) : { overdue: 0, today: 0 },
     habitsOn ? habitsOf(base) : null,
     budgetOn ? moneyOf(monthOf(date), base) : null,
@@ -105,6 +109,11 @@ export async function morningBrief(timezone: string, now = new Date()): Promise<
     weatherOn ? runModuleAction<BriefWeather | null>("weather", "brief", {}).catch(() => null) : null,
     deliveredKeys("brief", [date]).then((s) => s.has(date)),
     asViewer(readBriefSettings),
+    // A side line: a failure leaves it out instead of holding the brief back.
+    goalsLine(timezone, now).catch((error) => {
+      console.error("brief: goals line failed", error)
+      return null
+    }),
   ])
   const tasks = day.tasks.filter((t) => !t.overdue)
   const brief: Brief = {
@@ -119,6 +128,7 @@ export async function morningBrief(timezone: string, now = new Date()): Promise<
     habits,
     money,
     payments,
+    goals,
     clear: !day.events.length && !tasks.length && !counts.overdue && !habits?.total && !payments?.items.length,
     plan: null,
     delivered,

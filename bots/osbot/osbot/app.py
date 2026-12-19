@@ -23,6 +23,7 @@ from .digest import WeeklyMemory, digest_tasks
 from .documents import documents_task
 from .files_check import files_check_task
 from .fmt import set_timezone
+from .goals import GoalPrompts
 from .habits import habits_task
 from .handlers import make_routers, on_error
 from .journal import JournalMemory, journal_task
@@ -47,6 +48,7 @@ COMMANDS = [
     BotCommand(command="week", description="This week in review"),
     BotCommand(command="month", description="This month's report (or /month last)"),
     BotCommand(command="habits", description="Today's habits: tap to tick off"),
+    BotCommand(command="goals", description="This year's goals: log progress"),
     BotCommand(command="journal", description="How was today? A face and one line"),
     BotCommand(command="closing", description="The closing checklist for the shift"),
     BotCommand(command="task", description="Add a task"),
@@ -82,6 +84,8 @@ def build_dispatcher(
     dp["journal"] = journal if journal is not None else JournalMemory()
     # Task reminders' snoozes (task_reminders.py), shared with their loop.
     dp["task_reminders"] = task_reminders if task_reminders is not None else TaskReminderMemory()
+    # Which goal each recent Set… prompt is for (goals.py; the prompt's link survives a restart, this doesn't).
+    dp["goal_prompts"] = GoalPrompts()
     # One assistant turn at a time (handlers/assistant.py).
     dp["asking"] = asyncio.Lock()
     dp.update.outer_middleware(OwnerOnlyMiddleware(owner_chat_id))

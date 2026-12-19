@@ -59,6 +59,7 @@ HELP = (
     "/week · the week in review: tasks, next week's calendar, spending, payments\n"
     "/month · this month's report; <code>/month last</code> or <code>/month 2026-10</code> for another\n"
     "/habits · today's habits; tap one to tick it off\n"
+    "/goals · this year's goals with progress; +1 or Set… logs a step\n"
     "/journal · how was today? A face and one line\n"
     "/closing · the closing checklist (the note «Закрытие смены»)\n\n"
     "<b>Notifications</b>\n"

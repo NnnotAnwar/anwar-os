@@ -13,7 +13,8 @@ forecast is available), today's calendar, tasks due today (numbered like /today,
 a number opens the same task card with Done / Tomorrow) and the overdue count,
 today's habits as tick buttons (the /habits buttons: a tap redraws the brief),
 money this month against the limits or the plan, payments charging today, or
-"a clear day" when there is nothing, then 🧭 Plan for today: 2–4 lines Claude
+"a clear day" when there is nothing, one 🎯 goals line (how many of this year's
+goals keep up with the year, which are behind), then 🧭 Plan for today: 2–4 lines Claude
 wrote from the same data, when the web app sends one (it writes it once a day
 and leaves it out when AI is off, over budget or slow). ↗ Today opens the app;
 🔄 Refresh redraws it. /brief shows it any time.
@@ -31,6 +32,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from .digest import money
 from .fmt import esc, plural, truncate
+from .goals import goals_line
 from .habits import habit_button
 from .keyboards import TaskCb, url_button
 from .loops import every_minute
@@ -184,7 +186,7 @@ def _brief_text(data: dict[str, Any], *, footer: str | None, plan: bool) -> str:
         lines += ["", "🌤 Nothing planned — a clear day."]
     else:
         lines += _events(data) + _tasks(data) + _habits(data) + _payments(data)
-    lines += _money(data)
+    lines += _money(data) + goals_line(data.get("goals"))
     if plan:
         lines += _plan(data)
     hints = []

@@ -93,7 +93,9 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
   the Inbox with the transcript shown, or go to the assistant when captioned `/ask`; `/ask` the AI
   assistant (one ongoing chat, shared with the app; every change waits for ✅ Confirm,
   `/new` starts over); `/today`;
-  `/habits` with one-tap check-offs and habit reminders; calendar reminders with
+  `/habits` with one-tap check-offs and habit reminders; `/goals` with progress bars and
+  +1 / Set… for goals that count a number (and a goals line in the brief and the weekly
+  review); calendar reminders with
   snooze; a reminder at a task's time (✓ Done, ⏭ Tomorrow, 💤 snooze, each with ↩ Undo); new-feedback and contact-form alerts; `/week` and the Sunday
   review; `/month` and last month's report (with its PDF) on the 1st; the weather in
   the morning brief, and a short AI "Plan for today" under it (2–4 lines Claude writes once

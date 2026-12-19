@@ -259,6 +259,21 @@ class OsbotApi:
         data = await self._request("POST", "/habits/nudges/ack", payload={"date": date, "reminders": reminders, "evening": evening})
         return int(data["acked"])
 
+    # --- goals (goals.py) -----------------------------------------------------------
+
+    async def goals(self) -> dict[str, Any]:
+        """This year's active goals: {"year", "yearPercent", "goals": [{"id", "title", "label", "percent",
+        "pace", "measurable", "current", "target", "unit", "url"}], "total", "url"}"""
+        return await self._request("GET", "/goals")
+
+    async def goal_log(self, goal_id: str, by: float = 1) -> dict[str, Any]:
+        """Adds `by` to a measurable goal; returns {"goal", …the card}. 404 gone when it was deleted."""
+        return await self._request("POST", "/goals/log", payload={"id": goal_id, "by": by})
+
+    async def goal_set(self, goal_id: str, value: float) -> dict[str, Any]:
+        """Sets where a measurable goal stands now; returns {"goal", …the card}."""
+        return await self._request("POST", "/goals/set", payload={"id": goal_id, "value": value})
+
     # --- the morning brief (brief.py) ------------------------------------------------
 
     async def brief(self) -> dict[str, Any]:

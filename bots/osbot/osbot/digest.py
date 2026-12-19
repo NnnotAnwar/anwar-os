@@ -24,6 +24,7 @@ from aiogram.filters.callback_data import CallbackData
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from .fmt import day_label, esc, iso_day, local, plural, truncate
+from .goals import goals_line
 from .keyboards import url_button
 from .loops import every_minute
 from .tg import send_card
@@ -224,6 +225,7 @@ def weekly_text(data: dict[str, Any], *, footer: str | None = None) -> str:
     ]
     if counts:
         lines += ["", "📥 <b>New this week</b> · " + " · ".join(counts)]
+    lines += goals_line(data.get("goals"))
 
     if footer:
         lines += ["", f"<i>{esc(footer)}</i>"]

@@ -193,7 +193,31 @@ describe("morningBrief", () => {
     state.modules = new Set(["tasks"])
     state.actions["tasks.counts"] = { overdue: 0, today: 0 }
     const brief = await morningBrief("Europe/Prague")
-    expect(brief).toMatchObject({ habits: null, money: null, payments: null, tasks: [], overdue: 0, clear: true })
+    expect(brief).toMatchObject({ habits: null, money: null, payments: null, goals: null, tasks: [], overdue: 0, clear: true })
+  })
+
+  it("sums up this year's goals in one line", async () => {
+    state.modules = new Set(["tasks", "goals"])
+    const progress = (current: number, target: number) => ({ kind: "target", current, target, unit: "books", ratio: current / target })
+    state.actions["goals.list"] = [
+      { id: "g1", title: "Read 20 books", status: "active", targetValue: 20, targetUnit: "books", currentValue: 4, progress: progress(4, 20) },
+      { id: "g2", title: "Read 10 papers", status: "active", targetValue: 10, targetUnit: "papers", currentValue: 9, progress: progress(9, 10) },
+    ]
+    const brief = await morningBrief("Europe/Prague", new Date("2026-11-25T07:00:00Z"))
+    expect(brief.goals).toEqual({
+      active: 2,
+      onTrack: 1,
+      behind: [{ title: "Read 20 books", percent: 20 }],
+      behindCount: 1,
+      url: "https://os.example/app/goals",
+    })
+  })
+
+  it("leaves the goals line out when it fails", async () => {
+    state.modules = new Set(["tasks", "goals"])
+    state.actions["goals.list"] = () => Promise.reject(new Error("db down"))
+    vi.spyOn(console, "error").mockImplementationOnce(() => {})
+    expect((await morningBrief("Europe/Prague")).goals).toBeNull()
   })
 
   it("is not clear while something is overdue", async () => {
