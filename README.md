@@ -101,8 +101,10 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
   checklist at 22:20, ticked off in Telegram and reset each day (`/closing`). Talks to
   the app only through an HMAC-signed internal API.
 - **Expense bot**: type `250 coffee`, pick a category, done. Every expense is a Budget
-  transaction; day / week / month summaries, history and CSV export. On work days it
-  asks for the day's tips at 23:30 and saves the reply as income.
+  transaction; day / week / month summaries, history and CSV export. Other currencies
+  (`12 eur lunch`, `$5`) go to an account in that currency or are converted at the ČNB
+  rate; `+25000 salary` logs income; `/transfer 2000 savings` moves money between
+  accounts. On work days it asks for the day's tips at 23:30 and saves the reply as income.
 
 ## Architecture
 
