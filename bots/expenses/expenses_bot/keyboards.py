@@ -155,7 +155,15 @@ def _rows(buttons: Sequence[InlineKeyboardButton], width: int) -> list[list[Inli
 # --- new expense ------------------------------------------------------------------
 
 
-def category_picker(names: Sequence[Category], amount_minor: int, has_note: bool) -> InlineKeyboardMarkup:
+def _picker_rows(buttons: list[InlineKeyboardButton], suggested: bool) -> list[list[InlineKeyboardButton]]:
+    """Three per row; a suggested category (the first button, from a receipt) gets a row of its own, ticked."""
+    if not suggested or not buttons:
+        return _rows(buttons, 3)
+    first = buttons[0].model_copy(update={"text": f"✓ {buttons[0].text}"})
+    return [[first], *_rows(buttons[1:], 3)]
+
+
+def category_picker(names: Sequence[Category], amount_minor: int, has_note: bool, *, suggested: bool = False) -> InlineKeyboardMarkup:
     buttons = [
         InlineKeyboardButton(
             text=categories.label(c.name),
@@ -163,14 +171,16 @@ def category_picker(names: Sequence[Category], amount_minor: int, has_note: bool
         )
         for c in names
     ]
-    rows = _rows(buttons, 3)
+    rows = _picker_rows(buttons, suggested)
     rows.append(
         [InlineKeyboardButton(text="✖ Cancel", callback_data=PickCb(cat="x", amount=0, note=False).pack())]
     )
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def new_picker(names: Sequence[Category], amount_minor: int, has_note: bool, *, kind: str, currency: str) -> InlineKeyboardMarkup:
+def new_picker(
+    names: Sequence[Category], amount_minor: int, has_note: bool, *, kind: str, currency: str, suggested: bool = False
+) -> InlineKeyboardMarkup:
     """The picker for income, or for an expense in another currency (NewPickCb carries kind and currency)."""
     k = "i" if kind == "income" else "e"
 
@@ -178,7 +188,7 @@ def new_picker(names: Sequence[Category], amount_minor: int, has_note: bool, *, 
         return NewPickCb(kind=k, cat=cat, amount=amount, cur=currency, note=note).pack()
 
     buttons = [InlineKeyboardButton(text=categories.label(c.name), callback_data=data(categories.token(c.id), amount_minor, has_note)) for c in names]
-    rows = _rows(buttons, 3)
+    rows = _picker_rows(buttons, suggested)
     rows.append([InlineKeyboardButton(text="✖ Cancel", callback_data=data("x", 0, False))])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 

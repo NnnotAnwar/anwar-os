@@ -10,7 +10,7 @@ from .tips import router as tips_router
 from .transfer import router as transfer_router
 
 # Order matters: commands and menu buttons first (they work in any state), then text
-# input for an edit in progress, then receipt photos (and their amount edit), then
+# input for an edit in progress, then receipt photos (into the same picker), then
 # the answer to "Tips today?" (before quick entry would take "850" for an expense),
 # then quick entry, then the catch-alls.
 routers = [

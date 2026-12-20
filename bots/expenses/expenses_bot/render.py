@@ -56,7 +56,8 @@ def help_text(currency: str = DEFAULT_CURRENCY) -> str:
         "• <code>12 eur lunch</code>, <code>€12</code>, <code>$5</code> → other currencies: saved in your account "
         f"in that currency, or converted to {currency} at the ČNB rate\n"
         "Notes you have used before are filed under the same category automatically.\n"
-        "📷 Or send a photo of a receipt: I read the total, shop and date and ask before saving.\n\n"
+        "📷 Or send a photo of a receipt: I read the total, shop and date, and you pick the category "
+        "(my guess comes first). A caption like <code>250 food</code> is used as typed.\n\n"
         "<b>Log income</b> — start with a plus: <code>+25000 salary</code>, <code>+500 refund</code> (or /income)\n"
         "<b>Move money</b> between your accounts: <code>/transfer 2000 savings</code>, "
         "<code>/transfer 2000 cash → savings</code>\n\n"
@@ -120,14 +121,19 @@ def picker(
     *,
     kind: str = "expense",
     exact: bool = False,
+    suggested: str | None = None,
 ) -> str:
-    """The question above the category picker; `exact` shows hundredths (an amount in another currency)."""
+    """The question above the category picker; `exact` shows hundredths (an amount in another currency).
+
+    `suggested`: the category read from a receipt, whose button comes first (ticked)."""
     amount = format_exact(amount_minor, currency) if exact else format_amount(amount_minor, currency)
     head = f"💰 <b>+{amount}</b>" if kind == "income" else f"💸 <b>{amount}</b>"
     if note:
         head += f" · {escape(note)}"
     if day is not None and human_day(day, today) != "Today":
         head += f" · {human_day(day, today)}"
+    if suggested:
+        return f"{head}\nLooks like {escape(categories.label(suggested))}: tap ✓ to save, or pick another:"
     return f"{head}\nPick a category:"
 
 

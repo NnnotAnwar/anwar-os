@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import logging
+from collections.abc import AsyncIterator
 from typing import Any
 
+from aiogram.enums import ChatAction
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import CallbackQuery, InlineKeyboardMarkup
 
@@ -39,3 +43,34 @@ async def delete_quietly(bot: Any, chat_id: int, message_id: int) -> bool:
         return True
     except TelegramBadRequest:
         return False
+
+
+async def typing(message: Any) -> None:
+    """Shows "typing…" while a slow call runs (cleared by the next message). Never fails."""
+    bot = getattr(message, "bot", None)
+    chat = getattr(message, "chat", None)
+    if bot is None or chat is None:
+        return
+    try:
+        await bot.send_chat_action(chat_id=chat.id, action=ChatAction.TYPING)
+    except Exception:
+        log.debug("could not send the typing action", exc_info=True)
+
+
+@contextlib.asynccontextmanager
+async def keep_typing(message: Any, every: float = 4.0) -> AsyncIterator[None]:
+    """Keeps "typing…" up while a long call runs (Telegram clears it after about 5 s); like osbot's."""
+
+    async def loop() -> None:
+        while True:
+            await asyncio.sleep(every)
+            await typing(message)
+
+    await typing(message)
+    task = asyncio.create_task(loop())
+    try:
+        yield
+    finally:
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
