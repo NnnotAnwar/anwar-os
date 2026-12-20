@@ -194,7 +194,7 @@ pnpm dev                           # http://localhost:3000
 | `pnpm dev` / `pnpm build` | Dev server / production build |
 | `pnpm lint` / `pnpm typecheck` | ESLint / route types + `tsc` |
 | `pnpm test` | Unit tests (Vitest) |
-| `pnpm test:db` | Database, RLS and internal-API tests against local Postgres |
+| `pnpm test:db` | Database, RLS and internal-API tests, each run in a fresh throwaway database on the local Postgres (your dev data is never touched) |
 | `pnpm e2e` | Playwright end-to-end suite on a production build |
 | `pnpm db:generate` / `pnpm db:migrate` | Create / apply migrations |
 | `pnpm owner:create <email>` | Create or promote the owner account |

@@ -307,8 +307,10 @@ run_test_db() {
   psql_c -d anwar_os -q -c "update auth.\"user\" set role = 'user' where role = 'owner'" >/dev/null
   # No colours: the summary below greps the log, and escape codes (Actions
   # turns them on) hid the failed tests' names and leaked into the report.
+  # TEST_DB_IN_PLACE: test the restored copy itself, not the fresh database
+  # test:db otherwise makes for each run (db/tests/support/global-setup.ts).
   if (cd "$ROOT" && DATABASE_URL="postgres://os_app:$APPPASS@127.0.0.1:$PORT/anwar_os" \
-    MIGRATION_DATABASE_URL="postgres://postgres:$PGPASS@127.0.0.1:$PORT/anwar_os" NO_COLOR=1 FORCE_COLOR=0 \
+    MIGRATION_DATABASE_URL="postgres://postgres:$PGPASS@127.0.0.1:$PORT/anwar_os" TEST_DB_IN_PLACE=1 NO_COLOR=1 FORCE_COLOR=0 \
     node ./node_modules/vitest/vitest.mjs run --config vitest.db.config.mts --testTimeout=30000 >"$WORK/test-db.raw.log" 2>&1); then
     sed $'s/\x1b\\[[0-9;]*[A-Za-z]//g' "$WORK/test-db.raw.log" >"$WORK/test-db.log"
     summary="$( (grep -E '^\s+Tests\s' "$WORK/test-db.log" || true) | tail -n 1 | sed 's/^ *//')"
