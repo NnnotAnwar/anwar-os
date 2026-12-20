@@ -16,5 +16,12 @@ export default defineConfig({
     include: ["db/tests/**/*.test.ts"],
     globalSetup: ["db/tests/support/global-setup.ts"],
     fileParallelism: false,
+    // Each test is dozens of round trips to a Postgres in Docker, some with
+    // password hashing on top: ~0.1–2 s on an idle machine, but with other
+    // work on it (a parallel `pnpm test`, builds) the same tests took 5–8 s
+    // and failed on the 5 s default, without anything being wrong. The limit
+    // is there to catch hangs. Same as the restore drill (infra/backup/drill.sh).
+    testTimeout: 30_000,
+    hookTimeout: 60_000,
   },
 })
