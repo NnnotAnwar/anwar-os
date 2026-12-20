@@ -65,7 +65,10 @@ async def test_help_from_command_and_menu(tg: Tg):
         ("📅 Today", "m:today"),
         ("↗ Open anwar.os", "https://os.example"),
         ("📱 Open Today", None),
+        ("📱 Open Inbox", None),
     ]
+    mini_apps = [b.web_app.url for b in helps[0].reply_markup.inline_keyboard[-1]]
+    assert mini_apps == ["https://os.example/tg?startapp=today", "https://os.example/tg?startapp=inbox"]
 
 
 async def test_unknown_commands_point_to_help(tg: Tg):
@@ -280,8 +283,14 @@ async def test_commands_save_straight_away_as_a_reply(tg: Tg):
     tg.api.capture.assert_awaited_once_with("link", "https://react.dev/learn great docs", "https://react.dev/learn")
 
     tg.api.capture.reset_mock()
+    tg.api.capture.return_value = {**SAVED, "kind": "inbox", "title": "Something", "url": "https://os.example/app/inbox"}
     await tg.send("/save Something")
     tg.api.capture.assert_awaited_once_with("inbox", "Something", None)
+    # Saved to the Inbox: sort it now in the Inbox Mini App.
+    saved = tg.session.last("SendMessage")
+    assert saved.text == "📥 <b>Saved to Inbox</b>\nSomething"
+    last_row = saved.reply_markup.inline_keyboard[-1]
+    assert [(b.text, b.web_app.url) for b in last_row] == [("📱 Open Inbox", "https://os.example/tg?startapp=inbox")]
 
 
 async def test_link_without_a_link_is_refused_locally(tg: Tg):
