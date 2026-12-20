@@ -70,12 +70,16 @@ const FACTS: PlanFacts = {
 const PLAN = "Call the bank before the shift.\nStretch on the lunch break."
 const USAGE = { input_tokens: 800, output_tokens: 60, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }
 
-/** A scripted Claude: each call takes the next step (text, an error, or a slow text). */
-function claude(...steps: (string | Error | { text: string; delayMs: number })[]) {
+/**
+ * A scripted Claude: each call takes the next step (text, an error, or a slow
+ * text that comes after `delayMs`, or only once `until` resolves).
+ */
+function claude(...steps: (string | Error | { text: string; delayMs?: number; until?: Promise<void> })[]) {
   const create = vi.fn(async () => {
     const step = steps.shift() ?? PLAN
     if (step instanceof Error) throw step
-    if (typeof step === "object") await new Promise((r) => setTimeout(r, step.delayMs))
+    if (typeof step === "object" && step.delayMs) await new Promise((r) => setTimeout(r, step.delayMs))
+    if (typeof step === "object" && step.until) await step.until
     const text = typeof step === "string" ? step : step.text
     return { model: "claude-sonnet-5-5", stop_reason: "end_turn", usage: USAGE, content: [{ type: "text", text }] }
   })
@@ -211,11 +215,14 @@ describe("the brief's plan", () => {
   })
 
   it("a slow answer doesn't hold up the brief, and is there on the next Refresh", async () => {
-    const create = claude({ text: PLAN, delayMs: 300 })
+    // Claude answers only when told to, after the brief: had the brief waited
+    // for it, this test would hang instead (no stopwatch, so a busy machine
+    // can't fail it).
+    let answer = () => {}
+    const create = claude({ text: PLAN, until: new Promise<void>((resolve) => (answer = resolve)) })
     const day = nextDay()
-    const started = Date.now()
     expect(await plan(day, { waitMs: 50 })).toBeNull()
-    expect(Date.now() - started).toBeLessThan(250)
+    answer()
     await settleBriefPlans()
     expect(await plan(day)).toBe(PLAN)
     expect(create).toHaveBeenCalledTimes(1)
