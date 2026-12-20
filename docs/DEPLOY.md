@@ -303,11 +303,76 @@ Bing Webmaster Tools, prove you own the site with the HTML-tag method:
    add the site (or import it from Search Console, which needs no tag), or
    choose **HTML Meta Tag** and put the `msvalidate.01` content value in
    `BING_SITE_VERIFICATION`, recreate web, verify, submit the same sitemap.
+5. Seznam (optional): Seznam Webmaster (the console that issued the built-in
+   `seznam-wmt` meta tag, `src/lib/site.ts`, so ownership is already proven):
+   check the site is listed there and add `https://anwar-os.com/sitemap.xml`
+   where it offers sitemaps. Seznam's robot also finds the sitemap through the
+   `Sitemap:` line in `/robots.txt`.
 
 A DNS TXT record (Search Console's **Domain** property) works too and needs no
 variable; it also covers `www`. Structured data can be checked with Google's
 [Rich Results Test](https://search.google.com/test/rich-results) or the
 [Schema Markup Validator](https://validator.schema.org/).
+
+### IndexNow (Bing, Seznam, Yandex, Naver…)
+
+Google crawls on its own schedule from the sitemap; Bing and Seznam find new
+pages much sooner when they're told. [IndexNow](https://www.indexnow.org/documentation)
+is that message: one POST to `https://api.indexnow.org/indexnow` is shared with
+every participating engine (Bing, Seznam, Yandex, Naver, Yep, …), so Seznam
+needs no separate call. anwar.os sends it by itself:
+
+- **After every deploy** (`infra/deploy.sh`, right after the health check and
+  the Caddy reload): the sitemap URLs that are new, changed (their lastmod
+  moved) or gone since the last accepted submission. The first deploy sends
+  every sitemap URL, `/tools/*` included. Pages that only change with the code
+  (tools, forms) are sent once, when they first appear, not after every deploy.
+  The deploy log shows a line `indexnow: 200 {"status":"ok",…}` (or
+  `"skipped"`, `"reason":"unchanged"`); a failure is a WARNING and never fails
+  the deploy.
+- **A few minutes after public content changes**: publishing, unpublishing or
+  editing a note, project, idea, the CV, /now or a public link, from the app,
+  MCP, the API, the bots or the assistant. Saves are batched: one submission 2
+  minutes after the last save (at most 10 minutes after the first).
+
+How it fits together (`src/lib/indexnow.ts`, `src/modules/ops/indexnow.ts`):
+
+- **Key**: a public 32-hex key, committed as `INDEXNOW_KEY` and served as
+  `https://anwar-os.com/ec15848a8983c68f452d02217e45aaef.txt`
+  (`public/<key>.txt`, plain text, 200; it skips `src/proxy.ts`; Caddy passes
+  it through). IndexNow keys are public by design: the file only proves the
+  submitter controls the host. Check:
+  `curl -si https://anwar-os.com/ec15848a8983c68f452d02217e45aaef.txt`.
+- **Record**: `ops_indexnow_urls` keeps every URL IndexNow accepted with the
+  lastmod it had; `ops_indexnow_runs` the last 20 submissions. A refused
+  submission (400/403/422, no answer) leaves the record alone, so the next run
+  sends the same URLs again; a 429 pauses submissions for an hour.
+- **Trigger**: the signed internal `POST /api/internal/indexnow/sync` (404 at
+  Caddy, like every `/api/internal/*`). deploy.sh calls it from inside the web
+  container (`docker compose exec web node -e …`), web itself after content
+  changes; both sign with a key derived from `BETTER_AUTH_SECRET`, so there is
+  nothing to configure.
+- **Only in production on the real host**: `NODE_ENV=production` and
+  `BETTER_AUTH_URL=https://anwar-os.com`. Dev, tests, CI and e2e never submit.
+  `INDEXNOW=off` in web's environment switches it off there too.
+- **Where to see it**: **Ops → Server → Search engines**: the last submission
+  (when, after a deploy or a content change, how many URLs, IndexNow's answer
+  or the error) and how many URLs IndexNow knows. Bing Webmaster Tools →
+  **IndexNow** lists what arrived.
+
+One-time, by hand (IndexNow tells the engines about URLs; the webmaster tools
+are where you see what they did with them):
+
+1. **Bing Webmaster Tools**: add the site (steps above; **Import** from Google
+   Search Console is the quickest), then **Sitemaps** → submit
+   `https://anwar-os.com/sitemap.xml`.
+2. **Seznam Webmaster** (step 5 above): check the site is there and add the
+   same sitemap.
+3. After the next deploy, check Ops → Server → Search engines shows `200` or
+   `202` (202 = key check pending; it turns into 200 on later submissions).
+
+`/robots.txt` already ends with `Sitemap: https://anwar-os.com/sitemap.xml`
+(`src/app/robots.ts`), so every engine can find the sitemap without being told.
 
 ## 9. Automatic deploys from GitHub
 
