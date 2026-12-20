@@ -138,6 +138,23 @@ async def set_up_profile(bot: Bot, owner_chat_id: int | None = None, app_url: st
             log.warning(f"could not set the bot's {name}", exc_info=True)
 
 
+INLINE_OFF_HINT = "inline mode is off: in @BotFather send /setinline, pick this bot and set the placeholder “Search anwar.os…”"
+
+
+async def check_inline_mode(bot: Bot) -> bool | None:
+    """Logs a one-line hint when inline mode (inline.py) is switched off in @BotFather.
+    Returns whether it's on, or None when Telegram didn't say."""
+    try:
+        me = await bot.get_me()
+    except Exception:
+        log.warning("could not check inline mode", exc_info=True)
+        return None
+    supported = getattr(me, "supports_inline_queries", None)
+    if supported is False:
+        log.info(INLINE_OFF_HINT)
+    return supported if isinstance(supported, bool) else None
+
+
 def _install_signal_handlers(stop: asyncio.Event) -> None:
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGTERM, signal.SIGINT):
@@ -186,7 +203,9 @@ async def _telegram(bot: Bot, dp: Dispatcher, owner_chat_id: int | None = None, 
             log.warning(f"Telegram unreachable at start-up ({type(error).__name__}); retrying in {wait} s")
             await asyncio.sleep(wait)
     await set_up_profile(bot, owner_chat_id, app_url)
-    # aiogram retries polling errors itself, with its own backoff.
+    await check_inline_mode(bot)
+    # Polls for the update types the routers handle (inline_query included:
+    # aiogram's resolve_used_update_types). aiogram retries polling errors itself, with its own backoff.
     await dp.start_polling(bot, handle_signals=False, tasks_shutdown_timeout=SHUTDOWN_TIMEOUT_SECONDS)
 
 

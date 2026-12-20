@@ -79,6 +79,15 @@ async def test_find_and_goals_are_signed_like_the_rest(fake_web):
     assert [c["body"] for c in calls[1:]] == [{"id": "g1", "by": 1}, {"id": "g1", "value": 12.5}]
 
 
+async def test_inline_is_signed_and_sends_no_empty_query(fake_web):
+    server, calls, replies = fake_web
+    async with OsbotApi(str(server.make_url("")), SECRET) as api:
+        await api.inline("káva")
+        await api.inline("")
+    assert all(c["signed"] for c in calls)
+    assert [c["path"] for c in calls] == ["/api/internal/osbot/inline?q=k%C3%A1va", "/api/internal/osbot/inline"]
+
+
 async def test_a_photo_goes_to_the_assistant_as_base64(fake_web):
     server, calls, replies = fake_web
     async with OsbotApi(str(server.make_url("")), SECRET) as api:

@@ -141,7 +141,18 @@ CANT_SNOOZE_TASK = "I can't snooze this one any more (I was restarted). Open the
 CANCELLED = "Not saved."
 SOMETHING_WRONG = "Something went wrong on my side. Try again?"
 
-KIND_EMOJI = {"inbox": "📥", "task": "✅", "note": "📝", "link": "🔗", "idea": "💡", "event": "📅"}
+KIND_EMOJI = {
+    "inbox": "📥",
+    "task": "✅",
+    "note": "📝",
+    "link": "🔗",
+    "idea": "💡",
+    "event": "📅",
+    # Inline mode (inline.py): a published note, a public project, a public page (/cv, /now).
+    "article": "📰",
+    "project": "🗂",
+    "page": "🌐",
+}
 
 
 def kind_emoji(kind: str) -> str:
