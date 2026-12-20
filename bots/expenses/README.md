@@ -59,14 +59,30 @@ of the question counts too, while `250 coffee` stays an ordinary expense. The an
 **income** in Budget's **Tips** category on the shift's day (made on the first answer), in
 the default account, with **↩ Undo** and the month so far (`tips.py`, `handlers/tips.py`).
 
-**Receipt photos.** Send a photo of a receipt (or an image file): the bot sends it to
-anwar.os, which has Claude read the total, shop, date and a fitting category, and answers
-with a card: `💸 312 CZK · Albert · today · 🍔 Food?` with **✅ Save · 🏷 Category ·
-✏️ Amount · ✖ Cancel**. Nothing is saved until Save (with no category it asks for one
-first). Save goes into the Budget account in the receipt's currency when there is one
-(otherwise the default account, with a warning to fix the amount). The bot never holds an
-AI key and never stores the photo: it is downloaded into memory, sent once and dropped.
-Without `ANTHROPIC_API_KEY` on web the bot says "Receipt reading is off".
+**Receipt photos.** Send a photo of a receipt (or an image file, JPEG/PNG/WebP/GIF up to
+3 MB): the bot shows "typing…" and sends it to anwar.os (`POST receipt`), which has Claude
+read the total, currency, shop, date and one of your expense categories. The answer is
+the same category picker a typed entry gets, with the shop as the note and Claude's
+category first and ticked:
+
+```
+🧾 Read from the receipt
+💸 312.50 CZK · Albert · Yesterday
+Looks like 🍔 Food: tap ✓ to save, or pick another:
+[✓ 🍔 Food] [🛒 Groceries] [🎉 Fun] … [✖ Cancel]
+```
+
+One tap saves it, exactly like `312.50 Albert` typed and picked: the receipt's date is the
+expense's date ("no date on it, so today" otherwise), and a receipt in another currency
+goes to an account in that currency or is converted at the ČNB rate with `· 12.00 EUR`
+kept in the note. **A caption wins**: `250 food` under the photo is used as typed, with no
+AI call; a caption that isn't an entry names the category when it is one (`fun`), else it
+becomes the note (`team lunch`). Not a receipt, or no total found: the bot asks you to
+type the amount. Without `ANTHROPIC_API_KEY` on web it says "Receipt reading is off", and
+an AI failure gets a short message (details in both logs). The bot never holds an AI key
+and never stores the photo: it is downloaded into memory, sent once and dropped (not on
+disk, not in logs; the web app doesn't keep it either). The photo size sent is the one up
+to 1600 px, like osbot's `/ask`.
 
 Persistent menu (reply keyboard): **📅 Today · 🗓 Week · 📊 Month · 🧾 History · ❓ Help**.
 
@@ -136,7 +152,7 @@ bot's own-database days) get a short "expired" answer instead of spinning.
   | `POST heartbeat` | Bots panel + Docker health |
   | `GET subscriptions` | `/subscriptions`: Budget's recurring expenses with next charge and monthly/yearly cost |
   | `GET limits` | `/limits`: this month's category limits with spent, left and status |
-  | `POST receipt` | a receipt photo (base64) → a draft (`src/modules/budget/receipts`; Claude runs on web, 75 s timeout, `expenses_bot/receipt_api.py`) |
+  | `POST receipt` | a receipt photo (base64, up to ≈ 4 MB of it) → a draft for the category picker (`src/modules/budget/receipts`; Claude runs on web, 75 s timeout, `expenses_bot/receipt_api.py`) |
 
 - **Errors** are specific (`expenses_bot/errors.py`): anwar.os not answering, signature
   refused (secret mismatch), API switched off, endpoint missing (deploy web), expense
@@ -192,7 +208,7 @@ The web side is covered by `src/modules/budget/bot-api/lib.test.ts` (shared sign
 vector, the original amount in the note, account words for transfers),
 `db/tests/budget-bot-api.test.ts` (every endpoint, RLS) and
 `db/tests/budget-receipt.test.ts` (the receipt endpoint with a scripted Claude).
-`tests/test_receipt.py` drives the photo flow against the fake API plus a canned draft.
+`tests/test_receipt.py` drives the photo flow (picker, one-tap save, currencies, captions, failures) against the fake API plus a canned draft.
 
 ## The old database
 
