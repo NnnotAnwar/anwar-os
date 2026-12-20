@@ -9,6 +9,9 @@ Three ways in, one result card (✅ Task added · ↗ Open · ↩ Undo):
     prompt; the owner's answer comes back replying to it, and the prompt's
     first line says what to save it as.
 
+Saved to the Inbox, the card also has 📱 Open Inbox (the Inbox Mini App, to
+sort it now; https deployments only).
+
 Stateless: nothing is kept in memory, so every button and prompt keeps working
 across restarts. Undo is offered for a while after saving (UNDO_WINDOW_SECONDS).
 """
@@ -59,7 +62,9 @@ def _label(targets: CaptureTargets, kind: str | None) -> str | None:
     return target.label if target else None
 
 
-async def save_reply(message: types.Message, api: OsbotApi, targets: CaptureTargets, key: str, text: str, url: str | None) -> None:
+async def save_reply(
+    message: types.Message, api: OsbotApi, targets: CaptureTargets, key: str, text: str, url: str | None, app_url: str | None = None
+) -> None:
     """Saves and answers with the result card, as a reply to `message` (so Try again can find it)."""
     if key == "link" and not url:
         await message.reply(NOT_A_LINK)
@@ -73,20 +78,20 @@ async def save_reply(message: types.Message, api: OsbotApi, targets: CaptureTarg
         retry = retry_keyboard(RetryCb(what="cap", kind=kind)) if problem.retry else None
         await message.reply(problem.html(), reply_markup=retry)
         return
-    await message.reply(texts.saved_text(result, _label(targets, result.get("kind"))), reply_markup=saved_keyboard(result))
+    await message.reply(texts.saved_text(result, _label(targets, result.get("kind"))), reply_markup=saved_keyboard(result, app_url=app_url))
 
 
 # --- commands and prompts ---------------------------------------------------------
 
 
-async def cmd_capture(message: types.Message, command: CommandObject, api: OsbotApi, targets: CaptureTargets) -> None:
+async def cmd_capture(message: types.Message, command: CommandObject, api: OsbotApi, targets: CaptureTargets, app_url: str | None = None) -> None:
     key = command.command
     text = (command.args or "").strip()
     if not text:
         await message.answer(texts.prompt_text(key), reply_markup=force_reply(key))
         return
     match = URL_RE.search(text)
-    await save_reply(message, api, targets, key, text, match.group(0) if key == "link" and match else None)
+    await save_reply(message, api, targets, key, text, match.group(0) if key == "link" and match else None, app_url)
 
 
 async def menu_task(message: types.Message) -> None:
@@ -103,13 +108,13 @@ def prompt_reply(message: types.Message) -> dict[str, str] | bool:
     return {"prompt": key} if key else False
 
 
-async def answer_prompt(message: types.Message, prompt: str, api: OsbotApi, targets: CaptureTargets) -> None:
+async def answer_prompt(message: types.Message, prompt: str, api: OsbotApi, targets: CaptureTargets, app_url: str | None = None) -> None:
     text, url = message_content(message)
     if not text.strip() and not url:
         await message.answer(texts.NOTHING_TO_SAVE)
         return
     target = targets.find(prompt)
-    await save_reply(message, api, targets, prompt, text, url if prompt == "link" or (target and target.needs_url) else None)
+    await save_reply(message, api, targets, prompt, text, url if prompt == "link" or (target and target.needs_url) else None, app_url)
 
 
 async def unknown_command(message: types.Message) -> None:
@@ -140,7 +145,9 @@ def _original(prompt: Any) -> tuple[str, str | None] | None:
     return without_command(text), url
 
 
-async def save_choice(callback: types.CallbackQuery, callback_data: CaptureCb, api: OsbotApi, targets: CaptureTargets) -> None:
+async def save_choice(
+    callback: types.CallbackQuery, callback_data: CaptureCb, api: OsbotApi, targets: CaptureTargets, app_url: str | None = None
+) -> None:
     prompt = accessible(callback)
     content = _original(prompt) if prompt is not None else None
     if prompt is None or content is None:
@@ -155,11 +162,13 @@ async def save_choice(callback: types.CallbackQuery, callback_data: CaptureCb, a
         # Keep the buttons: another choice (or a retry) may still work.
         await callback.answer(describe(error, action="capture").toast(), show_alert=True)
         return
-    await edit(prompt, texts.saved_text(result, _label(targets, result.get("kind"))), saved_keyboard(result))
+    await edit(prompt, texts.saved_text(result, _label(targets, result.get("kind"))), saved_keyboard(result, app_url=app_url))
     await callback.answer()
 
 
-async def retry_capture(callback: types.CallbackQuery, callback_data: RetryCb, api: OsbotApi, targets: CaptureTargets) -> None:
+async def retry_capture(
+    callback: types.CallbackQuery, callback_data: RetryCb, api: OsbotApi, targets: CaptureTargets, app_url: str | None = None
+) -> None:
     card = accessible(callback)
     content = _original(card) if card is not None else None
     if card is None or content is None:
@@ -173,7 +182,7 @@ async def retry_capture(callback: types.CallbackQuery, callback_data: RetryCb, a
     except Exception as error:
         await callback.answer(describe(error, action="capture").toast(), show_alert=True)
         return
-    await edit(card, texts.saved_text(result, _label(targets, result.get("kind"))), saved_keyboard(result))
+    await edit(card, texts.saved_text(result, _label(targets, result.get("kind"))), saved_keyboard(result, app_url=app_url))
     await callback.answer("Saved")
 
 

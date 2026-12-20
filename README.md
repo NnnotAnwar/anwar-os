@@ -123,6 +123,12 @@ Telegram's own main and back buttons.
   recent transactions, tap to edit or delete.
 - **Today** (osbot, `/tg/today`): today's and overdue tasks (tick, move to tomorrow, quick
   add), today's calendar, habits as tick buttons with streaks, active goals with +1.
+- **Inbox** (osbot, `/tg/inbox`): sort the inbox one card at a time into a task, note,
+  link, idea or event, delete it (with Undo) or skip it; swipe right for the likely
+  destination, left to delete, or tap the buttons. Opened from Today's header or
+  **📱 Open Inbox** under a "Saved to Inbox" message.
+- **Quick note** (osbot, `/tg/note`): an optional title and the text, saved as a private
+  note with Telegram's main button; then "New note" or open it in anwar.os.
 - Each has "Open full app ↗" to the same section in the browser. Signing in is off until
   you switch on **Settings → Telegram → Sign in from Telegram**: then your Telegram account
   is the way in (Telegram's signed launch data, checked against the bot's token and your

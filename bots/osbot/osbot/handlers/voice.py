@@ -78,7 +78,9 @@ def _question(message: types.Message, transcript: str) -> str | None:
     return None
 
 
-async def on_voice(message: types.Message, bot: Bot, api: OsbotApi, targets: CaptureTargets, asking: asyncio.Lock) -> None:
+async def on_voice(
+    message: types.Message, bot: Bot, api: OsbotApi, targets: CaptureTargets, asking: asyncio.Lock, app_url: str | None = None
+) -> None:
     voice = message.voice
     if voice is None:
         return
@@ -120,7 +122,7 @@ async def on_voice(message: types.Message, bot: Bot, api: OsbotApi, targets: Cap
         return
     target = targets.find(str(result.get("kind") or ""))
     await bot.send_message(
-        message.chat.id, texts.saved_text(result, target.label if target else None), reply_parameters=under, reply_markup=saved_keyboard(result)
+        message.chat.id, texts.saved_text(result, target.label if target else None), reply_parameters=under, reply_markup=saved_keyboard(result, app_url=app_url)
     )
 
 

@@ -244,6 +244,10 @@ def test_mini_app_button_opens_today_and_only_over_https():
     assert button is not None and button.web_app.url == "https://anwar-os.com/tg?startapp=today"
     assert keyboards.mini_app_button("http://localhost:3000") is None
     assert keyboards.mini_app_button("http://web:3000") is None
+    assert keyboards.mini_app_url("https://anwar-os.com/", "note") == "https://anwar-os.com/tg?startapp=note"
+    inbox = keyboards.inbox_app_button("https://anwar-os.com")
+    assert inbox is not None and inbox.text == "📱 Open Inbox" and inbox.web_app.url == "https://anwar-os.com/tg?startapp=inbox"
+    assert keyboards.inbox_app_button("http://localhost:3000") is None
     help_rows = keyboards.help_keyboard("https://anwar-os.com").inline_keyboard
     assert help_rows[-1][0].web_app.url.endswith("/tg?startapp=today")
     assert keyboards.start_keyboard("http://localhost:3000") is None

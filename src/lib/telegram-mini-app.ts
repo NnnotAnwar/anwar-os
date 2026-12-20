@@ -1,5 +1,6 @@
 /**
- * The Telegram Mini Apps (/tg/budget for the expense bot, /tg/today for osbot):
+ * The Telegram Mini Apps (/tg/budget for the expense bot; /tg/today, /tg/inbox
+ * and /tg/note for osbot):
  * where a sign-in lands, and which pages Telegram may show in a frame. Pure,
  * shared by the proxy, the sign-in endpoint and the pages; unit-tested in
  * src/lib/telegram-mini-app.test.ts.
@@ -36,6 +37,8 @@ export const START_TARGETS = {
   calendar: "/tg/today/calendar",
   habits: "/tg/today/habits",
   goals: "/tg/today/goals",
+  inbox: "/tg/inbox",
+  note: "/tg/note",
 } as const satisfies Record<string, string>
 
 export type StartParam = keyof typeof START_TARGETS
@@ -43,10 +46,10 @@ export type StartParam = keyof typeof START_TARGETS
 /** Where each bot's Mini App opens when the link names nothing. */
 const BOT_HOME: Record<string, string> = { expenses: START_TARGETS.budget, osbot: START_TARGETS.today }
 
-/** A Mini App page, or null: only /tg/budget… and /tg/today… (no open redirects). */
+/** A Mini App page, or null: only /tg/budget…, /tg/today…, /tg/inbox and /tg/note (no open redirects). */
 export function safeMiniAppNext(next: string | null | undefined): string | null {
   if (!next) return null
-  return /^\/tg\/(budget|today)(\/[\w\-/]*)?$/.test(next) && !next.includes("//") ? next : null
+  return /^\/tg\/(budget|today|inbox|note)(\/[\w\-/]*)?$/.test(next) && !next.includes("//") ? next : null
 }
 
 export function startTarget(param: string | null | undefined): string | null {

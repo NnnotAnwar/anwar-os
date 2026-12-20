@@ -68,6 +68,20 @@ def test_saved_keyboard():
     assert kb.saved_keyboard({"kind": "x" * 40, "id": TASK_ID, "url": ""}) is None
 
 
+def test_saved_to_the_inbox_offers_the_inbox_mini_app():
+    result = {"kind": "inbox", "id": TASK_ID, "url": "https://os.example/app/inbox", "duplicate": False}
+    markup = kb.saved_keyboard(result, now=1000, app_url="https://os.example")
+    assert buttons(markup) == [("↗ Open", result["url"]), ("↩ Undo", f"cu:inbox:{TASK_ID}:1000"), ("📱 Open Inbox", None)]
+    assert markup.inline_keyboard[-1][0].web_app.url == "https://os.example/tg?startapp=inbox"
+    # Mini Apps need https: none in dev, and none without an app URL.
+    assert ("📱 Open Inbox", None) not in buttons(kb.saved_keyboard(result, now=1000, app_url="http://localhost:3000"))
+    assert ("📱 Open Inbox", None) not in buttons(kb.saved_keyboard(result, now=1000))
+    # Other destinations don't get it.
+    assert ("📱 Open Inbox", None) not in buttons(kb.saved_keyboard({**result, "kind": "note"}, now=1000, app_url="https://os.example"))
+    # Once the Undo window is over, the Mini App button stays with the links.
+    assert buttons(kb.only_links(markup)) == [("↗ Open", result["url"]), ("📱 Open Inbox", None)]
+
+
 def test_only_links_keeps_url_buttons():
     markup = kb.feedback_keyboard("f1", "https://os.example/app/feedback/f1")
     assert buttons(kb.only_links(markup)) == [("↗ Open", "https://os.example/app/feedback/f1")]

@@ -143,16 +143,23 @@ def url_button(text: str, url: str | None) -> InlineKeyboardButton | None:
     return InlineKeyboardButton(text=text, url=url) if url and linkable(url) else None
 
 
-def mini_app_url(app_url: str) -> str:
-    """The Today Mini App (anwar.os /tg), signed in with Telegram."""
-    return f"{app_url.rstrip('/')}/tg?startapp=today"
+def mini_app_url(app_url: str, start: str = "today") -> str:
+    """A Mini App screen (anwar.os /tg), signed in with Telegram. `start` is a
+    startapp value the site maps to a page (START_TARGETS in src/lib/telegram-mini-app.ts):
+    today, inbox, note…"""
+    return f"{app_url.rstrip('/')}/tg?startapp={start}"
 
 
-def mini_app_button(app_url: str | None, text: str = "📱 Open Today") -> InlineKeyboardButton | None:
-    """Opens the Today Mini App. Telegram only takes https web_app URLs, so none in dev."""
+def mini_app_button(app_url: str | None, text: str = "📱 Open Today", start: str = "today") -> InlineKeyboardButton | None:
+    """Opens a Mini App screen (Today unless `start` says otherwise). Telegram only takes https web_app URLs, so none in dev."""
     if not app_url or not app_url.startswith("https://") or not linkable(app_url):
         return None
-    return InlineKeyboardButton(text=text, web_app=WebAppInfo(url=mini_app_url(app_url)))
+    return InlineKeyboardButton(text=text, web_app=WebAppInfo(url=mini_app_url(app_url, start)))
+
+
+def inbox_app_button(app_url: str | None) -> InlineKeyboardButton | None:
+    """Opens the Inbox Mini App: sort the inbox one card at a time."""
+    return mini_app_button(app_url, "📱 Open Inbox", start="inbox")
 
 
 def _rows(*rows: Iterable[InlineKeyboardButton | None]) -> InlineKeyboardMarkup | None:
@@ -179,7 +186,7 @@ def main_menu() -> ReplyKeyboardMarkup:
 
 
 def help_keyboard(app_url: str) -> InlineKeyboardMarkup | None:
-    return _rows([_button("📅 Today", MenuCb(to="today")), url_button("↗ Open anwar.os", app_url)], [mini_app_button(app_url)])
+    return _rows([_button("📅 Today", MenuCb(to="today")), url_button("↗ Open anwar.os", app_url)], [mini_app_button(app_url), inbox_app_button(app_url)])
 
 
 def start_keyboard(app_url: str) -> InlineKeyboardMarkup | None:
@@ -207,8 +214,9 @@ def capture_keyboard(targets: Iterable, *, has_url: bool) -> InlineKeyboardMarku
 UNDO_WINDOW_SECONDS = 2 * 3600
 
 
-def saved_keyboard(result: dict, *, now: float | None = None) -> InlineKeyboardMarkup | None:
-    """↗ Open and ↩ Undo (never for a link that was already saved: Undo would delete the old one)."""
+def saved_keyboard(result: dict, *, now: float | None = None, app_url: str | None = None) -> InlineKeyboardMarkup | None:
+    """↗ Open and ↩ Undo (never for a link that was already saved: Undo would delete the old one).
+    Saved to the Inbox: also 📱 Open Inbox, to sort it in the Mini App (https only)."""
     undo = None
     if result.get("id") and result.get("kind") and not result.get("duplicate"):
         data = UndoCaptureCb(kind=result["kind"], id=result["id"], at=int(time.time() if now is None else now))
@@ -216,14 +224,15 @@ def saved_keyboard(result: dict, *, now: float | None = None) -> InlineKeyboardM
             undo = _button("↩ Undo", data)
         except ValueError:  # over 64 bytes (a very long kind): no Undo
             undo = None
-    return _rows([url_button("↗ Open", result.get("url")), undo])
+    sort = inbox_app_button(app_url) if result.get("kind") == "inbox" else None
+    return _rows([url_button("↗ Open", result.get("url")), undo], [sort])
 
 
 def only_links(markup: InlineKeyboardMarkup | None) -> InlineKeyboardMarkup | None:
-    """The same keyboard with only its URL buttons left (after a one-shot action)."""
+    """The same keyboard with only its URL and Mini App buttons left (after a one-shot action)."""
     if markup is None:
         return None
-    return _rows(*[[b for b in row if b.url] for row in markup.inline_keyboard])
+    return _rows(*[[b for b in row if b.url or b.web_app] for row in markup.inline_keyboard])
 
 
 def retry_keyboard(retry: RetryCb) -> InlineKeyboardMarkup:

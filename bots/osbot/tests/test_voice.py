@@ -54,6 +54,7 @@ async def test_a_voice_message_is_transcribed_shown_and_saved_to_the_inbox(downl
     assert saved.text == "📥 <b>Saved to Inbox</b>\nBuy milk tomorrow"
     assert saved.reply_parameters.message_id == HEARD_ID  # under the transcript, for Undo / Try again
     assert ("↗ Open", INBOX_SAVED["url"]) in buttons(saved.reply_markup)
+    assert saved.reply_markup.inline_keyboard[-1][0].web_app.url == "https://os.example/tg?startapp=inbox"
     tg.api.assistant.assert_not_awaited()
 
 

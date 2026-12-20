@@ -13,17 +13,20 @@ export type MiniAppSection = { href: string; label: string }
  * One Mini App's frame: its name, the "Open full app" link and the segmented
  * nav between its sections. Sections replace each other in history, so
  * Telegram's back button (pages below a section) and "Close" keep their meaning.
+ * `actions` sit in the header before "Open full app" (Today's Inbox and Note).
  */
 export function MiniAppFrame({
   title,
   fullAppHref,
   sections,
+  actions,
   children,
 }: {
   title: string
   /** The matching page of the full app, e.g. /app/budget. */
   fullAppHref: string
   sections: MiniAppSection[]
+  actions?: ReactNode
   children: ReactNode
 }) {
   const pathname = usePathname()
@@ -35,8 +38,11 @@ export function MiniAppFrame({
   return (
     <div className="grid grid-cols-1 gap-4">
       <header className="flex items-center justify-between gap-3">
-        <h1 className="font-display text-xl font-bold tracking-[-0.02em]">{title}</h1>
-        <OpenFullApp href={fullAppHref} />
+        <h1 className="min-w-0 truncate font-display text-xl font-bold tracking-[-0.02em]">{title}</h1>
+        <div className="flex shrink-0 items-center gap-1">
+          {actions}
+          <OpenFullApp href={fullAppHref} />
+        </div>
       </header>
       {sections.length > 1 && (
         <nav aria-label={`${title} sections`}>

@@ -9,7 +9,7 @@ export const metadata = {
 }
 
 /**
- * The Telegram Mini Apps (/tg/budget, /tg/today) and their sign-in (/tg).
+ * The Telegram Mini Apps (/tg/budget, /tg/today, /tg/inbox, /tg/note) and their sign-in (/tg).
  * Their own compact frame: no site header, no app sidebar or tab bar, no PWA
  * install hint or offline machinery. Only these pages load Telegram's script
  * (nonce'd, like every script under the CSP) and only these may be framed by

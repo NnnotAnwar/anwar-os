@@ -10,6 +10,12 @@ calendar, habits, goals). Sign-in from Telegram must be switched on in anwar.os 
 Telegram. Only over https (no button in dev). The menu button stays the command list; a
 Mini App menu button left by an earlier release is put back at startup.
 
+**Inbox and Quick note Mini Apps.** **📱 Open Inbox** (`/tg?startapp=inbox`) sits under
+`/help` and under every "📥 Saved to Inbox" card: sort the inbox one card at a time
+(Task / Note / Link / Idea / Event, Delete, Skip; swipe right for the likely destination,
+left to delete). Quick note (`/tg?startapp=note`) writes a private note. Both are also one
+tap away from the Today Mini App's header.
+
 | | |
 |---|---|
 | `/start` | short welcome and the main menu keyboard: 📅 Today · ➕ Task · ❓ Help |
@@ -131,7 +137,7 @@ doesn't answer two checks in a row, the bot says so on its own.
 | `OSBOT_API_SECRET` | shared with web, `openssl rand -hex 32` |
 | `OSBOT_OWNER_CHAT_ID` | your chat id (see docs/DEPLOY.md, "Connect osbot") |
 | `BOT_VERSION` | set by the image build |
-| `OSBOT_APP_URL` | optional, default `https://anwar-os.com` (Open anwar.os buttons and the 📱 Open Today Mini App button) |
+| `OSBOT_APP_URL` | optional, default `https://anwar-os.com` (Open anwar.os buttons and the 📱 Open Today / 📱 Open Inbox Mini App buttons) |
 | `OSBOT_TIMEZONE` | optional, default `Europe/Prague` (times the bot formats itself) |
 
 ## Development

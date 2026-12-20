@@ -10,7 +10,7 @@ const param = (value: string | string[] | undefined) => (typeof value === "strin
 
 /**
  * The Mini Apps' entry page (BotFather: https://anwar-os.com/tg?startapp=budget
- * or …=today). Signed in already: straight to the page. Otherwise the client
+ * or …=today; bot buttons also use …=inbox and …=note). Signed in already: straight to the page. Otherwise the client
  * part posts Telegram's initData to /api/auth/telegram/sign-in
  * (src/lib/telegram-sign-in.ts) and follows the answer.
  */
