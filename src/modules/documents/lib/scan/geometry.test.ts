@@ -87,36 +87,37 @@ describe("detectCard", () => {
     for (let i = 0; i < 4; i++) expect(near(quad[i]!, card[i]!, 8)).toBe(true)
   })
 
-  it("finds the sharp corners of a card with rounded ones, tilted", () => {
+  // One test per angle: each is a full-size photo, a second or more of CPU.
+  it.each([-0.12, 0.3])("finds the sharp corners of a card with rounded ones, tilted %s rad", (angle) => {
     const W = 1200
     const H = 900
-    for (const angle of [-0.12, 0.3]) {
-      const cos = Math.cos(angle)
-      const sin = Math.sin(angle)
-      const data = new Uint8ClampedArray(W * H * 4)
-      const rand = noise(3)
-      for (let y = 0; y < H; y++) {
-        for (let x = 0; x < W; x++) {
-          const u = cos * (x - 600) + sin * (y - 450) + 375
-          const v = -sin * (x - 600) + cos * (y - 450) + 236
-          const r = 28
-          const cu = Math.min(Math.max(u, r), 750 - r)
-          const cv = Math.min(Math.max(v, r), 472 - r)
-          const on = u >= 0 && u <= 750 && v >= 0 && v <= 472 && Math.hypot(u - cu, v - cv) <= r
-          const g = on ? 236 : 45 + rand() * 25
-          data.set([g, g, g, 255], (y * W + x) * 4)
-        }
+    const cos = Math.cos(angle)
+    const sin = Math.sin(angle)
+    const data = new Uint8ClampedArray(W * H * 4)
+    const rand = noise(3)
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const u = cos * (x - 600) + sin * (y - 450) + 375
+        const v = -sin * (x - 600) + cos * (y - 450) + 236
+        const r = 28
+        const cu = Math.min(Math.max(u, r), 750 - r)
+        const cv = Math.min(Math.max(v, r), 472 - r)
+        const on = u >= 0 && u <= 750 && v >= 0 && v <= 472 && Math.hypot(u - cu, v - cv) <= r
+        const g = on ? 236 : 45 + rand() * 25
+        const i = (y * W + x) * 4
+        data[i] = data[i + 1] = data[i + 2] = g
+        data[i + 3] = 255
       }
-      const truth = [
-        [0, 0],
-        [750, 0],
-        [750, 472],
-        [0, 472],
-      ].map(([u, v]) => ({ x: 600 + cos * (u! - 375) - sin * (v! - 236), y: 450 + sin * (u! - 375) + cos * (v! - 236) }))
-      const { quad, found } = detectCard({ width: W, height: H, data })
-      expect(found).toBe(true)
-      for (const corner of quad) expect(Math.min(...truth.map((t) => Math.hypot(t.x - corner.x, t.y - corner.y)))).toBeLessThan(9)
     }
+    const truth = [
+      [0, 0],
+      [750, 0],
+      [750, 472],
+      [0, 472],
+    ].map(([u, v]) => ({ x: 600 + cos * (u! - 375) - sin * (v! - 236), y: 450 + sin * (u! - 375) + cos * (v! - 236) }))
+    const { quad, found } = detectCard({ width: W, height: H, data })
+    expect(found).toBe(true)
+    for (const corner of quad) expect(Math.min(...truth.map((t) => Math.hypot(t.x - corner.x, t.y - corner.y)))).toBeLessThan(9)
   })
 
   it("finds a card photographed sideways and turns it to landscape", () => {
