@@ -5,6 +5,12 @@ import { randomBytes } from "node:crypto"
 import postgres from "postgres"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
+process.env.BETTER_AUTH_URL ??= "http://127.0.0.1:3303"
+// Loaded up front: importing the app's module graph takes seconds, which
+// counted against a test's 5 s when it happened inside one.
+const { asPublic } = await import("@/db")
+const { readCv } = await import("@/modules/cv/actions")
+
 const admin = postgres(process.env.MIGRATION_DATABASE_URL!, { max: 1, onnotice: () => {} })
 const app = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} })
 
@@ -92,9 +98,6 @@ describe("cv tables", () => {
   it("is what the public /cv read returns (readCv for the site owner, no viewer)", async () => {
     // Regression: readCv filtered on the current user, which a visitor doesn't
     // have, so /cv said "not public yet" for a published CV.
-    process.env.BETTER_AUTH_URL ??= "http://127.0.0.1:3303"
-    const { asPublic } = await import("@/db")
-    const { readCv } = await import("@/modules/cv/actions")
     const cv = await asPublic((tx) => readCv(tx, "site owner"))
     expect(cv.profile).not.toBeNull()
     expect(cv.experience.map((e) => e.role).filter((r) => r.endsWith(run))).toEqual([`visible ${run}`])

@@ -267,14 +267,59 @@ describe("any body survives being opened and saved", () => {
     "+ plus",
     "| t | a |",
   ]
+  const kinds = [...new Set(pieces)]
+
+  // Every kind of line right before every other kind (and itself): a de Bruijn
+  // sequence over the kinds holds each ordered pair exactly once; it's cut into
+  // bodies of 12 lines that overlap by one, so no pair falls between two bodies.
+  function deBruijnPairs(k: number) {
+    const a = [0, 0, 0]
+    const out: number[] = []
+    const step = (t: number, p: number) => {
+      if (t > 2) {
+        if (2 % p === 0) out.push(...a.slice(1, p + 1))
+        return
+      }
+      a[t] = a[t - p]!
+      step(t + 1, p)
+      for (let j = a[t - p]! + 1; j < k; j++) {
+        a[t] = j
+        step(t + 1, t)
+      }
+    }
+    step(1, 1)
+    return [...out, out[0]!] // linear: the pair that wraps around
+  }
+  const sequence = deBruijnPairs(kinds.length).map((i) => kinds[i]!)
+  const pairBodies: string[] = []
+  for (let start = 0; start < sequence.length - 1; start += 11) pairBodies.push(sequence.slice(start, start + 12).join("\n"))
+
+  // Longer stretches in a fixed pseudo-random order (seeded, so every run checks
+  // the same bodies), for what reaches past the next line: fences, lists, quotes.
   let seed = 7
   const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
+  const randomBodies = Array.from({ length: 40 }, () => {
+    const length = 1 + Math.floor(random() * 20)
+    return Array.from({ length }, () => pieces[Math.floor(random() * pieces.length)]).join("\n")
+  })
 
-  it("in 300 random bodies", () => {
-    for (let n = 0; n < 300; n++) {
-      const length = Math.floor(random() * 14)
-      const body = Array.from({ length }, () => pieces[Math.floor(random() * pieces.length)]).join("\n")
-      expect(open(body).save(), JSON.stringify(body)).toBe(body)
+  it("covers every ordered pair of line kinds", () => {
+    const seen = new Set<string>()
+    for (const body of pairBodies) {
+      const lines = body.split("\n")
+      for (let i = 1; i < lines.length; i++) seen.add(JSON.stringify([lines[i - 1], lines[i]]))
     }
-  }, 30_000) // a real editor per body: slow when the whole suite runs in parallel
+    expect(seen.size).toBe(kinds.length ** 2)
+  })
+
+  // One body per test, each with a real editor: a few ms apiece, so no test
+  // runs long however busy the machine is.
+  const cases = [
+    ...kinds.map((body, i) => [`a lone line kind ${i}`, body] as const),
+    ...pairBodies.map((body, i) => [`line pairs ${i + 1}/${pairBodies.length}`, body] as const),
+    ...randomBodies.map((body, i) => [`a random body ${i + 1}/${randomBodies.length}`, body] as const),
+  ]
+  it.each(cases)("%s", (_, body) => {
+    expect(open(body).save(), JSON.stringify(body)).toBe(body)
+  })
 })

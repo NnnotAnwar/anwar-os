@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:http"
 import type { AddressInfo } from "node:net"
-import { gzipSync } from "node:zlib"
+import { createGzip, gzipSync } from "node:zlib"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { fetchPageMetadata, type FetchOptions } from "./fetch-metadata"
 import { isPublicAddress, type GuardPolicy, type LookupAll } from "./url-guard"
@@ -29,6 +29,9 @@ let server: Server
 let base = ""
 let port = 0
 let requests: string[] = []
+const spaces = Buffer.alloc(64 * 1024, 0x20)
+let markBombClosed = () => {}
+const bombClosed = new Promise<void>((resolve) => (markBombClosed = resolve))
 
 const html = (title: string) =>
   `<!doctype html><html><head><title>${title}</title><meta name="description" content="About ${title}"></head><body>${"x".repeat(100)}</body></html>`
@@ -77,12 +80,27 @@ beforeAll(async () => {
         pump()
         return
       }
-      case "/bomb":
-        // 50 MB of zeros compresses to ~50 KB; reading must stop at the limit.
-        res
-          .writeHead(200, { "content-type": "text/html", "content-encoding": "gzip" })
-          .end(gzipSync(Buffer.concat([Buffer.from("<html><head><title>Bomb</title>"), Buffer.alloc(50_000_000, 0x20)])))
+      case "/bomb": {
+        // A gzip body that never ends: spaces compress about 1000:1, so the
+        // reader must stop at the size limit by itself or it never finishes.
+        // Streamed, not built up front: gzipping a fixed 50 MB took ~0.6 s of
+        // blocking CPU, which under a busy parallel run broke the time budget.
+        res.writeHead(200, { "content-type": "text/html", "content-encoding": "gzip" })
+        const gzip = createGzip()
+        gzip.pipe(res)
+        gzip.write("<html><head><title>Bomb</title>")
+        let open = true
+        res.on("close", () => {
+          open = false
+          markBombClosed()
+          gzip.destroy()
+        })
+        const pump = () => {
+          while (open) if (!gzip.write(spaces)) return void gzip.once("drain", pump)
+        }
+        pump()
         return
+      }
       case "/redirect": {
         const n = Number(url.searchParams.get("n") ?? 0)
         res.writeHead(302, { location: n > 0 ? `/redirect?n=${n - 1}` : "/ok" }).end()
@@ -101,7 +119,11 @@ beforeAll(async () => {
   base = `http://127.0.0.1:${port}`
 })
 
-afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())))
+afterAll(async () => {
+  // /slow (and /bomb, should a reader not hang up) keep connections open.
+  server.closeAllConnections()
+  await new Promise<void>((resolve) => server.close(() => resolve()))
+})
 
 const opts = (extra: FetchOptions = {}): FetchOptions => ({ policy: testPolicy, lookupAll, ...extra })
 
@@ -175,9 +197,11 @@ describe("fetchPageMetadata", () => {
   })
 
   it("stops a decompression bomb at the size limit", async () => {
-    const started = Date.now()
-    const meta = await fetchPageMetadata(`${base}/bomb`, opts())
+    // The body is endless, so a reader without a limit would never return:
+    // the test would time out instead of seeing a title.
+    const meta = await fetchPageMetadata(`${base}/bomb`, opts({ timeoutMs: 60_000 }))
     expect(meta.title).toBe("Bomb")
-    expect(Date.now() - started).toBeLessThan(2_000)
+    // …and it hung up rather than leaving the connection to drain.
+    await bombClosed
   })
 })
