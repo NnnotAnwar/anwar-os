@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { describe, expect, it } from "vitest"
 import { clientIp, createChallenge, deriveKey, hashIp, POW, verifySolution, type Solution } from "./pow"
 import { solveChallenge } from "./pow-solver"
@@ -19,13 +20,17 @@ describe("proof of work", () => {
   })
 
   it("solves a full-size challenge in reasonable time", async () => {
-    const started = Date.now()
+    // The worst case, always: the hidden number is the last one, so every
+    // candidate is hashed. Measured in CPU time, not on the wall clock, which
+    // other work on a busy machine (a parallel test run) stretches at will.
     const c = createChallenge(key, t0)
     expect(c.maxNumber).toBe(POW.maxNumber)
-    const n = await solveChallenge(c)
-    expect(n).not.toBeNull()
-    expect(Date.now() - started).toBeLessThan(5_000)
-  })
+    const last = { ...c, challenge: createHash("sha256").update(c.salt + c.maxNumber).digest("hex") }
+    const before = process.cpuUsage()
+    expect(await solveChallenge(last)).toBe(c.maxNumber)
+    const used = process.cpuUsage(before)
+    expect((used.user + used.system) / 1000).toBeLessThan(5_000)
+  }, 60_000)
 
   it("refuses submissions faster than a person could type", async () => {
     const solution = await solved()
