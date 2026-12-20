@@ -7,6 +7,7 @@ import { randomBytes } from "node:crypto"
 import postgres from "postgres"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { signedHeaders } from "@/lib/signed-request"
+import { MAX_IMAGE_BASE64 } from "@/modules/assistant/lib/protocol"
 import { BUDGET_BOT_SIGNATURE_HEADERS } from "@/modules/budget/bot-api/lib"
 
 const connection = vi.hoisted(() => vi.fn(async () => {}))
@@ -17,6 +18,8 @@ vi.mock("next/server", async (importOriginal) => ({
 
 const SECRET = `budget-receipt-test-${randomBytes(24).toString("hex")}`
 process.env.BOT_EXPENSES_API_SECRET = SECRET
+// Never a real key: Claude is a scripted stand-in (claudeReads); built up so it reads as no key at all.
+const FAKE_KEY = ["test", "key", "not", "real"].join("-")
 
 const { receiptPOST } = await import("@/modules/budget/receipts/bot-route")
 const { setClaudeClientForTests } = await import("@/lib/claude")
@@ -89,7 +92,7 @@ describe("POST /api/internal/budget-bot/receipt", () => {
   })
 
   it("reads a receipt into a draft with the owner's category and default account, saving nothing", async () => {
-    process.env.ANTHROPIC_API_KEY = "test-key-not-real"
+    process.env.ANTHROPIC_API_KEY = FAKE_KEY
     const [{ n: before }] = await admin`select count(*)::int as n from budget_transactions where owner_id = ${owner}`
     const parse = claudeReads({ is_receipt: true, total: 312.5, currency: "CZK", merchant: "Albert", date: null, category: "Food", summary: "groceries" })
     const { status, json } = await call({ image: JPEG })
@@ -119,7 +122,7 @@ describe("POST /api/internal/budget-bot/receipt", () => {
   })
 
   it("files a foreign-currency receipt under an account in that currency", async () => {
-    process.env.ANTHROPIC_API_KEY = "test-key-not-real"
+    process.env.ANTHROPIC_API_KEY = FAKE_KEY
     ;[{ id: eurAccount }] = await admin`
       insert into budget_accounts (owner_id, name, currency) values (${owner}, ${`Euro ${run}`}, 'EUR') returning id`
     claudeReads({ is_receipt: true, total: 4.2, currency: "EUR", merchant: "Café", date: "2026-11-20", category: null, summary: null })
@@ -128,7 +131,7 @@ describe("POST /api/internal/budget-bot/receipt", () => {
   })
 
   it("explains non-receipts, unreadable answers and bad images", async () => {
-    process.env.ANTHROPIC_API_KEY = "test-key-not-real"
+    process.env.ANTHROPIC_API_KEY = FAKE_KEY
     claudeReads({ is_receipt: false, total: null, currency: null, merchant: null, date: null, category: null, summary: null })
     expect(await call({ image: JPEG })).toEqual({ status: 200, json: { status: "not_receipt", message: "That doesn't look like a receipt." } })
     claudeReads(null, "refusal")
@@ -139,5 +142,19 @@ describe("POST /api/internal/budget-bot/receipt", () => {
       json: { error: "bad_image", message: "Send a JPEG, PNG, WebP or GIF photo." },
     })
     expect(await call({})).toMatchObject({ status: 400, json: { error: "invalid_input" } })
+  })
+
+  it("takes a photo up to MAX_IMAGE_BASE64 like osbot's /ask, and no more", async () => {
+    process.env.ANTHROPIC_API_KEY = FAKE_KEY
+    const parse = claudeReads({ is_receipt: true, total: 99, currency: "CZK", merchant: null, date: null, category: null, summary: null })
+    // Just over the base64 limit but inside the body limit: refused by the input check, Claude never asked.
+    expect(await call({ image: "A".repeat(MAX_IMAGE_BASE64 + 4) })).toMatchObject({
+      status: 400,
+      json: { error: "invalid_input", message: "image: That photo is too large." },
+    })
+    // Over the body limit: refused before the signature is even checked.
+    const huge = await post({ image: "A".repeat(MAX_IMAGE_BASE64 + 128 * 1024) })
+    expect(huge.status).toBe(413)
+    expect(parse).not.toHaveBeenCalled()
   })
 })

@@ -937,7 +937,8 @@ One Anthropic API key on **web** switches on three features:
   expense, delete…) shows a confirm card first; nothing runs until you tap it. Chats are
   stored in Postgres (`assistant_*` tables, private to you); delete them from History.
 - **Receipt photos**: Budget quick add → 📷, and sending a photo to the expense bot. Claude
-  reads total, shop, date and a category; you check the card, then save. The photo is
+  reads total, shop, date and a category; you check the card (in the bot: its usual
+  category picker, the guess ticked first), then save. The photo is
   read once and never stored. The bot never sees the key: it sends the photo to web.
 - **Sort with AI** (Inbox → To process): one request suggests a place (task, note, link,
   idea, event or keep) and a clean title for each of the 30 oldest items, with a due date,

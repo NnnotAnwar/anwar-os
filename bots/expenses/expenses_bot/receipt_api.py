@@ -1,25 +1,26 @@
-"""Receipt photos through the web app: POST receipt (read) and POST expenses (save).
+"""Receipt photos through the web app: POST receipt reads one photo into a draft.
 
 The bot never holds an AI key: it sends the photo to anwar.os, which asks Claude
-(src/modules/budget/receipts) and answers with a draft. Nothing is saved until the
-owner taps Save; the photo is not stored anywhere (it lives in memory for one call).
+(src/modules/budget/receipts) and answers with what it read. Nothing is saved there:
+the bot shows its usual category picker and saves on the owner's tap (POST expenses,
+like a typed entry). The photo is not stored anywhere (it lives in memory for one call).
 
-Kept apart from api.py so the receipt flow stays one self-contained piece; it uses
-the same signed transport and session as BudgetApi.
+Kept apart from api.py so the receipt call stays one self-contained piece; it uses
+the same signed transport and session as BudgetApi, with a longer timeout.
 """
 
 from __future__ import annotations
 
 import base64
 import json
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
 import aiohttp
 from yarl import URL
 
-from .api import PREFIX, ApiError, ApiUnreachable, BudgetApi, Saved, Totals, parse_expense
+from .api import PREFIX, ApiError, ApiUnreachable, BudgetApi
 from .signing import signed_headers
 
 # Reading a photo is one model call: give it longer than the API's usual 20 s.
@@ -28,7 +29,7 @@ RECEIPT_TIMEOUT = aiohttp.ClientTimeout(total=75, connect=5)
 
 @dataclass(frozen=True)
 class ReceiptDraft:
-    """What the web app read from the photo. amount_minor is positive (spent)."""
+    """What the web app read from the photo. amount_minor is positive (spent), in `currency`."""
 
     amount_minor: int
     currency: str
@@ -39,9 +40,6 @@ class ReceiptDraft:
     date_assumed: bool
     category_id: str | None
     category_name: str | None
-    account_id: str | None
-    account_currency: str | None
-    currency_mismatch: bool
 
     @classmethod
     def parse(cls, data: dict[str, Any]) -> ReceiptDraft:
@@ -55,50 +53,7 @@ class ReceiptDraft:
             date_assumed=bool(data.get("dateAssumed")),
             category_id=data.get("categoryId"),
             category_name=data.get("categoryName"),
-            account_id=data.get("accountId"),
-            account_currency=data.get("accountCurrency"),
-            currency_mismatch=bool(data.get("currencyMismatch")),
         )
-
-    def to_state(self) -> dict[str, Any]:
-        """For the FSM (memory): plain JSON values."""
-        return {
-            "a": self.amount_minor,
-            "cur": self.currency,
-            "m": self.merchant,
-            "s": self.summary,
-            "n": self.note,
-            "d": self.occurred_on.isoformat(),
-            "da": self.date_assumed,
-            "c": self.category_id,
-            "cn": self.category_name,
-            "acc": self.account_id,
-            "accur": self.account_currency,
-            "mm": self.currency_mismatch,
-        }
-
-    @classmethod
-    def from_state(cls, s: dict[str, Any]) -> ReceiptDraft:
-        return cls(
-            amount_minor=s["a"],
-            currency=s["cur"],
-            merchant=s.get("m"),
-            summary=s.get("s"),
-            note=s.get("n") or "",
-            occurred_on=date.fromisoformat(s["d"]),
-            date_assumed=bool(s.get("da")),
-            category_id=s.get("c"),
-            category_name=s.get("cn"),
-            account_id=s.get("acc"),
-            account_currency=s.get("accur"),
-            currency_mismatch=bool(s.get("mm")),
-        )
-
-    def with_category(self, category_id: str, name: str) -> ReceiptDraft:
-        return replace(self, category_id=category_id, category_name=name)
-
-    def with_amount(self, amount_minor: int) -> ReceiptDraft:
-        return replace(self, amount_minor=amount_minor)
 
 
 @dataclass(frozen=True)
@@ -137,18 +92,3 @@ async def read_receipt(api: BudgetApi, photo: bytes) -> ReceiptDraft | NotRead:
     if data.get("status") == "ok":
         return ReceiptDraft.parse(data["draft"])
     return NotRead(data.get("status") or "not_receipt", data.get("message") or "That doesn't look like a receipt.")
-
-
-async def save_receipt(api: BudgetApi, draft: ReceiptDraft) -> Saved:
-    """Saves the (possibly edited) draft as an expense in its account."""
-    payload: dict[str, Any] = {
-        "amountMinor": draft.amount_minor,
-        "categoryId": draft.category_id,
-        "note": draft.note,
-        "occurredOn": draft.occurred_on.isoformat(),
-    }
-    if draft.account_id:
-        payload["accountId"] = draft.account_id
-    data = await api._request("POST", "/expenses", payload=payload)  # noqa: SLF001
-    api.forget_setup()
-    return Saved(parse_expense(data["expense"]), Totals.parse(data.get("totals")))

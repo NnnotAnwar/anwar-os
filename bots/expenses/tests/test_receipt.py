@@ -1,14 +1,16 @@
-"""Receipt photo -> draft card -> Save, against the fake Budget API plus a fake POST receipt.
+"""Receipt photo -> the usual category picker -> one tap saves, against the fake Budget API plus a fake POST receipt.
 
-The web app's side (Claude reading the photo) is replaced by a canned draft: what the bot
-must get right is the flow: download into memory, one signed call, the card, category and
-amount edits, saving into the right account, and the failure messages.
+The web app's side (Claude reading the photo) is replaced by a canned answer: what the bot
+must get right is the flow: download into memory, one signed call, the same picker a typed
+"250 coffee" gets (suggested category first), saving like a typed entry (other currencies,
+the receipt's date), the caption winning, and the failure messages.
 """
 
 from __future__ import annotations
 
 import base64
 import io
+from datetime import timedelta
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
@@ -17,13 +19,14 @@ import pytest
 
 from expenses_bot import categories
 from expenses_bot.api import BudgetApi
-from expenses_bot.handlers import receipt
-from expenses_bot.handlers.receipt import ReceiptCb, ReceiptFlow
+from expenses_bot.handlers import expense, receipt
+from expenses_bot.keyboards import NewPickCb, PickCb
 from expenses_bot.periods import today_local
 
 from .fake_budget import SECRET, FakeBudget, Refused
 from .tg import button_data, button_texts, fake_bot, fake_callback, fake_message, last_text, new_state
 
+NB = "\u00a0"
 PHOTO = b"\xff\xd8\xff\xe0" + b"jpeg-bytes" * 10
 
 
@@ -42,7 +45,7 @@ class ReceiptBudget(FakeBudget):
 
 def draft(fake: FakeBudget, **over: Any) -> dict[str, Any]:
     base = {
-        "amountMinor": 31200,
+        "amountMinor": 31250,
         "currency": "CZK",
         "merchant": "Albert",
         "summary": "groceries",
@@ -51,6 +54,7 @@ def draft(fake: FakeBudget, **over: Any) -> dict[str, Any]:
         "dateAssumed": False,
         "categoryId": fake.category_id("Food"),
         "categoryName": "Food",
+        # The web app also says which account it would pick; the bot leaves that to POST expenses.
         "accountId": fake.account_id,
         "accountName": "Main account",
         "accountCurrency": "CZK",
@@ -71,158 +75,241 @@ async def rb():
         await server.close()
 
 
-def photo_message(**kwargs: Any):
+def _download(file_id: str, destination: io.BytesIO) -> None:
+    destination.write(PHOTO)
+
+
+def photo_message(caption: str | None = None, **kwargs: Any):
     bot = fake_bot()
-    bot.download = AsyncMock(side_effect=lambda file_id: io.BytesIO(PHOTO))
+    bot.download = AsyncMock(side_effect=_download)
+    bot.send_chat_action = AsyncMock()
     message = fake_message(None, bot=bot)
-    message.photo = [SimpleNamespace(file_id="small", file_size=900), SimpleNamespace(file_id="large", file_size=90_000)]
+    message.caption = caption
+    message.photo = [
+        SimpleNamespace(file_id="small", file_size=900, width=90, height=120),
+        SimpleNamespace(file_id="large", file_size=190_000, width=960, height=1280),
+        SimpleNamespace(file_id="huge", file_size=900_000, width=1920, height=2560),
+    ]
     message.document = None
     for key, value in kwargs.items():
         setattr(message, key, value)
     return message
 
 
-async def send_photo(rb, state):
-    message = photo_message()
+async def send_photo(rb, state, caption: str | None = None, **kwargs: Any):
+    message = photo_message(caption, **kwargs)
     await receipt.on_photo(message, state, rb.api)
     return message
 
 
-def card_id(state_data: dict[str, Any]) -> int:
-    return int(next(iter(state_data["receipts"])))
+def receipt_calls(fake: FakeBudget) -> list[dict[str, Any]]:
+    return [c for c in fake.calls if c["path"].endswith("/receipt")]
 
 
-async def test_photo_to_card_then_save(rb):
+async def picker_id(state) -> int:
+    return int(next(iter((await state.get_data())["drafts"])))
+
+
+async def test_photo_to_the_usual_picker_then_one_tap_saves(rb):
     rb.fake.reply = draft(rb.fake)
     state = new_state()
     message = await send_photo(rb, state)
 
-    # Largest size downloaded, sent once (base64, signed), never kept by the bot.
-    message.bot.download.assert_awaited_once_with("large")
-    (call,) = [c for c in rb.fake.calls if c["path"].endswith("/receipt")]
+    # typing… while it reads; the size up to 1600 px downloaded, sent once (base64, signed).
+    message.bot.send_chat_action.assert_awaited()
+    assert message.bot.send_chat_action.call_args.kwargs["action"] == "typing"
+    assert message.bot.download.await_args.args[0] == "large"
+    (call,) = receipt_calls(rb.fake)
     assert base64.b64decode(call["body"]["image"]) == PHOTO
-
-    first, card = message.answer.call_args_list
-    assert "Reading the receipt" in first.args[0]
-    text = card.args[0]
-    assert "💸 <b>312 CZK</b> · Albert · today · 🍔 Food?" in text
-    assert "🛒 groceries" in text
-    assert button_texts(card.kwargs["reply_markup"]) == [["✅ Save", "🏷 Category"], ["✏️ Amount", "✖ Cancel"]]
     assert rb.fake.expenses() == []  # nothing saved yet
 
-    data = await state.get_data()
-    cb = fake_callback(ReceiptCb(action="s").pack(), message_id=card_id(data))
-    await receipt.on_receipt(cb, ReceiptCb(action="s"), state, rb.api)
+    # One message: the picker a typed "312.50 Albert" gets, Claude's category first and ticked.
+    message.answer.assert_awaited_once()
+    text = last_text(message.answer)
+    assert text == (
+        f"🧾 Read from the receipt\n💸 <b>312.50{NB}CZK</b> · Albert\nLooks like 🍔 Food: tap ✓ to save, or pick another:"
+    )
+    markup = message.answer.call_args.kwargs["reply_markup"]
+    rows = button_texts(markup)
+    assert rows[0] == ["✓ 🍔 Food"]
+    assert rows[-1] == ["✖ Cancel"]
+    assert sum(r.count("🍔 Food") + r.count("✓ 🍔 Food") for r in rows) == 1  # not twice
+    data = button_data(markup)
+    assert all(d.startswith("pk:") for d in data)  # the plain picker: old buttons keep working
+
+    # One tap on ✓ saves it like a typed entry.
+    tap = PickCb.unpack(data[0])
+    cb = fake_callback(data[0], message_id=await picker_id(state))
+    await expense.process_category(cb, tap, state, rb.api)
     (row,) = rb.fake.expenses()
-    assert (row.amount_minor, rb.fake.categories[row.category_id], row.note) == (-31200, "Food", "Albert")
+    assert (row.amount_minor, rb.fake.categories[row.category_id], row.note, row.occurred_on) == (-31250, "Food", "Albert", today_local())
     assert "✅ <b>Saved</b>" in cb.message.edit_text.call_args.args[0]
     cb.answer.assert_awaited_once_with("Saved")
-    save_call = [c for c in rb.fake.calls if c["path"].endswith("/expenses")][-1]
-    assert save_call["body"]["accountId"] == rb.fake.account_id
 
-    # A second tap on the old card does not save twice.
-    again = fake_callback(ReceiptCb(action="s").pack(), message_id=card_id(data))
-    await receipt.on_receipt(again, ReceiptCb(action="s"), state, rb.api)
+    # A second tap on the same picker does not save twice.
+    again = fake_callback(data[0], message_id=cb.message.message_id)
+    await expense.process_category(again, tap, state, rb.api)
     assert len(rb.fake.expenses()) == 1
-    assert "expired" in again.answer.call_args.args[0]
+    again.answer.assert_awaited_once_with("Already saved.")
 
 
-async def test_change_category_and_amount_before_saving(rb):
-    rb.fake.reply = draft(rb.fake, categoryId=None, categoryName=None, dateAssumed=True)
+async def test_another_category_and_the_receipts_date(rb):
+    yesterday = today_local() - timedelta(days=1)
+    rb.fake.reply = draft(rb.fake, categoryId=None, categoryName=None, occurredOn=yesterday.isoformat())
     state = new_state()
     message = await send_photo(rb, state)
     text = last_text(message.answer)
-    assert "no category yet" in text and "No date on the receipt" in text
-    cid = card_id(await state.get_data())
+    assert f"💸 <b>312.50{NB}CZK</b> · Albert · Yesterday\nPick a category:" in text
+    markup = message.answer.call_args.kwargs["reply_markup"]
+    assert not any(t.startswith("✓") for row in button_texts(markup) for t in row)
 
-    # 🏷 Category -> picker -> Fun
-    cb = fake_callback(ReceiptCb(action="c").pack(), message_id=cid)
-    await receipt.on_receipt(cb, ReceiptCb(action="c"), state, rb.api)
-    markup = cb.message.edit_text.call_args.kwargs["reply_markup"]
-    fun = next(d for d in button_data(markup) if d.endswith(categories.token(rb.fake.category_id("Fun"))))
-    cb = fake_callback(fun, message_id=cid)
-    await receipt.on_receipt(cb, ReceiptCb.unpack(fun), state, rb.api)
-    assert "🎉 Fun?" in cb.message.edit_text.call_args.args[0]
-    cb.answer.assert_awaited_once_with("Category: Fun")
-
-    # ✏️ Amount -> "lots" is refused -> "420,50" -> a fresh card, the old one deleted
-    cb = fake_callback(ReceiptCb(action="a").pack(), message_id=cid)
-    await receipt.on_receipt(cb, ReceiptCb(action="a"), state, rb.api)
-    assert await state.get_state() == ReceiptFlow.amount.state
-    bad = fake_message("lots")
-    await receipt.on_receipt_amount(bad, state)
-    assert "doesn't look like an amount" in last_text(bad.answer)
-    reply = fake_message("420,50")
-    await receipt.on_receipt_amount(reply, state)
-    assert "<b>420.50 CZK</b>" in last_text(reply.answer)
-    reply.bot.delete_message.assert_awaited_once_with(reply.chat.id, cid)
-    assert await state.get_state() is None
-
-    new_id = card_id(await state.get_data())
-    cb = fake_callback(ReceiptCb(action="s").pack(), message_id=new_id)
-    await receipt.on_receipt(cb, ReceiptCb(action="s"), state, rb.api)
+    fun = next(d for d in button_data(markup) if categories.token(rb.fake.category_id("Fun")) in d)
+    cb = fake_callback(fun, message_id=await picker_id(state))
+    await expense.process_category(cb, PickCb.unpack(fun), state, rb.api)
     (row,) = rb.fake.expenses()
-    assert (row.amount_minor, rb.fake.categories[row.category_id]) == (-42050, "Fun")
+    assert (rb.fake.categories[row.category_id], row.occurred_on) == ("Fun", yesterday)
+    save = [c for c in rb.fake.calls if c["path"].endswith("/expenses")][-1]
+    assert save["body"]["occurredOn"] == yesterday.isoformat()
 
 
-async def test_save_without_category_asks_for_one_first(rb):
-    rb.fake.reply = draft(rb.fake, categoryId=None, categoryName=None)
-    state = new_state()
-    await send_photo(rb, state)
-    cid = card_id(await state.get_data())
-    cb = fake_callback(ReceiptCb(action="s").pack(), message_id=cid)
-    await receipt.on_receipt(cb, ReceiptCb(action="s"), state, rb.api)
-    assert "Pick a category, then save" in cb.message.edit_text.call_args.args[0]
-    assert rb.fake.expenses() == []
+async def test_no_date_on_the_receipt_says_so(rb):
+    rb.fake.reply = draft(rb.fake, dateAssumed=True)
+    message = await send_photo(rb, new_state())
+    assert last_text(message.answer).startswith("🧾 Read from the receipt (no date on it, so today)\n")
 
 
-async def test_cancel_saves_nothing(rb):
-    rb.fake.reply = draft(rb.fake)
-    state = new_state()
-    await send_photo(rb, state)
-    cid = card_id(await state.get_data())
-    cb = fake_callback(ReceiptCb(action="x").pack(), message_id=cid)
-    await receipt.on_receipt(cb, ReceiptCb(action="x"), state, rb.api)
-    assert cb.message.edit_text.call_args.args[0] == "Cancelled. Nothing was saved."
-    assert rb.fake.expenses() == []
-    assert (await state.get_data())["receipts"] == {}
-
-
-async def test_foreign_currency_warning(rb):
-    rb.fake.reply = draft(rb.fake, currency="EUR", amountMinor=420, currencyMismatch=True)
+async def test_a_receipt_in_another_currency_is_converted_like_a_typed_one(rb):
+    rb.fake.reply = draft(rb.fake, amountMinor=1200, currency="EUR", merchant="Café", note="Café", currencyMismatch=True)
     state = new_state()
     message = await send_photo(rb, state)
-    assert "receipt is in EUR but your account is in CZK" in last_text(message.answer)
+    assert f"💸 <b>12.00{NB}EUR</b> · Café" in last_text(message.answer)
+    data = button_data(message.answer.call_args.kwargs["reply_markup"])
+    assert all(d.startswith("np:") for d in data)  # the currency travels in the button
+    tap = NewPickCb.unpack(data[0])
+    assert (tap.cur, tap.amount, tap.kind) == ("EUR", 1200, "e")
+
+    cb = fake_callback(data[0], message_id=await picker_id(state))
+    await expense.process_new_pick(cb, tap, state, rb.api)
+    (row,) = rb.fake.expenses()
+    assert (row.amount_minor, row.currency, row.note) == (-30240, "CZK", "Café · 12.00 EUR")
+    assert f"12.00{NB}EUR ≈ 302{NB}CZK" in cb.message.edit_text.call_args.args[0]
 
 
-async def test_not_a_receipt_and_failures(rb):
+async def test_a_receipt_in_another_currency_goes_to_an_account_in_it(rb):
+    euro = rb.fake.add_account("Revolut EUR", "EUR")
+    rb.fake.reply = draft(rb.fake, amountMinor=420, currency="EUR", merchant="Café", note="Café")
+    state = new_state()
+    message = await send_photo(rb, state)
+    data = button_data(message.answer.call_args.kwargs["reply_markup"])
+    cb = fake_callback(data[0], message_id=await picker_id(state))
+    await expense.process_new_pick(cb, NewPickCb.unpack(data[0]), state, rb.api)
+    (row,) = rb.fake.expenses()
+    assert (row.amount_minor, row.currency, row.account_id, row.note) == (-420, "EUR", euro.id, "Café")
+
+
+async def test_a_caption_that_is_an_entry_wins_without_ai(rb):
+    state = new_state()
+    message = await send_photo(rb, state, caption="250 food lunch")
+    assert receipt_calls(rb.fake) == []
+    message.bot.download.assert_not_awaited()
+    (row,) = rb.fake.expenses()
+    assert (row.amount_minor, rb.fake.categories[row.category_id], row.note) == (-25000, "Food", "lunch")
+    assert "✅ <b>Saved</b>" in last_text(message.answer)
+
+    # Without a clear category it is the typed picker, still no AI.
+    message = await send_photo(rb, state, caption="12 eur")
+    assert receipt_calls(rb.fake) == []
+    assert last_text(message.answer) == f"💸 <b>12.00{NB}EUR</b>\nPick a category:"
+
+
+async def test_a_caption_word_names_the_category_or_becomes_the_note(rb):
+    rb.fake.reply = draft(rb.fake)
+    message = await send_photo(rb, new_state(), caption="fun")
+    text = last_text(message.answer)
+    assert "· Albert\nLooks like 🎉 Fun:" in text
+    assert button_texts(message.answer.call_args.kwargs["reply_markup"])[0] == ["✓ 🎉 Fun"]
+
+    message = await send_photo(rb, new_state(), caption="  team   lunch ")
+    text = last_text(message.answer)
+    assert f"💸 <b>312.50{NB}CZK</b> · team lunch\nLooks like 🍔 Food:" in text
+    assert len(receipt_calls(rb.fake)) == 2
+
+
+async def test_not_a_receipt_or_no_total_asks_to_type_it(rb):
     state = new_state()
     rb.fake.reply = {"status": "not_receipt", "message": "That doesn't look like a receipt."}
     message = await send_photo(rb, state)
-    assert "That doesn't look like a receipt." in last_text(message.answer)
-    assert "receipts" not in await state.get_data()
+    assert last_text(message.answer) == "🤔 That doesn't look like a receipt.\nType the amount instead, e.g. <code>250 food</code>."
+    assert "drafts" not in await state.get_data()
 
+    rb.fake.reply = {"status": "no_total", "message": "I couldn't find the total on that receipt."}
+    message = await send_photo(rb, state)
+    assert "couldn't find the total" in last_text(message.answer)
+    assert "Type the amount instead" in last_text(message.answer)
+    assert rb.fake.expenses() == []
+
+
+async def test_ai_off_and_ai_failures_are_explained(rb, caplog):
+    state = new_state()
     rb.fake.fail["/receipt"] = (503, {"error": "ai_disabled", "message": "Receipt reading is off: add ANTHROPIC_API_KEY on the server."})
     message = await send_photo(rb, state)
-    assert "Receipt reading is off" in last_text(message.answer)
-    assert "ANTHROPIC_API_KEY" in last_text(message.answer)
+    text = last_text(message.answer)
+    assert "Receipt reading is off" in text and "ANTHROPIC_API_KEY" in text and "Type the amount" in text
 
     rb.fake.fail["/receipt"] = (422, {"error": "unreadable", "message": "I couldn't read that receipt. Try a sharper photo."})
     message = await send_photo(rb, state)
     assert "Try a sharper photo" in last_text(message.answer)
 
+    caplog.clear()
+    rb.fake.fail["/receipt"] = (502, {"error": "ai_failed", "message": "Claude is having trouble right now. Try again in a bit."})
+    message = await send_photo(rb, state)
+    assert last_text(message.answer) == (
+        "<b>😕 Couldn't read the receipt</b>\nClaude is having trouble right now. Try again in a bit.\n"
+        "Type the amount instead, e.g. <code>250 food</code>."
+    )
+    assert any("Claude failed" in r.getMessage() for r in caplog.records)
+    # The photo never reaches the log.
+    encoded = base64.b64encode(PHOTO).decode()
+    assert not any(encoded in r.getMessage() or encoded in str(r.__dict__) for r in caplog.records)
+    assert rb.fake.expenses() == []
 
-async def test_large_files_and_expired_cards(rb):
+
+async def test_unreachable_web_app(rb):
+    await rb.api.close()
+    broken = BudgetApi("http://127.0.0.1:9", SECRET)
+    try:
+        message = photo_message()
+        await receipt.on_photo(message, new_state(), broken)
+    finally:
+        await broken.close()
+    assert "anwar.os isn't answering" in last_text(message.answer)
+
+
+async def test_large_and_wrong_files(rb):
     state = new_state()
-    big = photo_message(photo=None, document=SimpleNamespace(file_id="doc", file_size=9 * 1024 * 1024, mime_type="image/png"))
+    big = photo_message(photo=None, document=SimpleNamespace(file_id="doc", file_size=4_000_000, mime_type="image/png"))
     await receipt.on_photo(big, state, rb.api)
-    assert "over 5 MB" in last_text(big.answer)
+    assert "over 3 MB" in last_text(big.answer)
     big.bot.download.assert_not_awaited()
 
-    cb = fake_callback(ReceiptCb(action="s").pack(), message_id=424242)
-    await receipt.on_receipt(cb, ReceiptCb(action="s"), state, rb.api)
-    assert cb.answer.call_args.kwargs.get("show_alert") is True
-    assert "expired" in cb.answer.call_args.args[0]
+    heic = photo_message(photo=None, document=SimpleNamespace(file_id="doc", file_size=90_000, mime_type="image/heic"))
+    await receipt.on_photo(heic, state, rb.api)
+    assert "JPEG, PNG, WebP or GIF" in last_text(heic.answer)
+
+    rb.fake.reply = draft(rb.fake)
+    doc = photo_message(photo=None, document=SimpleNamespace(file_id="doc", file_size=90_000, mime_type="image/jpeg"))
+    await receipt.on_photo(doc, state, rb.api)
+    assert doc.bot.download.await_args.args[0] == "doc"
+    assert "Read from the receipt" in last_text(doc.answer)
+
+
+def test_picture_prefers_a_size_claude_needs():
+    message = photo_message()
+    assert receipt.picture(message) == ("large",)
+    message.photo = [SimpleNamespace(file_id="only", file_size=2_000_000, width=2560, height=1920)]
+    assert receipt.picture(message) == ("only",)
+    message.photo = [SimpleNamespace(file_id="too-big", file_size=3_500_000, width=2560, height=1920)]
+    assert "over 3 MB" in receipt.picture(message)
 
 
 async def test_photos_reach_the_receipt_router(rb):
@@ -230,7 +317,7 @@ async def test_photos_reach_the_receipt_router(rb):
     from datetime import UTC, datetime
 
     from aiogram import Bot
-    from aiogram.methods import SendMessage
+    from aiogram.methods import SendChatAction, SendMessage
     from aiogram.types import Message, PhotoSize, Update
 
     from .test_routing import CHAT, USER, RecordingSession
@@ -240,17 +327,12 @@ async def test_photos_reach_the_receipt_router(rb):
     dp = fresh_dispatcher(rb.api, owner_id=USER.id)
     session = RecordingSession()
     bot = Bot(token="42:TEST", session=session)
-    bot.download = AsyncMock(return_value=io.BytesIO(PHOTO))  # type: ignore[method-assign]
+    bot.download = AsyncMock(side_effect=_download)  # type: ignore[method-assign]
     photo = PhotoSize(file_id="p", file_unique_id="u", width=800, height=1200, file_size=50_000)
     update = Update(update_id=1, message=Message(message_id=1, date=datetime.now(UTC), chat=CHAT, from_user=USER, photo=[photo]))
     await dp.feed_update(bot, update)
     texts = [m.text for m in session.calls if isinstance(m, SendMessage)]
-    assert any("Reading the receipt" in t for t in texts)
+    assert any(isinstance(m, SendChatAction) for m in session.calls)
+    assert any("Read from the receipt" in t for t in texts)
     assert not any("didn't catch an amount" in t for t in texts)
-    bot.download.assert_awaited_once_with("p")
-
-
-def test_card_keyboard_fits_callback_limits():
-    for action in ("s", "c", "a", "x", "b"):
-        assert len(ReceiptCb(action=action).pack().encode()) <= 64
-    assert len(ReceiptCb(action="cs", cat="deadbeef").pack().encode()) <= 64
+    assert bot.download.await_args.args[0] == "p"

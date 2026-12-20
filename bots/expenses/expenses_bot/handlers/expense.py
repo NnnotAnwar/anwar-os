@@ -21,7 +21,7 @@ from aiogram.filters import StateFilter
 from aiogram.fsm.context import FSMContext
 
 from .. import categories, keyboards, render
-from ..api import BudgetApi, Draft
+from ..api import BudgetApi, Category, Draft
 from ..errors import describe
 from ..keyboards import NewPickCb, PickCb
 from ..money import NBSP, Entry, format_number, parse_entry
@@ -61,31 +61,52 @@ async def handle_entry(message: types.Message, state: FSMContext, api: BudgetApi
             reply_markup=keyboards.expense_actions(result.expense["id"]),
         )
         return
+    await show_picker(message, state, api, result.amount_minor, result.note, result.currency, result.occurred_on, kind=result.kind)
+
+
+async def show_picker(
+    message: types.Message,
+    state: FSMContext,
+    api: BudgetApi,
+    amount_minor: int,
+    note: str | None,
+    currency: str,
+    occurred_on: date,
+    *,
+    kind: str = "expense",
+    suggested: Category | None = None,
+    source: str | None = None,
+) -> None:
+    """The category picker for an entry not saved yet; saving happens on the tap (_pick).
+
+    Also the second half of a receipt photo (handlers/receipt.py): `suggested` is the
+    category Claude picked (its button comes first, ticked), `source` a line above.
+    """
     try:
-        names = await picker_names(api, result.kind)
+        names = await picker_names(api, kind)
         default_currency = await api.currency()
     except Exception as exc:
         await message.answer(describe(exc, action="load categories").html())
         return
-    plain = result.kind == "expense" and result.currency == default_currency
+    if suggested is not None:
+        names = [suggested, *(c for c in names if c.id != suggested.id)]
+    plain = kind == "expense" and currency == default_currency
     if plain:
         # The picker the bot always had (its buttons in older chats keep working).
-        markup = keyboards.category_picker(names, result.amount_minor, result.note is not None)
+        markup = keyboards.category_picker(names, amount_minor, note is not None, suggested=suggested is not None)
     else:
-        markup = keyboards.new_picker(names, result.amount_minor, result.note is not None, kind=result.kind, currency=result.currency)
-    sent = await message.answer(
-        render.picker(result.amount_minor, result.note, result.currency, result.occurred_on, kind=result.kind, exact=result.currency != default_currency),
-        reply_markup=markup,
+        markup = keyboards.new_picker(names, amount_minor, note is not None, kind=kind, currency=currency, suggested=suggested is not None)
+    text = render.picker(
+        amount_minor,
+        note,
+        currency,
+        occurred_on,
+        kind=kind,
+        exact=currency != default_currency,
+        suggested=suggested.name if suggested is not None else None,
     )
-    await put_draft(
-        state,
-        sent.message_id,
-        result.amount_minor,
-        result.note,
-        result.occurred_on.isoformat(),
-        None if plain else result.currency,
-        result.kind,
-    )
+    sent = await message.answer(f"{source}\n{text}" if source else text, reply_markup=markup)
+    await put_draft(state, sent.message_id, amount_minor, note, occurred_on.isoformat(), None if plain else currency, kind)
 
 
 @router.message(StateFilter(Flow.amount))
