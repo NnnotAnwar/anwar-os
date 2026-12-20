@@ -1129,7 +1129,7 @@ said in words ("двести пятьдесят кофе") go to `POST /api/inte
 one small Claude call (`RECEIPT_MODEL`, default Haiku, well under a tenth of a cent; logged
 as kind `entry` and counted in the month's Claude spend like receipts, at most 60 an
 hour), so that part needs `ANTHROPIC_API_KEY`; without it digits still work. Migration
-`0078_usage_kind_entry` adds the `entry` kind. Check: send the expense bot "two hundred
+`0080_usage_kind_entry` adds the `entry` kind. Check: send the expense bot "two hundred
 fifty coffee" → `🎙 Heard …` and the category picker for 250.
 
 ## 21. Shiftella usage in Analytics
