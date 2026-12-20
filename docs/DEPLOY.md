@@ -589,6 +589,13 @@ stack's internal network.
    heartbeat: token, secret, network and owner account all work.
 5. Check: send `/today` to the bot. **Settings → Telegram** in the app shows
    "Connected" with the last heartbeat.
+6. **Inline mode** (once): in @BotFather send `/setinline`, pick the bot and set
+   the placeholder to `Search anwar.os…`. Then `@<bot username> coffee` in any
+   chat lists your links, published notes, public projects, `/cv`, `/now`,
+   private notes (sent as text, marked 🔒), ideas and tasks; a tap sends one
+   there. Only your account gets results (by user id, which is
+   `OSBOT_OWNER_CHAT_ID` for a private chat); nothing is cached by Telegram.
+   While inline mode is off the bot logs a one-line hint at startup.
 
 Feedback and contact-form alerts: while osbot's heartbeat is fresh (under 3
 minutes) it sends them; otherwise web sends them itself through the Bot API with
