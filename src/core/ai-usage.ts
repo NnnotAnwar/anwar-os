@@ -5,9 +5,10 @@ import { assistantUsage, type AssistantUsageKind } from "@/db/schema"
 import { costMicroUsd, tokenCounts } from "@/lib/claude-pricing"
 import { voiceCostMicroUsd } from "@/lib/elevenlabs"
 
-// The usage log: one row per Claude API response (chat turns and receipt
-// photos) and one per osbot voice message transcribed by ElevenLabs (kind
-// "voice", audio_seconds), written as the viewer (RLS: own rows). Feeds the
+// The usage log: one row per Claude API response (chat turns, receipt photos,
+// inbox sorting, the day plan, spoken amounts read for the expense bot: kind
+// "entry") and one per voice message transcribed by ElevenLabs for osbot or the
+// expense bot (kind "voice", audio_seconds), written as the viewer (RLS: own rows). Feeds the
 // monthly lines in Settings, the optional ASSISTANT_MONTHLY_LIMIT_USD stop
 // (Claude rows only) and the VOICE_MONTHLY_LIMIT_MINUTES stop (voice rows).
 
