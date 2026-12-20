@@ -12,6 +12,7 @@ import { ActivityList } from "../components/activity-list"
 import { AlertSettingsCard } from "../components/alert-settings"
 import { ErrorsPanel } from "../components/errors-panel"
 import { FilesStorageTile } from "../components/files-storage-tile"
+import { IndexNowTile } from "../components/indexnow-tile"
 import { NotConnected } from "../components/not-connected"
 import { OpsPanel } from "../components/ops-panel"
 import { RestoreDrillTile } from "../components/restore-drill-tile"
@@ -109,12 +110,13 @@ async function ErrorsSection() {
 async function ServerSection() {
   const viewer = await requireViewer()
   if (viewer.role !== "owner") notFound()
-  const [status, settings, bot, files, drill] = await Promise.all([
+  const [status, settings, bot, files, drill, indexNow] = await Promise.all([
     actions.server.handler({}),
     actions.alertSettings.handler({}),
     osbotStatus(),
     actions.filesCheck.handler({}),
     actions.restoreDrill.handler({}),
+    actions.indexNow.handler({}),
   ])
   const renderedAt = new Date().toISOString()
   return (
@@ -122,6 +124,7 @@ async function ServerSection() {
       <ServerPanel initial={status} renderedAt={renderedAt} timezone={viewer.timezone} locale={viewer.locale}>
         <FilesStorageTile initial={files} renderedAt={renderedAt} timezone={viewer.timezone} locale={viewer.locale} />
         <RestoreDrillTile state={drill} renderedAt={renderedAt} timezone={viewer.timezone} locale={viewer.locale} />
+        <IndexNowTile state={indexNow} timezone={viewer.timezone} locale={viewer.locale} />
       </ServerPanel>
       <AlertSettingsCard
         initial={settings}
