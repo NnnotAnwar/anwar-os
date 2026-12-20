@@ -1076,12 +1076,15 @@ Each bot opens its own small screen inside Telegram (code in `src/app/tg/`):
 | Bot | Mini App | Shows |
 |---|---|---|
 | Expense bot | `/tg/budget` | quick add (out / in, category chips, note, date, account when there are several currencies), this month vs last month, category bars, limits, recent transactions with edit and delete |
-| osbot | `/tg/today` | today's and overdue tasks (tick, tomorrow, quick add), today's calendar, habits with streaks, active goals with +1 |
+| osbot | `/tg/today` | today's and overdue tasks (tick, tomorrow, quick add), today's calendar, habits with streaks, active goals with +1; its header leads to Inbox and Quick note |
+| osbot | `/tg/inbox` | inbox triage: one unprocessed item at a time (with the count), filed as Task / Note / Link / Idea / Event, Delete (with Undo) or Skip; swipe right = the likely destination, left = delete |
+| osbot | `/tg/note` | quick note: optional title and text, saved as a private note with Telegram's main button |
 
-Both open at `/tg`, which signs in and then forwards to the screen named by `startapp`:
+All open at `/tg`, which signs in and then forwards to the screen named by `startapp`:
 `budget`, `budget-month`, `budget-recent`, `today` (or `tasks`), `calendar`, `habits`,
-`goals` (`src/lib/telegram-mini-app.ts`). Each screen has "Open full app ↗", which opens
-the matching `/app` page in the system browser, where the browser's own sign-in applies.
+`goals`, `inbox`, `note` (`src/lib/telegram-mini-app.ts`). Each screen has "Open full app
+↗", which opens the matching `/app` page in the system browser, where the browser's own
+sign-in applies.
 
 ### How signing in works
 
@@ -1119,7 +1122,8 @@ new Telegram sign-ins; sessions already made stay until they expire or you sign 
      App: the "Open" button on its profile and `t.me/<bot>?startapp=<page>` links.
    - Leave *Menu Button* as the command list. The bots open their Mini App from a
      **📱 Open Budget** / **📱 Open Today** button under `/start` and `/help` (osbot also on
-     the `/today` card), built from `BOT_EXPENSES_APP_URL` / `OSBOT_APP_URL`.
+     the `/today` card), built from `BOT_EXPENSES_APP_URL` / `OSBOT_APP_URL`. osbot adds
+     **📱 Open Inbox** under `/help` and under every "Saved to Inbox" card.
    Bot messages can also carry inline `web_app` buttons with any `/tg?startapp=…` URL.
    Not reply-keyboard buttons: Telegram sends no signed launch data from those, so the
    page can't sign in (it says so).
