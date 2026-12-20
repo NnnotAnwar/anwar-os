@@ -26,6 +26,8 @@ TIMEOUT = aiohttp.ClientTimeout(total=20, connect=5)
 ASSISTANT_TIMEOUT = aiohttp.ClientTimeout(total=180, connect=5)
 # A voice message: the upload plus ElevenLabs transcribing up to 5 minutes of audio.
 VOICE_TIMEOUT = aiohttp.ClientTimeout(total=120, connect=5)
+# Inline mode: Telegram drops an answer that comes too late, and the owner is typing.
+INLINE_TIMEOUT = aiohttp.ClientTimeout(total=8, connect=3)
 
 
 class ApiError(Exception):
@@ -268,6 +270,11 @@ class OsbotApi:
     async def find(self, query: str) -> dict[str, Any]:
         """The app's global search: {"query", "items": [{"module", "moduleName", "title", "meta", "url"}], "more", "failed"}."""
         return await self._request("GET", "/search", params={"q": query})
+
+    async def inline(self, query: str) -> dict[str, Any]:
+        """Inline mode (inline.py): {"query", "items": [{"id", "kind", "title", "description", "url", "text", "cut",
+        "thumbnail"}], "failed"}. An empty query gets the defaults (recent links, published writing, /now)."""
+        return await self._request("GET", "/inline", params={"q": query} if query else None, timeout=INLINE_TIMEOUT)
 
     # --- goals (goals.py) -----------------------------------------------------------
 

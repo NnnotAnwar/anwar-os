@@ -93,7 +93,7 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
   the Inbox with the transcript shown, or go to the assistant when captioned `/ask`, and so
   does a photo captioned `/ask` (seen for that answer only, never stored); `/ask` the AI
   assistant (one ongoing chat, shared with the app; every change waits for ✅ Confirm,
-  `/new` starts over); `/find` searches the whole app (a number opens the result); `/today`;
+  `/new` starts over); `/find` searches the whole app (a number opens the result); inline mode, owner only: `@osbot coffee` in any chat shares a link, a published note, a public project, `/cv` or `/now` as its URL, or a private note, idea or task as text (never documents, files, budget, journal, inbox or feedback); `/today`;
   `/habits` with one-tap check-offs and habit reminders; `/goals` with progress bars and
   +1 / Set… for goals that count a number (and a goals line in the brief and the weekly
   review); calendar reminders with
