@@ -291,3 +291,62 @@ export const opsRestoreDrills = pgTable(
     check("ops_restore_drills_checks_size", sql`octet_length(${t.checks}::text) <= 65536`),
   ],
 )
+
+// IndexNow (src/modules/ops/indexnow.ts): which public URLs Bing, Seznam & co.
+// were last told about, with the lastmod they had, so the next sync sends only
+// what changed; and the last few submissions, for Ops → Server. Written by the
+// sync as the site owner (actAs), read by the owner.
+
+export const opsIndexnowTriggers = ["deploy", "content"] as const
+export type OpsIndexnowTrigger = (typeof opsIndexnowTriggers)[number]
+
+export const opsIndexnowStatuses = ["ok", "failed"] as const
+export type OpsIndexnowStatus = (typeof opsIndexnowStatuses)[number]
+
+export const opsIndexnowUrls = pgTable(
+  "ops_indexnow_urls",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ownerId: text("owner_id")
+      .notNull()
+      .default(sql`app.current_user_id()`)
+      .references(() => user.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    /** The sitemap's lastmod when it was sent; null for pages that only change with the code. */
+    lastmod: timestamp("lastmod", { withTimezone: true }),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("ops_indexnow_urls_owner_url_key").on(t.ownerId, t.url),
+    check("ops_indexnow_urls_url_format", sql`char_length(${t.url}) <= 2000 and ${t.url} ~ '^https?://[^[:space:]]+$'`),
+  ],
+)
+
+export const opsIndexnowRuns = pgTable(
+  "ops_indexnow_runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ownerId: text("owner_id")
+      .notNull()
+      .default(sql`app.current_user_id()`)
+      .references(() => user.id, { onDelete: "cascade" }),
+    trigger: text("trigger", { enum: opsIndexnowTriggers }).notNull(),
+    status: text("status", { enum: opsIndexnowStatuses }).notNull(),
+    /** IndexNow's answer (200, 202, 403, 429, …); null when none came (network, timeout). */
+    httpStatus: integer("http_status"),
+    urlCount: integer("url_count").notNull().default(0),
+    /** The first few paths sent ("/tools/qr", "/writing/x"). */
+    paths: jsonb("paths").$type<string[]>().notNull().default([]),
+    error: text("error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("ops_indexnow_runs_owner_created_idx").on(t.ownerId, t.createdAt.desc()),
+    check("ops_indexnow_runs_trigger_valid", sql`${t.trigger} in ('deploy', 'content')`),
+    check("ops_indexnow_runs_status_valid", sql`${t.status} in ('ok', 'failed')`),
+    check("ops_indexnow_runs_http_status_range", sql`${t.httpStatus} is null or ${t.httpStatus} between 100 and 599`),
+    check("ops_indexnow_runs_url_count_range", sql`${t.urlCount} >= 0`),
+    check("ops_indexnow_runs_paths_size", sql`jsonb_typeof(${t.paths}) = 'array' and octet_length(${t.paths}::text) <= 16384`),
+    check("ops_indexnow_runs_error_length", sql`char_length(${t.error}) <= 1000`),
+  ],
+)

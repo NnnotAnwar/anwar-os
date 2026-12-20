@@ -24,6 +24,9 @@ __DOMAIN__ {
 
 	# The osbot API is for the bot inside the stack (it calls http://web:3000
 	# directly). It is HMAC-signed anyway; this keeps it off the internet too.
+	# That includes /api/internal/indexnow/sync: deploy.sh calls it from inside
+	# the web container. The IndexNow key file (/<key>.txt, public/ in the
+	# repo) goes through to web like any static file: text/plain, 200.
 	respond /api/internal/* 404
 
 	# `anwar-os-web` is web's alias on the shared edge network (compose.prod.yml).

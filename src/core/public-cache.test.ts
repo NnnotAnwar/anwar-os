@@ -4,6 +4,8 @@ import { z } from "zod"
 vi.mock("server-only", () => ({}))
 const revalidateTag = vi.fn()
 vi.mock("next/cache", () => ({ revalidateTag: (...args: unknown[]) => revalidateTag(...args) }))
+const queueIndexNowSync = vi.fn()
+vi.mock("@/modules/ops/lib/indexnow-queue", () => ({ queueIndexNowSync: () => queueIndexNowSync() }))
 
 const { defineAction } = await import("@/core/module")
 const { droppingPublicCache } = await import("./public-cache")
@@ -24,6 +26,7 @@ const actions = droppingPublicCache(["projects:public"], {
 describe("droppingPublicCache", () => {
   beforeEach(() => {
     revalidateTag.mockReset()
+    queueIndexNowSync.mockReset()
   })
 
   it("drops the public tags after a write, at once, whoever called it", async () => {
@@ -31,10 +34,16 @@ describe("droppingPublicCache", () => {
     expect(revalidateTag).toHaveBeenCalledExactlyOnceWith("projects:public", { expire: 0 })
   })
 
+  it("queues an IndexNow sync with each public write", async () => {
+    await actions.update.handler({ title: "Shiftella Game" })
+    expect(queueIndexNowSync).toHaveBeenCalledOnce()
+  })
+
   it("leaves the cache alone for reads and failed writes", async () => {
     expect(await actions.list.handler({})).toEqual(["a"])
     await expect(actions.update.handler({ title: "" })).rejects.toThrow("no title")
     expect(revalidateTag).not.toHaveBeenCalled()
+    expect(queueIndexNowSync).not.toHaveBeenCalled()
   })
 
   it("keeps the write's result when there's no request to drop the cache in", async () => {
@@ -61,8 +70,10 @@ describe("droppingPublicCache", () => {
     await narrowed.create.handler({})
     await narrowed.update.handler({ isPublic: false })
     expect(revalidateTag).not.toHaveBeenCalled()
+    expect(queueIndexNowSync).not.toHaveBeenCalled()
     await narrowed.update.handler({ isPublic: true })
     expect(revalidateTag).toHaveBeenCalledExactlyOnceWith("notes:public", { expire: 0 })
+    expect(queueIndexNowSync).toHaveBeenCalledOnce()
   })
 
   it("keeps each action's description, kind and input", () => {

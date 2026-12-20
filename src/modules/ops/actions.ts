@@ -27,6 +27,7 @@ import {
 } from "./files-check"
 import { imageTags, type TagsResult } from "./ghcr"
 import { loadServerStatus, type ServerStatus } from "./host"
+import { getIndexNowState, type IndexNowState } from "./indexnow"
 import type { DrillState } from "./lib/drill"
 import { getDrillState } from "./restore-drill"
 import {
@@ -311,6 +312,14 @@ export const actions = {
     kind: "read",
     input: z.object({}),
     handler: async (): Promise<DrillState> => getDrillState(),
+  }),
+
+  indexNow: defineAction({
+    description:
+      "IndexNow (Bing, Seznam and other engines): the last submission of changed public URLs (when, after a deploy or a content change, how many, IndexNow's answer) and how many URLs it has been told about.",
+    kind: "read",
+    input: z.object({}),
+    handler: async (): Promise<IndexNowState> => getIndexNowState(),
   }),
 
   events: defineAction({

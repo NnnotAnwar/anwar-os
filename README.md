@@ -56,6 +56,9 @@ contact form for job offers and projects (works without JavaScript).
 Support links: Buy Me a Coffee in the footer, after each article and on /tools, and
 GitHub Sponsors in the footer and on the repo's Sponsor button. Plain links out, no widget
 script.
+Search engines get a sitemap and robots.txt, and Bing, Seznam and the other IndexNow engines
+are told about new, changed and removed public pages after each deploy and a few minutes
+after an edit ([DEPLOY.md, IndexNow](docs/DEPLOY.md#indexnow-bing-seznam-yandex-naver)).
 Everything private stays private; what's public is chosen item by item.
 
 **Private app** (`/app`, owner only)
@@ -77,7 +80,7 @@ Everything private stays private; what's public is chosen item by item.
 | Links, Ideas, Projects, CV | Private by default, publish item by item to the public site; the CV can be imported from a LaTeX résumé, and on a phone its live preview opens in a sheet |
 | Goals | A few goals per year, counted by a number or by linked tasks and projects; progress on Today |
 | Feedback | Complaints and suggestions from the public form, with status; a Contact tab for job offers and projects, answered by email |
-| Ops | Server control panel: status, logs, restart and deploy of each service; files storage check and a monthly restore drill of the backups |
+| Ops | Server control panel: status, logs, restart and deploy of each service; files storage check, a monthly restore drill of the backups, and the last IndexNow submission to search engines |
 | Bots | Telegram bot stats and settings |
 | Assistant | Claude with your data: ask about tasks, calendar, money and notes, or have it add things (every change waits for your confirm); also reads receipt photos and sorts the Inbox; a monthly spending cap |
 | Monthly report | The month in numbers against the month before: spending by category, subscriptions, tasks, captures, site views; as a page, a PDF in Files → Reports, and on the 1st in Telegram |

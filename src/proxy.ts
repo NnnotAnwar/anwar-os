@@ -66,7 +66,9 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Everything except API routes, build assets, the static PWA/metadata files,
-    // the /writing feeds and generated social images (no HTML, so no CSP needed).
-    "/((?!api/|_next/static/|_next/image|favicon\\.ico|icon\\.svg|apple-icon\\.png|icons/|ocr/|bg-model/|sw\\.js|offline\\.html|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|feed\\.xml|writing/feed\\.xml|writing/atom\\.xml|.*opengraph-image|.*twitter-image).*)",
+    // the /writing feeds, generated social images (no HTML, so no CSP needed)
+    // and the IndexNow key file (public/<INDEXNOW_KEY>.txt, src/lib/indexnow.ts;
+    // a literal, as the matcher must be static: src/lib/indexnow.test.ts checks it).
+    "/((?!api/|_next/static/|_next/image|favicon\\.ico|icon\\.svg|apple-icon\\.png|icons/|ocr/|bg-model/|sw\\.js|offline\\.html|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|feed\\.xml|writing/feed\\.xml|writing/atom\\.xml|ec15848a8983c68f452d02217e45aaef\\.txt|.*opengraph-image|.*twitter-image).*)",
   ],
 }

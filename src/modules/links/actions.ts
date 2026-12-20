@@ -2,6 +2,7 @@ import "server-only"
 import { and, arrayContains, desc, eq, ilike, or, sql } from "drizzle-orm"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
+import { droppingPublicCache } from "@/core/public-cache"
 import { linksLinks } from "@/db/schema"
 import { likeContains } from "@/lib/sql-like"
 import { fetchPageMetadata } from "./fetch-metadata"
@@ -77,7 +78,11 @@ function isUniqueViolation(error: unknown) {
 
 export type CreateLinkResult = { id: string; duplicate: boolean; fetched: boolean; title: string }
 
-export const actions = {
+// /links isn't tag-cached (src/modules/links/public.ts reads per request), so
+// there are no tags to drop; the wrapper is here for what it does next to that:
+// a public link's change moves /links's lastmod in the sitemap, and the queued
+// IndexNow sync tells Bing, Seznam & co. Private links change nothing there.
+export const actions = droppingPublicCache([], {
   list: defineAction({
     description:
       "List the user's saved links, newest first. Optionally filter by text (title, URL, description, note), by one tag, by the read-later flag or by whether the link is public.",
@@ -261,4 +266,4 @@ export const actions = {
           .onConflictDoNothing()
       }),
   }),
-}
+})
