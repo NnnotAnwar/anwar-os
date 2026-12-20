@@ -37,6 +37,12 @@ NB = " "
         ("10 chf", Entry(1000, None, "CHF")),
         ("lunch 12 eur", Entry(1200, "lunch", "EUR")),
         ("coffee €4", Entry(400, "coffee", "EUR")),
+        # Currency names as said (and typed) in Russian, Czech and English.
+        ("100 евро обед", Entry(10000, "обед", "EUR")),
+        ("250 korun káva", Entry(25000, "káva", "CZK")),
+        ("500 крон", Entry(50000, None, "CZK")),
+        ("5 dollars tip", Entry(500, "tip", "USD")),
+        ("300 рублей такси", Entry(30000, "такси", "RUB")),
         # Not a currency: a word that only starts like one stays in the note.
         ("12 europe trip", Entry(1200, "europe trip")),
         ("12 eurovision", Entry(1200, "eurovision")),

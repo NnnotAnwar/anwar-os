@@ -274,7 +274,15 @@ class BudgetApi:
             self._session = aiohttp.ClientSession(timeout=TIMEOUT)
         return self._session
 
-    async def _request(self, method: str, path: str, *, params: dict[str, Any] | None = None, payload: Any = None) -> Any:
+    async def _request(
+        self,
+        method: str,
+        path: str,
+        *,
+        params: dict[str, Any] | None = None,
+        payload: Any = None,
+        timeout: aiohttp.ClientTimeout | None = None,
+    ) -> Any:
         path_and_query = PREFIX + path
         if params:
             path_and_query += "?" + urlencode({k: v for k, v in params.items() if v is not None})
@@ -285,7 +293,9 @@ class BudgetApi:
         # encoded=True: send the path exactly as signed (no re-quoting).
         url = URL(self.base_url + path_and_query, encoded=True)
         try:
-            async with self._client().request(method, url, data=body.encode("utf-8") if body else None, headers=headers) as resp:
+            async with self._client().request(
+                method, url, data=body.encode("utf-8") if body else None, headers=headers, timeout=timeout or TIMEOUT
+            ) as resp:
                 status = resp.status
                 text = await resp.text()
         except (aiohttp.ClientError, TimeoutError, OSError) as exc:

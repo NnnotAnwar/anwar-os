@@ -113,8 +113,9 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
   rate; `+25000 salary` logs income; `/transfer 2000 savings` moves money between
   accounts. A receipt photo is read by Claude on the web side (total, shop, date, a
   category) and lands in the same category picker, the guess ticked first: one tap saves
-  it (a caption like `250 food` wins; the photo is never stored). On work days it asks for
-  the day's tips at 23:30 and saves the reply as income.
+  it (a caption like `250 food` wins; the photo is never stored). A voice message
+  ("двести пятьдесят кофе", "plus 25000 salary") is transcribed and handled like the typed
+  line. On work days it asks for the day's tips at 23:30 and saves the reply as income.
 
 **Telegram Mini Apps** (`/tg`, opened from the bots): each bot has its own small screen
 inside Telegram, in the app's look and following Telegram's light or dark theme, with

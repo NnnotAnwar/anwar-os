@@ -1122,6 +1122,16 @@ are capped at 5 minutes, 20 per 10 minutes, and `VOICE_MONTHLY_LIMIT_MINUTES` pe
 Voice does not count toward `ASSISTANT_MONTHLY_LIMIT_USD`. Migration `0073_voice_usage`
 adds `assistant_usage.audio_seconds` and the `voice` kind.
 
+**The expense bot** takes voice messages too, with the same key and limits (nothing new in
+`.env`; web and the bot must both run a build with it): `POST /api/internal/budget-bot/voice`
+transcribes, and the bot reads the amount itself when the transcript has digits. Amounts
+said in words ("двести пятьдесят кофе") go to `POST /api/internal/budget-bot/voice/entry`,
+one small Claude call (`RECEIPT_MODEL`, default Haiku, well under a tenth of a cent; logged
+as kind `entry` and counted in the month's Claude spend like receipts, at most 60 an
+hour), so that part needs `ANTHROPIC_API_KEY`; without it digits still work. Migration
+`0078_usage_kind_entry` adds the `entry` kind. Check: send the expense bot "two hundred
+fifty coffee" → `🎙 Heard …` and the category picker for 250.
+
 ## 21. Shiftella usage in Analytics
 
 `/app/analytics/shiftella` shows how many devices open the Shiftella app: per day, by

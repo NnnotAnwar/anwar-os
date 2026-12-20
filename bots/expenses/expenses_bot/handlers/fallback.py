@@ -38,7 +38,7 @@ async def unknown_command(message: types.Message) -> None:
 
 @router.message()
 async def anything_else(message: types.Message) -> None:
-    """Stickers, photos, voice, or text that is not an amount."""
+    """Stickers, videos, files, or text that is not an amount."""
     await message.answer(render.unknown_text())
 
 

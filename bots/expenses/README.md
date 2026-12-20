@@ -84,6 +84,33 @@ and never stores the photo: it is downloaded into memory, sent once and dropped 
 disk, not in logs; the web app doesn't keep it either). The photo size sent is the one up
 to 1600 px, like osbot's `/ask`.
 
+**Voice messages.** Say it instead of typing: "двести пятьдесят кофе", "two hundred fifty
+coffee", "dvě stě padesát káva", "сто евро обед", "плюс двадцать пять тысяч зарплата". An
+audio file works too. The bot shows "typing…", sends the recording to anwar.os, which
+transcribes it with ElevenLabs (the same code and key as osbot's voice messages,
+`src/core/voice.ts`), and answers `🎙 Heard: <transcript>`. Then the transcript is an entry
+exactly as if typed: the picker, income, other currencies (`expenses_bot/handlers/voice.py`).
+
+- The bot's own parser reads it first (`expenses_bot/spoken.py`): ElevenLabs usually writes
+  amounts as digits (`250 кофе.`); digit groups are joined (`25 000` → `25000`), a leading
+  "плюс" / "plus" is `+`, a final full stop goes. Currency names as spoken (`евро`, `eura`,
+  `korun`, `крон`, `dollars`, `долларов`, `рублей`, `тенге`, `злотых`, `franků` …) are
+  understood in typed text too.
+- What it can't read with confidence (numbers in words, or `2 тысячи кофе`, which must not
+  be 2 CZK) goes to `POST voice/entry`: Claude (the receipt model, low effort) rewrites it
+  into the bot's syntax (`250 кофе`, `+25000 зарплата`, `100 eur обед`; the words stay as
+  spoken, `yesterday` when said) or says it isn't an entry; the amount is only ever one
+  that was said. The bot parses that line like typed text, so nothing is saved by Claude.
+- Not an entry: the transcript and the usual "type it like `250 food`" hint. After
+  `/income` the next voice message is income.
+- Over 5 minutes (or a file over 4 MB) is refused before it is downloaded. Without
+  `ELEVENLABS_API_KEY` on web the bot says "Voice messages are off"; without
+  `ANTHROPIC_API_KEY` digits still work and amounts in words get a note saying why.
+- The recording lives in memory for one call; neither it nor the transcript is stored or
+  logged. Usage: the seconds of audio (kind `voice`, shared with osbot: the same 5-minute,
+  20-per-10-minutes and `VOICE_MONTHLY_LIMIT_MINUTES` limits) and, when Claude was asked,
+  its tokens (kind `entry`, 60 an hour at most).
+
 Persistent menu (reply keyboard): **📅 Today · 🗓 Week · 📊 Month · 🧾 History · ❓ Help**.
 
 | Command | Does |
@@ -152,7 +179,8 @@ bot's own-database days) get a short "expired" answer instead of spinning.
   | `POST heartbeat` | Bots panel + Docker health |
   | `GET subscriptions` | `/subscriptions`: Budget's recurring expenses with next charge and monthly/yearly cost |
   | `GET limits` | `/limits`: this month's category limits with spent, left and status |
-  | `POST receipt` | a receipt photo (base64, up to ≈ 4 MB of it) → a draft for the category picker (`src/modules/budget/receipts`; Claude runs on web, 75 s timeout, `expenses_bot/receipt_api.py`) |
+| `POST receipt` | a receipt photo (base64, up to ≈ 4 MB of it) → a draft for the category picker (`src/modules/budget/receipts`; Claude runs on web, 75 s timeout, `expenses_bot/receipt_api.py`) |
+| `POST voice` · `POST voice/entry` | a voice message (base64) → its text (ElevenLabs on web, 100 s timeout); a transcript the bot can't parse → one entry line or null (Claude on web) (`src/modules/budget/voice`, `expenses_bot/voice_api.py`) |
 
 - **Errors** are specific (`expenses_bot/errors.py`): anwar.os not answering, signature
   refused (secret mismatch), API switched off, endpoint missing (deploy web), expense
@@ -209,6 +237,10 @@ vector, the original amount in the note, account words for transfers),
 `db/tests/budget-bot-api.test.ts` (every endpoint, RLS) and
 `db/tests/budget-receipt.test.ts` (the receipt endpoint with a scripted Claude).
 `tests/test_receipt.py` drives the photo flow (picker, one-tap save, currencies, captions, failures) against the fake API plus a canned draft.
+Voice: `tests/test_voice.py` (the bot's own reading, the flow, refusals, with canned
+transcripts), `src/modules/budget/voice/lib.test.ts` (Claude's fields → the entry line,
+the call with a scripted client) and `db/tests/budget-voice.test.ts` (both endpoints with
+stand-ins for ElevenLabs and Claude).
 
 ## The old database
 
