@@ -22,6 +22,9 @@ import { recordError } from "@/modules/ops/errors"
 // reachable only from the stack's internal network. The one exception is the
 // restore drill's API (/api/ops/restore-drill/*, src/modules/ops/
 // restore-drill-api.ts), called from GitHub Actions: same wrapper, own secret.
+// IndexNow's sync (/api/internal/indexnow/sync, src/modules/ops/indexnow-api.ts)
+// is called by infra/deploy.sh and by web itself, signed with a key derived
+// from BETTER_AUTH_SECRET.
 
 const MAX_BODY_BYTES = 64 * 1024
 
@@ -69,12 +72,18 @@ export type InternalApiOptions = {
   name: string
   /** Environment variable holding the shared secret; unset = the API answers 404. */
   secretEnv: string
+  /**
+   * Derive the secret from `secretEnv`'s value instead of using it as is
+   * (IndexNow's sync signs with a key derived from BETTER_AUTH_SECRET).
+   * Undefined = the API answers 404.
+   */
+  deriveSecret?: (value: string | undefined) => string | undefined
   headers: SignatureHeaderNames
   maxBodyBytes?: number
 }
 
 /** Returns the route wrapper for one bot's internal API. */
-export function internalApi({ name, secretEnv, headers, maxBodyBytes = MAX_BODY_BYTES }: InternalApiOptions) {
+export function internalApi({ name, secretEnv, deriveSecret, headers, maxBodyBytes = MAX_BODY_BYTES }: InternalApiOptions) {
   const replay = new ReplayCache()
 
   return function internalRoute(handler: (ctx: InternalApiContext) => Promise<unknown>) {
@@ -83,7 +92,7 @@ export function internalApi({ name, secretEnv, headers, maxBodyBytes = MAX_BODY_
       // before touching the request is prerendered at build time, where the
       // secret is unset, which would bake the 404 below into the image.
       await connection()
-      const secret = process.env[secretEnv]
+      const secret = deriveSecret ? deriveSecret(process.env[secretEnv]) : process.env[secretEnv]
       if (!secret) return json({ error: "not_found" }, 404)
 
       const raw = await readBody(request, maxBodyBytes)

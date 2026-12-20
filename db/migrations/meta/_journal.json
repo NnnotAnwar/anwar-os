@@ -547,6 +547,20 @@
       "when": 1797697614637,
       "tag": "0077_telegram_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1797796249924,
+      "tag": "0078_indexnow",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1797796253402,
+      "tag": "0079_indexnow_rls",
+      "breakpoints": true
     }
   ]
 }
