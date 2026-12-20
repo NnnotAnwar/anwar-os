@@ -34,6 +34,8 @@ delete process.env.OPS_AGENT_URL
 
 const api = await import("@/modules/ops/restore-drill-api")
 const { drillAlerts } = await import("@/modules/ops/lib/drill")
+const { getDrillState } = await import("@/modules/ops/restore-drill")
+const { actAs, loadViewer } = await import("@/core/auth")
 
 const admin = postgres(process.env.MIGRATION_DATABASE_URL!, { max: 1, onnotice: () => {} })
 const app = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} })
@@ -183,8 +185,6 @@ describe("restore drill API", () => {
       checks: [{ name: "rls", ok: false, detail: "public.x has no policies" }],
     }
     expect((await report(failed)).status).toBe(200)
-    const { getDrillState } = await import("@/modules/ops/restore-drill")
-    const { actAs, loadViewer } = await import("@/core/auth")
     const viewer = (await loadViewer(owner))!
     const state = await actAs(viewer, () => getDrillState())
     expect(state.latest?.status).toBe("failed")

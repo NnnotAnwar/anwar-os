@@ -23,6 +23,7 @@ const { actAs, loadViewer } = await import("@/core/auth")
 const { actions } = await import("@/modules/review/actions")
 const { monthOf, shiftMonth, todayIn } = await import("@/modules/budget/lib/dates")
 const { storageConfigured } = await import("@/modules/files/lib/s3")
+const { actions: files } = await import("@/modules/files/actions")
 
 const admin = postgres(process.env.MIGRATION_DATABASE_URL!, { max: 1, onnotice: () => {} })
 const app = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} })
@@ -189,10 +190,7 @@ describe.skipIf(!storageConfigured())("review: saving to Files (S3)", () => {
     const [{ n }] = await admin`select count(*)::int as n from files_folders where owner_id = ${owner} and name = 'Reports' and parent_id is null`
     expect(n).toBe(1)
 
-    const url = await as(owner, async () => {
-      const { actions: files } = await import("@/modules/files/actions")
-      return files.downloadUrl.handler({ id: first.fileId!, inline: false })
-    })
+    const url = await as(owner, () => files.downloadUrl.handler({ id: first.fileId!, inline: false }))
     const bytes = new Uint8Array(await (await fetch(url!)).arrayBuffer())
     expect(Number(rows[0]!.size_bytes)).toBe(bytes.byteLength)
     expect((await PDFDocument.load(bytes)).getTitle()).toContain("Monthly report")

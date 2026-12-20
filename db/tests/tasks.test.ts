@@ -5,6 +5,12 @@ import { randomBytes } from "node:crypto"
 import postgres from "postgres"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
+// Loaded here, not inside the test that uses them: the first import of the
+// app's module graph takes seconds (more on a busy machine), and inside a test
+// it counted against the test's 5 s.
+const { actions } = await import("@/modules/tasks/actions")
+const { actAs, loadViewer } = await import("@/core/auth")
+
 const admin = postgres(process.env.MIGRATION_DATABASE_URL!, { max: 1, onnotice: () => {} })
 const app = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} })
 
@@ -142,8 +148,6 @@ describe("tasks_tasks", () => {
 
 describe("task views: an overdue task is never out of sight", () => {
   it("shows open overdue tasks in Today and at the top of Upcoming, however old", async () => {
-    const { actions } = await import("@/modules/tasks/actions")
-    const { actAs, loadViewer } = await import("@/core/auth")
     const viewer = (await loadViewer(alice))!
     const mark = `view-${run}`
     const old = `Overdue a month ${mark}`
