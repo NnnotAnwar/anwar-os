@@ -2,8 +2,9 @@
 # Deploy, roll back or inspect the anwar.os stack on the server.
 #
 #   deploy.sh <git-sha>   check out that commit of main, pull its images, migrate,
-#                         replace web, wait for its healthcheck; then ops-agent
-#                         and the bots (if the `ops` / `bots` profiles are on).
+#                         replace web, wait for its healthcheck, tell IndexNow
+#                         what changed; then ops-agent and the bots (if the
+#                         `ops` / `bots` profiles are on).
 #                         On failure the previous commit + images are restored.
 #   deploy.sh rollback    redeploy the previous successful sha (from history)
 #   deploy.sh status      current sha, container states, last deploys
@@ -126,6 +127,42 @@ publish_site() {
 
 start_web() { compose up -d --no-deps --wait --wait-timeout "$WAIT_TIMEOUT" web; }
 
+# IndexNow: tell Bing, Seznam & co. which sitemap URLs changed since the last
+# submission (src/modules/ops/indexnow.ts; docs/DEPLOY.md, "IndexNow"). Runs
+# inside the web container, which signs the call to its own
+# /api/internal/indexnow/sync with a key derived from BETTER_AUTH_SECRET, so
+# the secret never leaves it. Kept in step with src/lib/indexnow.ts (label,
+# headers, path) by src/lib/indexnow.test.ts. Prints one JSON line.
+read -r -d '' INDEXNOW_JS <<'JS' || true
+const c = require("node:crypto")
+const key = c.createHmac("sha256", process.env.BETTER_AUTH_SECRET || "").update("anwar-os indexnow sync v1").digest("hex")
+const path = "/api/internal/indexnow/sync"
+const body = JSON.stringify({ trigger: "deploy" })
+const ts = String(Math.floor(Date.now() / 1000))
+const nonce = c.randomBytes(16).toString("hex")
+const sig = c.createHmac("sha256", key).update([ts, nonce, "POST", path, body].join("\n")).digest("hex")
+fetch("http://127.0.0.1:" + (process.env.PORT || 3000) + path, {
+  method: "POST",
+  headers: { "content-type": "application/json", "x-indexnow-timestamp": ts, "x-indexnow-nonce": nonce, "x-indexnow-signature": sig },
+  body,
+  signal: AbortSignal.timeout(60000),
+}).then(
+  async (r) => { console.log(r.status + " " + (await r.text())); process.exit(r.ok ? 0 : 1) },
+  (e) => { console.log(String(e)); process.exit(1) },
+)
+JS
+
+# Never fails the deploy: a missed submission is retried by the next one.
+notify_indexnow() {
+  local out
+  if out="$(timeout 90 docker compose -f "$INFRA_DIR/compose.prod.yml" --env-file "$ENV_FILE" exec -T web node -e "$INDEXNOW_JS" 2>&1)"; then
+    log "indexnow: $out"
+  else
+    log "WARNING: IndexNow submission didn't go through (the deploy is fine): ${out:-no output}"
+  fi
+  return 0
+}
+
 start_ops_agent() { compose up -d --no-deps --wait --wait-timeout 60 ops-agent; }
 
 start_bot() {
@@ -211,6 +248,7 @@ deploy() {
   publish_site
   printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$sha" >>"$HISTORY_FILE"
   log "web is live at $sha"
+  notify_indexnow
 
   if ((ops)); then
     log "ops-agent: start and wait for its healthcheck"
