@@ -6,8 +6,8 @@ import { user } from "./auth"
 // owner's own data; this table only holds what the owner writes for it and
 // which sections it shows. Everything here is meant to be public: the site
 // owner's row is readable by visitors. RLS, the updated_at trigger, grants and
-// the functions that feed the page (app.now_goals(), app.now_habits()) live in
-// db/modules/now.sql; Drizzle only describes the shape.
+// the functions that feed the page (app.now_goals(), app.now_habits(),
+// app.now_media()) live in the RLS migrations; Drizzle only describes the shape.
 
 export const NOW_INTRO_MAX = 600
 export const NOW_LOCATION_MAX = 80
@@ -32,6 +32,8 @@ export const nowSettings = pgTable(
     showWriting: boolean("show_writing").notNull().default(true),
     /** Habits as one aggregate line (how many, longest current streak). Never names. */
     showHabits: boolean("show_habits").notNull().default(false),
+    /** "Reading now" / "Watching now": books, films and series in progress (media_items.show_on_now). */
+    showMedia: boolean("show_media").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
