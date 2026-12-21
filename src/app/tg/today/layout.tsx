@@ -6,7 +6,8 @@ export const metadata = { title: { absolute: "Today · anwar.os", template: "%s 
 /**
  * osbot's Mini App: the day at a glance. Sections match START_TARGETS
  * (src/lib/telegram-mini-app.ts); the header also leads to the Inbox and Quick
- * note screens (/tg/inbox, /tg/note).
+ * note screens (/tg/inbox, /tg/note), and its More sheet to Trip, Maintenance
+ * and People (/tg/trip, /tg/maintenance, /tg/people).
  */
 const SECTIONS = [
   { href: "/tg/today", label: "Tasks" },
