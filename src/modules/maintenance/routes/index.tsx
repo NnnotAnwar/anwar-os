@@ -11,7 +11,7 @@ import { ItemRow } from "../components/item-row"
 import { TemplatesList } from "../components/templates-list"
 import { TimelineView } from "../components/timeline-view"
 import { categoryLabels } from "../lib/categories"
-import { dayLabel } from "../lib/dates"
+import { formatShortDate } from "../lib/dates"
 import { groupOf, groupLabels, needsAttention, SOON_DAYS, type Group } from "../lib/status"
 import { timeline } from "../lib/timeline"
 import { maintenanceCategories, type MaintenanceItem, type OtherSource } from "../schema"
@@ -33,7 +33,7 @@ const viewOf = (value: string | string[] | undefined): View => {
 export default function MaintenancePage({ searchParams }: PageProps<"/app/maintenance">) {
   return (
     <Page>
-      <div className="mx-auto grid w-full max-w-3xl gap-4">
+      <div className="mx-auto grid w-full max-w-3xl grid-cols-1 gap-4">
         <Suspense
           fallback={
             <SkeletonExit>
@@ -63,7 +63,7 @@ async function Maintenance({ searchParams }: Pick<PageProps<"/app/maintenance">,
   const empty = items.length === 0
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <PageHeader
         eyebrow="Life admin"
         title="Maintenance"
@@ -103,7 +103,7 @@ async function Maintenance({ searchParams }: Pick<PageProps<"/app/maintenance">,
               ))}
             </ul>
           </nav>
-          {view === "due" && <DueView items={items} others={others} today={today} />}
+          {view === "due" && <DueView items={items} others={others} />}
           {view === "category" && <CategoryView items={active} />}
           {view === "timeline" && (
             <TimelineView
@@ -135,7 +135,7 @@ async function Maintenance({ searchParams }: Pick<PageProps<"/app/maintenance">,
 
 function Section({ id, title, count, children, tone }: { id: string; title: string; count?: number; children: ReactNode; tone?: "danger" }) {
   return (
-    <section className="grid gap-2" aria-labelledby={id}>
+    <section className="grid grid-cols-1 gap-2" aria-labelledby={id}>
       <h2 id={id} className={cn("text-eyebrow flex items-baseline gap-2", tone === "danger" ? "text-destructive" : "text-muted-foreground")}>
         {title}
         {count !== undefined && <span className="tabular-nums opacity-70">{count}</span>}
@@ -145,14 +145,14 @@ function Section({ id, title, count, children, tone }: { id: string; title: stri
   )
 }
 
-function DueView({ items, others, today }: { items: MaintenanceItem[]; others: OtherSource[]; today: string }) {
+function DueView({ items, others }: { items: MaintenanceItem[]; others: OtherSource[] }) {
   const by: Record<Group, MaintenanceItem[]> = { overdue: [], soon: [], later: [], done: [] }
   for (const item of items) by[groupOf(item.status)].push(item)
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-1 gap-5">
       {by.overdue.length > 0 && (
         <Section id="group-overdue" title={groupLabels.overdue} count={by.overdue.length} tone="danger">
-          <ul className="grid gap-2">
+          <ul className="grid grid-cols-1 gap-2">
             {by.overdue.map((item) => (
               <ItemRow key={item.id} item={item} />
             ))}
@@ -161,7 +161,7 @@ function DueView({ items, others, today }: { items: MaintenanceItem[]; others: O
       )}
       <Section id="group-soon" title={`${groupLabels.soon} · next ${SOON_DAYS} days`} count={by.soon.length}>
         {by.soon.length > 0 ? (
-          <ul className="grid gap-2">
+          <ul className="grid grid-cols-1 gap-2">
             {by.soon.map((item) => (
               <ItemRow key={item.id} item={item} />
             ))}
@@ -169,11 +169,11 @@ function DueView({ items, others, today }: { items: MaintenanceItem[]; others: O
         ) : (
           <p className="text-meta text-muted-foreground">Nothing due in the next {SOON_DAYS} days.</p>
         )}
-        {others.length > 0 && <OtherSources others={others} today={today} />}
+        {others.length > 0 && <OtherSources others={others} />}
       </Section>
       {by.later.length > 0 && (
         <Section id="group-later" title={groupLabels.later} count={by.later.length}>
-          <ul className="grid gap-2">
+          <ul className="grid grid-cols-1 gap-2">
             {by.later.map((item) => (
               <ItemRow key={item.id} item={item} />
             ))}
@@ -199,11 +199,11 @@ function DueView({ items, others, today }: { items: MaintenanceItem[]; others: O
 const sourceLabel: Record<OtherSource["source"], string> = { documents: "Documents", budget: "Budget" }
 
 /** Read-only: what other modules have coming up, each linking to its own page. Nothing is copied here. */
-function OtherSources({ others, today }: { others: OtherSource[]; today: string }) {
+function OtherSources({ others }: { others: OtherSource[] }) {
   return (
     <div className="grid gap-1.5 pt-1" aria-label="From other modules">
       <p className="text-caption text-muted-foreground">Also coming up elsewhere</p>
-      <ul className="glass grid rounded-xl p-1.5">
+      <ul className="glass grid grid-cols-1 rounded-xl p-1.5">
         {others.map((o) => {
           const Icon = o.source === "documents" ? Stamp : Receipt
           return (
@@ -213,7 +213,7 @@ function OtherSources({ others, today }: { others: OtherSource[]; today: string 
                 className="text-meta flex min-h-11 items-center gap-2.5 rounded-lg px-2 outline-none hover:bg-track focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                <span className="w-14 shrink-0 text-muted-foreground tabular-nums">{dayLabel(o.day, today)}</span>
+                <span className="w-12 shrink-0 whitespace-nowrap text-muted-foreground tabular-nums">{formatShortDate(o.day)}</span>
                 <span className="min-w-0 flex-1 truncate">
                   {o.title}
                   <span className="text-muted-foreground"> · {o.detail}</span>
@@ -233,12 +233,12 @@ function CategoryView({ items }: { items: MaintenanceItem[] }) {
   const used = maintenanceCategories.filter((c) => items.some((i) => i.category === c))
   if (!used.length) return <p className="text-meta text-muted-foreground">Nothing scheduled.</p>
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-1 gap-5">
       {used.map((category) => {
         const list = items.filter((i) => i.category === category)
         return (
           <Section key={category} id={`category-${category}`} title={categoryLabels[category]} count={list.length}>
-            <ul className="grid gap-2">
+            <ul className="grid grid-cols-1 gap-2">
               {list.map((item) => (
                 <ItemRow key={item.id} item={item} showCategory={false} />
               ))}
