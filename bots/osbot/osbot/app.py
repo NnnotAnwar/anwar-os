@@ -28,8 +28,8 @@ from .habits import habits_task
 from .handlers import make_routers, on_error
 from .journal import JournalMemory, journal_task
 from .loops import background_tasks
-from .media import MediaPrompts
 from .maintenance import maintenance_task
+from .media import MediaPrompts
 from .middleware import OwnerOnlyMiddleware
 from .monthly import MonthlyMemory, monthly_task
 from .ops_alerts import ops_alerts_task
