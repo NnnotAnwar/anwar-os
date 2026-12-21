@@ -131,6 +131,13 @@ data layer under `actions.ts` and the auth layer change.
 **Private** (`/app`, owner only): Today, notes, ideas, goals, books & films, documents, people, maintenance, links, files, calendar,
 feedback inbox (Feedback · Contact tabs), projects, bots, ops, tools with saved results, settings.
 
+**Signed machine endpoints** reachable from the internet (the bots' `/api/internal/*` are
+not: the edge answers 404): `/api/ops/restore-drill/*` (GitHub Actions) and
+`/api/inbound/email` (the Cloudflare Email Worker behind `inbox@`, `infra/cloudflare/
+email-inbox`; sender allow-list and DMARC checked in the Worker and again in
+`src/modules/inbox/email.ts`). Both go through `src/core/internal-api.ts` with their own
+secret and are off (404) without it.
+
 ---
 
 ## 5. Auth

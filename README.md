@@ -67,7 +67,7 @@ Everything private stays private; what's public is chosen item by item.
 |---|---|
 | Today | The day at a glance: calendar, due tasks, reminders and widgets from every module, in your order (Edit Today: drag, hide, reset) |
 | Tasks | Lists, due dates, priorities and repeats, typed in plain words; a task with a time is a Telegram reminder at that time |
-| Inbox | Capture now, sort later (also the PWA share target; a link can be typed without https://); Put back asks before it deletes what was made from the item; **Sort with AI** suggests where each item goes and a clean title, and nothing is filed until you accept |
+| Inbox | Capture now, sort later (also the PWA share target; a link can be typed without https://); Put back asks before it deletes what was made from the item; **Sort with AI** suggests where each item goes and a clean title, and nothing is filed until you accept; **forward an email** to `inbox@anwar-os.com` (from your own addresses only) and it lands as "📧 Email" with its PDFs, photos and invites in Files, or as a task / note with `inbox+task@` / `inbox+note@` ([DEPLOY.md §23](docs/DEPLOY.md#23-email-to-inbox)) |
 | Notes | Block editor (slash menu, drag handles, checklists, images) that still saves Markdown; on a phone the formatting bar sits above the keyboard; emoji icons, covers, pages inside pages, a trash with restore (a note trashed while open offers it right there) that asks before deleting for good; works offline |
 | Calendar | Events, recurrence, reminders and an ICS feed; subscribe to other calendars by ICS link (Shiftella shifts become Work events, kept in sync every 15 min, read-only here); overdue tasks show on today, and birthdays from People as all-day items (not in the ICS feed) |
 | Budget | Accounts, categories, monthly limits per category, plans, goals, subscriptions and recurring payments; a money-flow (Sankey) chart from income to spending |
@@ -156,6 +156,8 @@ Telegram's own main and back buttons.
 flowchart LR
   user([Browser / PWA]) -->|HTTPS| caddy
   tg([Telegram]) <--> bots
+  mail([Email to inbox@]) --> cf[Cloudflare Email Worker]
+  cf -->|signed| caddy
   subgraph server [Hetzner CAX · Docker Compose]
     caddy[Edge Caddy<br/>TLS for every site] --> web[Next.js 16<br/>web]
     caddy --> spa[Static sites<br/>e.g. Shiftella]
@@ -197,7 +199,7 @@ src/core/           auth, module system, signed internal APIs
 db/                 migrations, init roles, RLS tests
 bots/               osbot and the expense bot (Python)
 services/ops-agent/ the control panel's Docker agent (Go, stdlib only)
-infra/              compose, edge Caddy, bootstrap, deploy, backups
+infra/              compose, edge Caddy, bootstrap, deploy, backups, the Email Worker
 docs/               architecture, deploy guide, conventions
 ```
 

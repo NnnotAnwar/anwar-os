@@ -27,6 +27,7 @@ Architecture background: [ARCHITECTURE.md §3](ARCHITECTURE.md#3-infrastructure)
 | `.github/workflows/infra.yml` | shellcheck + compose + Caddy config validation (edge + rendered sites) |
 | `.github/workflows/uptime.yml`, `infra/uptime/check.sh` | external uptime checks every 10 min, Telegram on down/back (§19) |
 | `.github/workflows/restore-drill.yml` | the monthly restore drill: newest backup → throwaway Postgres → checks → Ops → Server (§11) |
+| `infra/cloudflare/email-inbox/` | the Cloudflare Email Worker behind `inbox@anwar-os.com` (Email to Inbox, §23); deployed from your laptop with wrangler, not by `deploy.sh` |
 
 On the server everything lives in a checkout of this repo at `/opt/anwar-os/repo`
 (public repo, cloned over HTTPS, no credentials). `deploy.sh` checks out the exact
@@ -1236,3 +1237,121 @@ pages framed by Telegram Web); browsers that block every third-party cookie (Saf
 keep it, and the page says so: use the Telegram app there. Elsewhere it is the normal
 `SameSite=Lax` cookie. Migration `0077_telegram_sign_in` adds
 `osbot_settings.telegram_sign_in` (default off).
+
+## 23. Email to Inbox
+
+Forward an email to `inbox@anwar-os.com` and it lands in the Inbox, marked "📧 Email":
+the subject as the first line, the plain-text body (an HTML-only email as text; nothing
+from an email is ever shown as HTML), quoted replies and signatures left out, the one
+link of a "look at this" email as the item's link. PDFs, photos and `.ics` invites
+(at most 10, each type checked against the file's first bytes) go to
+**Files → Inbox → Email** and are linked from the item; anything else is named in the
+item as not saved. An invite with one event puts "Title 2026-12-23 14:00-15:00" first,
+so **Event** files it. `inbox+task@`, `inbox+note@` and `inbox+idea@` skip the inbox
+and file it straight away (they need subaddressing, step 2). The same email
+(Message-ID) lands once.
+
+```
+sender ──SMTP──> Cloudflare Email Routing ──> Email Worker ──HTTPS, signed──> /api/inbound/email
+```
+
+**Security model.**
+
+- **Who may send:** only your own addresses. The Worker refuses (a permanent SMTP
+  error, so the sender's server bounces it) mail over 10 MB, mail whose single `From:`
+  isn't in its `ALLOWED_SENDERS`, and mail without Cloudflare's own DMARC pass for
+  that From domain (or a passing DKIM signature of it) in the first
+  `Authentication-Results` field, which Cloudflare adds at the top before the Worker
+  runs. A forged `From: you@…` fails DMARC; fields a sender adds lower down are
+  ignored. So forwarding by hand from your mail app works; an automatic forwarding
+  rule (which keeps the original sender) is refused by design.
+- **Worker → anwar.os:** `/api/inbound/email` is reachable from the internet (it isn't
+  under `/api/internal/*`, which the edge hides), so everything rests on the signature:
+  HMAC-SHA256 with `INBOUND_EMAIL_SECRET` over timestamp, nonce, method, path and
+  body, a 60-second window, each signature accepted once (the same wrapper as the
+  bots' APIs, `src/core/internal-api.ts`). Without the secret the endpoint answers 404.
+- **Checked again on the server:** the sender against `INBOUND_EMAIL_ALLOWED_SENDERS`
+  (empty = the owner account's email), the DMARC / DKIM verdict, the 10 MB limit, the
+  payload's shape. Rate limits (in `auth.rate_limit`): 30 requests per 10 minutes per
+  client address before the signature is checked, 60 emails per hour after it.
+- **Logs:** one line per email with the outcome and an attachment count; never an
+  address, subject or body. The Worker's Workers Logs are off (an email event's entry
+  would carry the envelope addresses).
+- **Why env vars, not Settings, for the allow-list:** the Worker needs the list itself
+  (to refuse at SMTP time, before anything reaches the server), it changes about never,
+  and a list in `.env` / Worker secrets can't be widened from a browser session.
+
+### Before you start: DNS and existing mail
+
+Email Routing needs **anwar-os.com as a zone on Cloudflare** (its nameservers at
+Cloudflare). §3 describes Vercel DNS; if the domain's DNS still lives at Vercel, move
+the zone to Cloudflare first (recreate the A/AAAA/CAA records there as **DNS only**,
+grey cloud, so Caddy keeps getting its own certificates; then switch the nameservers
+at the registrar).
+
+Enabling Email Routing **replaces the domain's MX records** with Cloudflare's and adds
+an SPF TXT record (`v=spf1 include:_spf.mx.cloudflare.net ~all`). anwar.os itself sends
+no email and the repo sets up no mail for the domain, but check before you enable it:
+
+```sh
+dig +short MX anwar-os.com
+dig +short TXT anwar-os.com | grep -i spf
+```
+
+- **No MX, no SPF:** nothing to lose; go ahead.
+- **MX records exist** (a mailbox or forwarder at the domain, e.g. Google Workspace,
+  Zoho, ImprovMX): enabling Email Routing on the apex stops that mail. Either move
+  those addresses into Email Routing too (Routing rules → "Send to an email" for each
+  address, catch-all if you had one) **before** switching, or keep the apex as it is and
+  enable Email Routing on a subdomain instead (e.g. `in.anwar-os.com`, then the
+  address is `inbox@in.anwar-os.com`; Email Routing → Settings → Subdomains).
+- **An SPF record exists** (you send mail as the domain): a domain may have only one
+  SPF record. Merge Cloudflare's `include:_spf.mx.cloudflare.net` into the existing one
+  instead of adding a second.
+
+### Switch it on
+
+1. **Secret.** On your laptop: `openssl rand -hex 32`. Keep it for steps 4 and 5 (and in
+   your password manager).
+2. **Email Routing** (Cloudflare dashboard → anwar-os.com → **Email** → **Email
+   Routing**): **Get started / Enable**, let it add its MX and TXT records (see above).
+   Then **Settings → Subaddressing: on**, so `inbox+task@` reaches the `inbox` rule
+   with the `+task` kept for the Worker.
+3. **Worker.** In the repo on your laptop (`pnpm install` done once in the root):
+   ```sh
+   cd infra/cloudflare/email-inbox
+   npx wrangler@4.171.1 login                           # once, in the browser
+   npx wrangler@4.171.1 secret put INBOUND_EMAIL_SECRET # paste the step-1 secret
+   npx wrangler@4.171.1 secret put ALLOWED_SENDERS      # your addresses, comma-separated
+   npx wrangler@4.171.1 deploy
+   ```
+   `INBOX_URL` is in `wrangler.toml` (`https://anwar-os.com/api/inbound/email`); change it
+   there if the domain differs. The Worker has no public URL (`workers_dev = false`).
+4. **Route the address.** Email Routing → **Routing rules** → **Create address**:
+   custom address `inbox`, action **Send to a Worker**, destination
+   `anwar-os-email-inbox`. Save, and check the rule is **Active**.
+5. **Server.** In `/opt/anwar-os/repo/infra/.env`:
+   ```sh
+   INBOUND_EMAIL_SECRET=<the step-1 secret>
+   INBOUND_EMAIL_ALLOWED_SENDERS=you@gmail.com,you@icloud.com
+   ```
+   then `dc up -d web` (or the next deploy). `compose.prod.yml` passes both to web.
+   The migrations `inbox_email` and `inbox_email_rls` (the `email` source and
+   `inbox_files`) run with the normal deploy.
+6. **Test.** From one of the allowed addresses, forward any email with a PDF to
+   `inbox@anwar-os.com`. Within a few seconds it is in the Inbox ("📧 Email") with the
+   PDF linked, and in Files → Inbox → Email. Then `inbox+task@anwar-os.com` (lands as a
+   task). From an address that is **not** on the list you should get a bounce
+   ("This address only accepts mail from its owner").
+   - Watch the Worker live: `npx wrangler@4.171.1 tail` in
+     `infra/cloudflare/email-inbox` (lines like `inbox-email: delivered`,
+     `rejected (not_authenticated)`, `temporary failure (401)`).
+   - Server side: `dc logs web | grep "inbound email"`.
+   - `temporary failure (401)`: the two secrets differ. `(404)`: `INBOUND_EMAIL_SECRET`
+     isn't set on web. The sender's server retries for a while, so a fixed setup still
+     delivers it.
+   - Email Routing → **Activity log** shows each message and what the Worker did.
+
+To switch it off: delete the routing rule (mail to `inbox@` bounces) or unset
+`INBOUND_EMAIL_SECRET` on web (the Worker gets 404 and the mail is retried, then
+bounced).

@@ -93,6 +93,12 @@ services:
       # backups have their own bucket) and stores its report. Empty secret =
       # /api/ops/restore-drill/* answer 404. docs/DEPLOY.md §11.
       RESTORE_DRILL_SECRET: ${RESTORE_DRILL_SECRET:-}
+      # Email to Inbox (docs/DEPLOY.md §23): the Cloudflare Email Worker signs
+      # its posts to /api/inbound/email with this secret (empty = 404, off).
+      # Mail is accepted only from the allowed senders (empty = the owner
+      # account's email).
+      INBOUND_EMAIL_SECRET: ${INBOUND_EMAIL_SECRET:-}
+      INBOUND_EMAIL_ALLOWED_SENDERS: ${INBOUND_EMAIL_ALLOWED_SENDERS:-}
       BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
       BACKUP_TARGET: ${BACKUP_TARGET:-s3}
       # osbot (bots/osbot). OSBOT_API_SECRET turns on the signed internal API
