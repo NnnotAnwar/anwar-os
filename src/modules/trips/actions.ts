@@ -138,9 +138,10 @@ function toSummary(row: TripRow, today: string, packing: { packed: number; total
 }
 
 /** The viewer's day and clock: "today" depends on their zone, not the server's. */
-async function viewerClock(now = new Date()) {
+async function viewerClock(now?: Date) {
+  // The session first: reading the clock before any request data breaks prerendering.
   const viewer = await requireViewer()
-  return { ...ownerClock(viewer.timezone, now), timezone: viewer.timezone }
+  return { ...ownerClock(viewer.timezone, now ?? new Date()), timezone: viewer.timezone }
 }
 
 async function findRow(tx: Tx, id: string): Promise<TripRow | null> {
@@ -488,7 +489,7 @@ export async function tripWeather(row: Pick<TripRow, "destinations" | "startsOn"
 }
 
 /** The trip under way on the viewer's day (the earliest one, if several), with that day's plan. */
-export async function tripToday(now = new Date()): Promise<TripToday> {
+export async function tripToday(now?: Date): Promise<TripToday> {
   const clock = await viewerClock(now)
   return asViewer(async (tx) => {
     const rows = await tx
