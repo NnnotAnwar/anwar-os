@@ -6,6 +6,8 @@ import { parseQuickAdd } from "@/modules/calendar/lib/quick-add"
 import { wallClock } from "@/modules/calendar/lib/zoned"
 import { EventInputError } from "@/modules/calendar/schema"
 import { InboxInputError } from "@/modules/inbox/actions"
+import { LoanInputError } from "@/modules/loans/errors"
+import type { LoanDetail } from "@/modules/loans/schema"
 import { TaskInputError } from "@/modules/tasks/actions"
 import { eventInput, eventWhen } from "./lib/event"
 
@@ -71,7 +73,7 @@ async function run<T>(moduleId: string, name: string, input: unknown): Promise<T
     return await runModuleAction<T>(moduleId, name, input)
   } catch (error) {
     if (error instanceof z.ZodError) throw new CaptureError(error.issues[0]?.message ?? "That couldn't be saved.")
-    if (error instanceof InboxInputError || error instanceof TaskInputError || error instanceof EventInputError) {
+    if (error instanceof InboxInputError || error instanceof TaskInputError || error instanceof EventInputError || error instanceof LoanInputError) {
       throw new CaptureError(error.message)
     }
     throw error
@@ -93,6 +95,17 @@ async function saveMedia(kind: "book" | "film", text: string, given?: string): P
   }
   const { id } = await run<{ id: string }>("media", "create", { kind, title, url })
   return { kind, id, title, url: `${baseUrl()}/app/media/${id}`, duplicate: false }
+}
+
+/**
+ * "Lent" / "Borrowed" (and /lent, /borrowed): the loans module reads the line
+ * itself ("Petr drill", "Anna 500 czk", a transcript like "дал Пете дрель").
+ * The card's title says what and who: "Drill → Petr" / "CZK 500 ← Anna".
+ */
+async function saveLoan(direction: "lent" | "borrowed", text: string): Promise<CaptureResult> {
+  const loan = await run<LoanDetail>("loans", "quickAdd", { direction, text: requireText(text) })
+  const title = direction === "lent" ? `${loan.title} → ${loan.name}` : `${loan.title} ← ${loan.name}`
+  return { kind: direction, id: loan.id, title, url: `${baseUrl()}/app/loans/${loan.id}`, duplicate: false }
 }
 
 export const captureTargets: CaptureTarget[] = [
@@ -182,6 +195,8 @@ export const captureTargets: CaptureTarget[] = [
   },
   { kind: "book", module: "media", label: "Book", save: ({ text, url }) => saveMedia("book", text, url) },
   { kind: "film", module: "media", label: "Film", save: ({ text, url }) => saveMedia("film", text, url) },
+  { kind: "lent", module: "loans", label: "Lent", button: "🤝 Lent", save: ({ text }) => saveLoan("lent", text) },
+  { kind: "borrowed", module: "loans", label: "Borrowed", button: "↩ Borrowed", save: ({ text }) => saveLoan("borrowed", text) },
 ]
 
 /** Targets whose module the owner can use (all of them, for the owner). */
