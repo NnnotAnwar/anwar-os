@@ -36,8 +36,10 @@ export class PeopleInputError extends Error {}
 /** How many timeline entries the person page shows. */
 export const TIMELINE_SHOWN = 50
 
-const lastTalked = sql<string | null>`(select max(${i.day})::text from ${i} where ${i.personId} = ${p.id})`
-const openGifts = sql<number>`(select count(*)::int from ${g} where ${g.personId} = ${p.id} and ${g.givenOn} is null)`
+// Written out with aliases: drizzle renders interpolated columns unqualified,
+// and an unqualified "id" inside the subquery would be the inner table's own.
+const lastTalked = sql<string | null>`(select max(x.day)::text from people_interactions x where x.person_id = people_people.id)`
+const openGifts = sql<number>`(select count(*)::int from people_gifts x where x.person_id = people_people.id and x.given_on is null)`
 
 const columns = {
   id: p.id,
