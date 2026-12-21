@@ -66,6 +66,7 @@ HELP = (
     "/month · this month's report; <code>/month last</code> or <code>/month 2026-10</code> for another\n"
     "/habits · today's habits; tap one to tick it off\n"
     "/goals · this year's goals with progress; +1 or Set… logs a step\n"
+    "/reading · books, films and series in progress; Page…, +1 ep, and ✓ Done with a rating\n"
     "/journal · how was today? A face and one line\n"
     "/closing · the closing checklist (the note «Закрытие смены»)\n\n"
     "<b>Notifications</b>\n"
@@ -148,6 +149,8 @@ KIND_EMOJI = {
     "link": "🔗",
     "idea": "💡",
     "event": "📅",
+    "book": "📖",
+    "film": "🎬",
     # Inline mode (inline.py): a published note, a public project, a public page (/cv, /now).
     "article": "📰",
     "project": "🗂",

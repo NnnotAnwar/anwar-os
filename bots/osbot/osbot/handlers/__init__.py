@@ -13,6 +13,7 @@ from . import (
     habits,
     inline,
     journal,
+    media,
     menu,
     monthly,
     task_reminders,
@@ -31,7 +32,7 @@ def make_routers() -> list[Router]:
     /ask prompt is transcribed first), and the fallback catches every button
     nobody else handles.
     """
-    return [menu.make_router(), today.make_router(), weekly.make_router(), monthly.make_router(), habits.make_router(), goals.make_router(), find.make_router(), inline.make_router(), brief.make_router(), journal.make_router(), closing.make_router(), documents.make_router(), task_reminders.make_router(), alerts.make_router(), voice.make_router(), assistant.make_router(), capture.make_router(), fallback.make_router()]
+    return [menu.make_router(), today.make_router(), weekly.make_router(), monthly.make_router(), habits.make_router(), goals.make_router(), media.make_router(), find.make_router(), inline.make_router(), brief.make_router(), journal.make_router(), closing.make_router(), documents.make_router(), task_reminders.make_router(), alerts.make_router(), voice.make_router(), assistant.make_router(), capture.make_router(), fallback.make_router()]
 
 
 __all__ = ["make_routers", "on_error"]

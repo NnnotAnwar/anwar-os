@@ -291,6 +291,31 @@ class OsbotApi:
         """Sets where a measurable goal stands now; returns {"goal", …the card}."""
         return await self._request("POST", "/goals/set", payload={"id": goal_id, "value": value})
 
+    # --- books & films (media.py) -------------------------------------------------------
+
+    async def media(self) -> dict[str, Any]:
+        """In progress: {"items": [{"id", "kind", "emoji", "title", "creator", "label", "percent", "currentPage",
+        "totalPages", "next", "rating", "url"}], "total", "year", "url"}"""
+        return await self._request("GET", "/media")
+
+    async def media_progress(
+        self, item_id: str, *, page: int | None = None, total_pages: int | None = None, next_episode: bool = False
+    ) -> dict[str, Any]:
+        """Logs the page of a book (optionally its page count) or the next episode of a series; returns
+        {"item", …the card}. 404 gone when it was deleted."""
+        payload: dict[str, Any] = {"id": item_id}
+        if next_episode:
+            payload["nextEpisode"] = True
+        else:
+            payload["page"] = page
+            if total_pages is not None:
+                payload["totalPages"] = total_pages
+        return await self._request("POST", "/media/progress", payload=payload)
+
+    async def media_done(self, item_id: str, rating: int | None = None) -> dict[str, Any]:
+        """Marks it done today with a 1–5 rating (None: not rated); returns {"item", …the card}."""
+        return await self._request("POST", "/media/done", payload={"id": item_id, "rating": rating})
+
     # --- the morning brief (brief.py) ------------------------------------------------
 
     async def brief(self) -> dict[str, Any]:
