@@ -121,14 +121,14 @@ data layer under `actions.ts` and the auth layer change.
 | `/cv` | résumé from structured data; print stylesheet = clean PDF |
 | `/projects`, `/projects/[slug]` | showcase and case studies; links to live demos |
 | `/writing`, `/writing/[slug]` | notes the owner published from Notes; RSS `/writing/feed.xml` (also `/feed.xml`), Atom `/writing/atom.xml` |
-| `/now` | "what I'm doing now", built from his data: intro and place (Now page settings), this year's goals marked "Show on /now" with progress, projects being built, latest writing, optionally a habits aggregate. Goals reach it only through `app.now_goals()` (title and progress, never the why) |
+| `/now` | "what I'm doing now", built from his data: intro and place (Now page settings), this year's goals marked "Show on /now" with progress, "Reading now" / "Watching now" (books, films and series in progress; each can be hidden), projects being built, latest writing, optionally a habits aggregate. Goals reach it only through `app.now_goals()` (title and progress, never the why), books and films only through `app.now_media()` (kind, cover, title and author; never notes, ratings or dates) |
 | `/ideas` | ideas he chose to publish, with status |
 | `/links` | curated public bookmarks |
 | `/tools/*` | browser tools: calculator, statistics, Czech net salary, ČNB currency converter, passwords, cron, ISO 690 citations, PDF, images, vacation planner, OCR, Czech IDs, UUID & hash, SQL, color contrast, SVG, units, background remover |
 | `/feedback` | complaints and suggestions to Anwar, anonymous allowed |
 | `/contact` | job offers and projects: name, email, optional company, topic; Anwar answers by email. Works without JavaScript (plain POST, 303 to `/contact/sent` or `/contact?error=<code>`) |
 
-**Private** (`/app`, owner only): Today, notes, ideas, goals, documents, links, files, calendar,
+**Private** (`/app`, owner only): Today, notes, ideas, goals, books & films, documents, links, files, calendar,
 feedback inbox (Feedback · Contact tabs), projects, bots, ops, tools with saved results, settings.
 
 ---
@@ -239,9 +239,10 @@ config because content mixes EN/CS/RU) kept in sync by triggers; ⌘K queries it
 | **projects** | public + private | showcase with case studies; private side links each project to its services in ops | 3 |
 | **ideas** | private, opt-in public | backlog with status (raw → exploring → building → shipped / dropped), tags, publish toggle | 3 |
 | **goals** | private | a few goals per year, measured by a number (+1 in one tap) or by the tasks and projects linked to them; progress under the year ruler on Today; Goal picker in the task and project editors | 6 |
+| **media** | private, in-progress items on `/now` | books & films: one list of books, films and series (want / in progress / done / dropped), 1–5 stars, dates, pages or season/episode, notes, tags, link and cover; done by year with counts. Metadata looked up on the server when adding (`"use cache"`, 5 s timeout, never required): Open Library for books, Wikidata (CC0) for films, TVmaze (CC BY-SA, credited) for series, all keyless. Covers are plain `https:` images (img-src already allows them). In-progress items reach `/now` through `app.now_media()` unless hidden one by one or with the section switch; osbot `/reading` and Save as book / film | 7 |
 | **journal** | private (owner only) | one line a day with a mood (1–5): today on the page and the Today widget, a GitHub-style year of moods, search, edit/delete any day; osbot asks "How was today?" in the evening (default 21:30, Journal settings); days written, average mood and best/worst day in the monthly report | 7 |
 | **documents** | private only | passport, residence permit / visa, ID, driving licence, insurance: expiry dates with status, Renewed (old dates kept as history), scans in Files → Documents; osbot cards at 10:00 owner time 90 / 30 / 7 days ahead, on the day and once expired (late once if missed, never a superseded one), with Remind tomorrow; Today tile, badge within 30 days. No document numbers, nothing public | 6 |
-| **now** | public page + settings | `/now` from goals (per-goal opt-in), projects, writing and a habits aggregate; `/app/now` for the intro, place and section switches | 6 |
+| **now** | public page + settings | `/now` from goals (per-goal opt-in), books & films in progress (per-item opt-out), projects, writing and a habits aggregate; `/app/now` for the intro, place and section switches | 6 |
 | **weather** | private (owner only) | Open-Meteo (no key), fetched and cached on the server (`"use cache"`, 15 min, 4 s timeout; the browser never calls it): now, high/low, "Rain from 15:00, take an umbrella" and the next days on a Today tile and `/app/weather`, plus one line in osbot's morning brief. Place from a city search (Open-Meteo geocoding), `weather_settings`, Prague by default | 7 |
 | **links** | private, opt-in public | bookmarks with tags; title/description/favicon fetched on save; public ones feed `/links` | 3 |
 | **feedback** | public forms + private inbox | anonymous complaints/suggestions, optional contact; statuses, reply notes, Telegram alert. Contact form (`/contact`): named job offers and projects, new / replied / archived, Reply by email, Telegram alert with Replied / Archive | 3 |
