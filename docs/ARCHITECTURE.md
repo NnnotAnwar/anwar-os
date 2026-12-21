@@ -128,7 +128,7 @@ data layer under `actions.ts` and the auth layer change.
 | `/feedback` | complaints and suggestions to Anwar, anonymous allowed |
 | `/contact` | job offers and projects: name, email, optional company, topic; Anwar answers by email. Works without JavaScript (plain POST, 303 to `/contact/sent` or `/contact?error=<code>`) |
 
-**Private** (`/app`, owner only): Today, notes, ideas, goals, documents, links, files, calendar,
+**Private** (`/app`, owner only): Today, notes, ideas, goals, documents, people, links, files, calendar,
 feedback inbox (Feedback · Contact tabs), projects, bots, ops, tools with saved results, settings.
 
 ---
@@ -241,6 +241,7 @@ config because content mixes EN/CS/RU) kept in sync by triggers; ⌘K queries it
 | **goals** | private | a few goals per year, measured by a number (+1 in one tap) or by the tasks and projects linked to them; progress under the year ruler on Today; Goal picker in the task and project editors | 6 |
 | **journal** | private (owner only) | one line a day with a mood (1–5): today on the page and the Today widget, a GitHub-style year of moods, search, edit/delete any day; osbot asks "How was today?" in the evening (default 21:30, Journal settings); days written, average mood and best/worst day in the monthly report | 7 |
 | **documents** | private only | passport, residence permit / visa, ID, driving licence, insurance: expiry dates with status, Renewed (old dates kept as history), scans in Files → Documents; osbot cards at 10:00 owner time 90 / 30 / 7 days ahead, on the day and once expired (late once if missed, never a superseded one), with Remind tomorrow; Today tile, badge within 30 days. No document numbers, nothing public | 6 |
+| **people** | private only | personal CRM: people with photo (Files → People), tags, birthday (year optional), contact methods, cadence, notes, gift ideas and a contact timeline (Talked today); upcoming birthdays and overdue people; birthdays derived into Calendar (never stored there, not in the ICS feed); osbot birthday cards (10:00, 3 days ahead and on the day, with gift ideas), the Saturday catch-up nudge, a brief line and `/people`. Never public, never in inline mode, sitemap or IndexNow | 6 |
 | **now** | public page + settings | `/now` from goals (per-goal opt-in), projects, writing and a habits aggregate; `/app/now` for the intro, place and section switches | 6 |
 | **weather** | private (owner only) | Open-Meteo (no key), fetched and cached on the server (`"use cache"`, 15 min, 4 s timeout; the browser never calls it): now, high/low, "Rain from 15:00, take an umbrella" and the next days on a Today tile and `/app/weather`, plus one line in osbot's morning brief. Place from a city search (Open-Meteo geocoding), `weather_settings`, Prague by default | 7 |
 | **links** | private, opt-in public | bookmarks with tags; title/description/favicon fetched on save; public ones feed `/links` | 3 |
