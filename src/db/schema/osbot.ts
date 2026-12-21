@@ -84,6 +84,7 @@ export const osbotDeliveryKinds = [
   "closing",
   "tips",
   "task",
+  "trip",
 ] as const
 export type OsbotDeliveryKind = (typeof osbotDeliveryKinds)[number]
 
@@ -100,6 +101,7 @@ export type OsbotDeliveryKind = (typeof osbotDeliveryKinds)[number]
  * "closing" = osbot's closing checklist on a work day (key = the day, `2026-12-11`).
  * "task" = a reminder at a task's due time (key `<task id>:<due date>T<HH:MM>`).
  * "tips" = the expense bot's "Tips today?" after a shift (key = the day).
+ * "trip" = the evening before a trip leaves (key `<trip id>:<starts on>`).
  * Pruned after 60 days ("document" rows after 800, longer than any reminder offset).
  */
 export const osbotDeliveries = pgTable(
