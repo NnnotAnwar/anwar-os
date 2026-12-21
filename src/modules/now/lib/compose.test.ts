@@ -1,5 +1,40 @@
 import { describe, expect, it } from "vitest"
-import { habitsLine, latestDate, pickNowProjects, toNowGoal } from "./compose"
+import { habitsLine, latestDate, mediaGroups, pickNowProjects, toNowGoal, toNowMedia } from "./compose"
+
+describe("toNowMedia and mediaGroups", () => {
+  const row = {
+    id: "m1",
+    kind: "book",
+    title: "Dune",
+    creator: "Frank Herbert",
+    cover_url: "https://covers.openlibrary.org/b/id/11481354-M.jpg",
+    updated_at: new Date("2026-12-20T10:00:00.000Z"),
+  }
+
+  it("keeps only https covers and reads anything unexpected as a book", () => {
+    expect(toNowMedia(row)).toEqual({
+      id: "m1",
+      kind: "book",
+      title: "Dune",
+      creator: "Frank Herbert",
+      coverUrl: "https://covers.openlibrary.org/b/id/11481354-M.jpg",
+      updatedAt: "2026-12-20T10:00:00.000Z",
+    })
+    expect(toNowMedia({ ...row, cover_url: "javascript:alert(1)", kind: "podcast" })).toMatchObject({ coverUrl: "", kind: "book" })
+  })
+
+  it("splits reading from watching and leaves empty groups out", () => {
+    const book = toNowMedia(row)
+    const film = toNowMedia({ ...row, id: "m2", kind: "film" })
+    const series = toNowMedia({ ...row, id: "m3", kind: "series" })
+    expect(mediaGroups([film, book, series]).map((g) => [g.title, g.items.map((i) => i.id)])).toEqual([
+      ["Reading now", ["m1"]],
+      ["Watching now", ["m2", "m3"]],
+    ])
+    expect(mediaGroups([film]).map((g) => g.title)).toEqual(["Watching now"])
+    expect(mediaGroups([])).toEqual([])
+  })
+})
 
 describe("toNowGoal", () => {
   const base = {

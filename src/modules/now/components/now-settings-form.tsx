@@ -11,19 +11,24 @@ import { useAutosave } from "@/lib/use-autosave"
 import { cn } from "@/lib/utils"
 import { setGoalOnNow } from "@/modules/goals/server-actions"
 import type { GoalStatus } from "@/modules/goals/schema"
+import { mediaKindLabels, type MediaKind } from "@/modules/media/schema"
+import { setMediaOnNow } from "@/modules/media/server-actions"
 import { NOW_INTRO_MAX, NOW_LOCATION_MAX, type NowSettings, type NowSettingsInput } from "../schema"
 import { saveNowSettings } from "../server-actions"
 
 type GoalRow = { id: string; title: string; status: GoalStatus; showOnNow: boolean }
+type MediaRow = { id: string; title: string; kind: MediaKind; creator: string; showOnNow: boolean }
 
 /**
  * The owner's controls for /now: the words (autosaved like every editor), the
- * section switches (same save), and which of this year's goals are listed
- * (each switch applies at once, like the one in the goal editor).
+ * section switches (same save), which of this year's goals are listed and
+ * which books and films in progress are (each switch applies at once, like the
+ * ones in the goal and media editors).
  */
 export function NowSettingsForm({
   settings,
   goals,
+  media,
   year,
   cvLocation,
   timezone,
@@ -31,6 +36,8 @@ export function NowSettingsForm({
 }: {
   settings: NowSettings
   goals: GoalRow[]
+  /** Books, films and series in progress. */
+  media: MediaRow[]
   year: number
   cvLocation: string
   timezone: string
@@ -43,6 +50,7 @@ export function NowSettingsForm({
     showProjects: settings.showProjects,
     showWriting: settings.showWriting,
     showHabits: settings.showHabits,
+    showMedia: settings.showMedia,
   }
   const { value, update, status } = useAutosave<NowSettingsInput>({
     initial,
@@ -137,10 +145,74 @@ export function NowSettingsForm({
           label="Habits"
           description="One line: how many habits you keep and your longest current streak. Never their names."
         />
+        <Toggle
+          checked={value.showMedia}
+          onChange={(v) => update({ showMedia: v })}
+          label="Reading & watching"
+          description="Books, films and series you have in progress: cover, title and author or director. Never notes or ratings."
+        />
       </section>
 
       <GoalsCard goals={goals} year={year} sectionOn={value.showGoals} />
+      <MediaCard media={media} sectionOn={value.showMedia} />
     </div>
+  )
+}
+
+function MediaCard({ media, sectionOn }: { media: MediaRow[]; sectionOn: boolean }) {
+  const [shown, setShown] = useState(() => new Map(media.map((m) => [m.id, m.showOnNow])))
+  const [pending, startTransition] = useTransition()
+  const count = [...shown.values()].filter(Boolean).length
+
+  function change(item: MediaRow, next: boolean) {
+    setShown((m) => new Map(m).set(item.id, next))
+    startTransition(async () => {
+      const result = await setMediaOnNow({ id: item.id, value: next })
+      if (!result.ok) {
+        setShown((m) => new Map(m).set(item.id, !next))
+        toast.error(result.error)
+      }
+    })
+  }
+
+  return (
+    <section aria-labelledby="now-media" className="glass grid gap-4 rounded-xl p-4 md:p-6">
+      <div className="grid gap-1">
+        <h2 id="now-media" className="text-card-title">
+          Books & films on /now
+        </h2>
+        <p className="text-caption text-muted-foreground">
+          What you&apos;re reading or watching shows by default; switch off what you&apos;d rather keep to yourself.
+          {!sectionOn && count > 0 && " The Reading & watching section is off, so none show right now."}
+        </p>
+      </div>
+      {media.length === 0 ? (
+        <div className="grid justify-items-start gap-2">
+          <p className="text-meta text-muted-foreground">Nothing in progress right now.</p>
+          <Link
+            href="/app/media"
+            transitionTypes={NAV_FORWARD}
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "max-md:h-11")}
+          >
+            Books & films
+          </Link>
+        </div>
+      ) : (
+        <ul className="grid gap-3">
+          {media.map((m) => (
+            <li key={m.id}>
+              <Toggle
+                checked={shown.get(m.id) ?? false}
+                onChange={(v) => change(m, v)}
+                disabled={pending}
+                label={m.title}
+                description={[mediaKindLabels[m.kind].one, m.creator].filter(Boolean).join(" · ")}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 
