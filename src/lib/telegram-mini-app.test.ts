@@ -18,10 +18,13 @@ describe("safeMiniAppNext", () => {
     expect(safeMiniAppNext("/tg/budget/t/01JABC")).toBe("/tg/budget/t/01JABC")
     expect(safeMiniAppNext("/tg/inbox")).toBe("/tg/inbox")
     expect(safeMiniAppNext("/tg/note")).toBe("/tg/note")
+    expect(safeMiniAppNext("/tg/trip")).toBe("/tg/trip")
+    expect(safeMiniAppNext("/tg/maintenance")).toBe("/tg/maintenance")
+    expect(safeMiniAppNext("/tg/people")).toBe("/tg/people")
   })
 
   it("refuses anything else", () => {
-    for (const next of ["/app", "/tg", "/tg/other", "//evil.com", "https://evil.com/tg/budget", "/tg/budget//x", "/tg/budget?x=1", "/tg/notes", "/tg/inboxes", "", null]) {
+    for (const next of ["/app", "/tg", "/tg/other", "//evil.com", "https://evil.com/tg/budget", "/tg/budget//x", "/tg/budget?x=1", "/tg/notes", "/tg/inboxes", "/tg/trips", "/tg/person", "/tg/trip?id=1", "", null]) {
       expect(safeMiniAppNext(next)).toBeNull()
     }
   })
@@ -35,6 +38,9 @@ describe("startTarget", () => {
     expect(startTarget("calendar")).toBe("/tg/today/calendar")
     expect(startTarget("inbox")).toBe("/tg/inbox")
     expect(startTarget("note")).toBe("/tg/note")
+    expect(startTarget("trip")).toBe("/tg/trip")
+    expect(startTarget("maintenance")).toBe("/tg/maintenance")
+    expect(startTarget("people")).toBe("/tg/people")
   })
 
   it("ignores unknown ones", () => {
@@ -50,6 +56,10 @@ describe("miniAppLanding", () => {
     expect(miniAppLanding({ next: "/app", startParam: "habits", bot: "expenses" })).toBe("/tg/today/habits")
     expect(miniAppLanding({ startParam: "nope", bot: "expenses" })).toBe("/tg/budget")
     expect(miniAppLanding({ startParam: "inbox", bot: "osbot" })).toBe("/tg/inbox")
+    expect(miniAppLanding({ startParam: "trip", bot: "osbot" })).toBe("/tg/trip")
+    expect(miniAppLanding({ startParam: "maintenance", bot: "osbot" })).toBe("/tg/maintenance")
+    expect(miniAppLanding({ startParam: "people", bot: "osbot" })).toBe("/tg/people")
+    expect(miniAppLanding({ next: "/tg/people", startParam: "trip" })).toBe("/tg/people")
     expect(miniAppLanding({ bot: "osbot" })).toBe("/tg/today")
     expect(miniAppLanding({})).toBe("/tg/today")
   })
