@@ -14,6 +14,7 @@ const columns = {
   showProjects: n.showProjects,
   showWriting: n.showWriting,
   showHabits: n.showHabits,
+  showMedia: n.showMedia,
   updatedAt: n.updatedAt,
 }
 
@@ -30,7 +31,7 @@ const mine = eq(n.ownerId, sql`app.current_user_id()`)
 export const actions = droppingPublicCache([NOW_PUBLIC_TAG], {
   get: defineAction({
     description:
-      "Get the settings of the user's public /now page: the intro line, the location line (empty = the CV's location) and which sections show (this year's goals marked for /now, projects in progress, latest writing, a habits aggregate).",
+      "Get the settings of the user's public /now page: the intro line, the location line (empty = the CV's location) and which sections show (this year's goals marked for /now, projects in progress, latest writing, a habits aggregate, books and films in progress).",
     kind: "read",
     input: z.object({}),
     handler: (): Promise<NowSettings> =>
@@ -41,7 +42,7 @@ export const actions = droppingPublicCache([NOW_PUBLIC_TAG], {
   }),
   save: defineAction({
     description:
-      "Replace the settings of the public /now page: intro (a line or two, up to 600 characters), location (e.g. Prague, Czech Republic; empty = the CV's location), and showGoals / showProjects / showWriting / showHabits. Habits only ever appear as a count and the longest current streak. Which goals show is set per goal (goals_setShowOnNow).",
+      "Replace the settings of the public /now page: intro (a line or two, up to 600 characters), location (e.g. Prague, Czech Republic; empty = the CV's location), and showGoals / showProjects / showWriting / showHabits / showMedia. Habits only ever appear as a count and the longest current streak. Which goals show is set per goal (goals_setShowOnNow); books, films and series in progress show unless hidden per item (media_setShowOnNow).",
     kind: "write",
     input: nowSettingsInput,
     handler: (input): Promise<NowSettings> =>

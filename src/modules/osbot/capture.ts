@@ -78,6 +78,23 @@ async function run<T>(moduleId: string, name: string, input: unknown): Promise<T
   }
 }
 
+/**
+ * "Save as book / film": the first line is the title, a link in the message
+ * (Goodreads, IMDb, ČSFD…) is kept as its link. Lands on the want list; the
+ * author, year and cover can be looked up in the app.
+ */
+async function saveMedia(kind: "book" | "film", text: string, given?: string): Promise<CaptureResult> {
+  const url = given || URL_IN_TEXT.exec(text)?.[0] || ""
+  const { title } = splitTitle(url ? text.replace(url, " ").replace(/[ \t]+/g, " ") : text, 300)
+  if (!title) {
+    throw new CaptureError(
+      kind === "book" ? "Send the title too, e.g. “Dune” or “Dune https://openlibrary.org/…”." : "Send the title too, e.g. “Inception” or “Inception https://www.csfd.cz/…”.",
+    )
+  }
+  const { id } = await run<{ id: string }>("media", "create", { kind, title, url })
+  return { kind, id, title, url: `${baseUrl()}/app/media/${id}`, duplicate: false }
+}
+
 export const captureTargets: CaptureTarget[] = [
   {
     kind: "inbox",
@@ -163,6 +180,8 @@ export const captureTargets: CaptureTarget[] = [
       }
     },
   },
+  { kind: "book", module: "media", label: "Book", save: ({ text, url }) => saveMedia("book", text, url) },
+  { kind: "film", module: "media", label: "Film", save: ({ text, url }) => saveMedia("film", text, url) },
 ]
 
 /** Targets whose module the owner can use (all of them, for the owner). */

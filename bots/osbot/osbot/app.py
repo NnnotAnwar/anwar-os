@@ -28,6 +28,7 @@ from .habits import habits_task
 from .handlers import make_routers, on_error
 from .journal import JournalMemory, journal_task
 from .loops import background_tasks
+from .media import MediaPrompts
 from .middleware import OwnerOnlyMiddleware
 from .monthly import MonthlyMemory, monthly_task
 from .ops_alerts import ops_alerts_task
@@ -50,6 +51,7 @@ COMMANDS = [
     BotCommand(command="month", description="This month's report (or /month last)"),
     BotCommand(command="habits", description="Today's habits: tap to tick off"),
     BotCommand(command="goals", description="This year's goals: log progress"),
+    BotCommand(command="reading", description="Books & films in progress: log a page, mark done"),
     BotCommand(command="journal", description="How was today? A face and one line"),
     BotCommand(command="closing", description="The closing checklist for the shift"),
     BotCommand(command="task", description="Add a task"),
@@ -87,6 +89,8 @@ def build_dispatcher(
     dp["task_reminders"] = task_reminders if task_reminders is not None else TaskReminderMemory()
     # Which goal each recent Set… prompt is for (goals.py; the prompt's link survives a restart, this doesn't).
     dp["goal_prompts"] = GoalPrompts()
+    # Which book each recent Page… prompt is for (media.py; same arrangement as the goals' Set…).
+    dp["media_prompts"] = MediaPrompts()
     # One assistant turn at a time (handlers/assistant.py).
     dp["asking"] = asyncio.Lock()
     dp.update.outer_middleware(OwnerOnlyMiddleware(owner_chat_id))

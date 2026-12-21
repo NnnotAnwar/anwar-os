@@ -181,6 +181,7 @@ describe("now_settings", () => {
         showProjects: true,
         showWriting: false,
         showHabits: false,
+        showMedia: true,
       }),
     )
     expect(saved).toMatchObject({ intro: `Shipping things ${run}`, showWriting: false })

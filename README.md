@@ -79,6 +79,7 @@ Everything private stays private; what's public is chosen item by item.
 | Files | Knowledge base: folders, uploads to object storage, markdown documents |
 | Links, Ideas, Projects, CV | Private by default, publish item by item to the public site; the CV can be imported from a LaTeX résumé, and on a phone its live preview opens in a sheet |
 | Goals | A few goals per year, counted by a number or by linked tasks and projects; progress on Today |
+| Books & films | What you read and watch: books (pages with a progress bar), films and series (season and episode), with want / in progress / done / dropped, a 1–5 star rating, dates, notes, tags and a link; done grouped by year with a count ("2026: 14 books, 31 films"); covers, authors and years looked up when adding (Open Library, Wikidata, TVmaze; no keys, and it works without them); private, except what's in progress on `/now` |
 | Feedback | Complaints and suggestions from the public form, with status; a Contact tab for job offers and projects, answered by email |
 | Ops | Server control panel: status, logs, restart and deploy of each service; files storage check, a monthly restore drill of the backups, and the last IndexNow submission to search engines |
 | Bots | Telegram bot stats and settings |
@@ -90,7 +91,7 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
 
 **Telegram bots** (`bots/`, Python + aiogram)
 
-- **osbot**: forward anything to save it as a task, note, link, idea or calendar event
+- **osbot**: forward anything to save it as a task, note, link, idea, calendar event, book or film
   (`/event Dentist tue 14-15:30`, with ↩ Undo); voice messages
   (up to 5 minutes, Russian, Czech or English) are transcribed by ElevenLabs and saved to
   the Inbox with the transcript shown, or go to the assistant when captioned `/ask`, and so
@@ -99,7 +100,8 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
   `/new` starts over); `/find` searches the whole app (a number opens the result); inline mode, owner only: `@osbot coffee` in any chat shares a link, a published note, a public project, `/cv` or `/now` as its URL, or a private note, idea or task as text (never documents, files, budget, journal, inbox or feedback); `/today`;
   `/habits` with one-tap check-offs and habit reminders; `/goals` with progress bars and
   +1 / Set… for goals that count a number (and a goals line in the brief and the weekly
-  review); calendar reminders with
+  review); `/reading` with the books, films and series in progress (Page…, +1 ep, ✓ Done
+  with a star rating), and "Save as book / film" for a forwarded title; calendar reminders with
   snooze; a reminder at a task's time (✓ Done, ⏭ Tomorrow, 💤 snooze, each with ↩ Undo); new-feedback and contact-form alerts; `/week` and the Sunday
   review; `/month` and last month's report (with its PDF) on the 1st; the weather in
   the morning brief, and a short AI "Plan for today" under it (2–4 lines Claude writes once

@@ -7,9 +7,11 @@ import { buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { ProgressBar, ProgressLine } from "@/modules/goals/components/goal-progress"
+import { Cover } from "@/modules/media/components/cover"
 import { formatPublished } from "@/modules/notes/lib/dates"
 import { summaryOf } from "@/modules/notes/schema"
 import { StatusPill } from "@/modules/projects/components/status-pill"
+import { mediaGroups } from "../lib/compose"
 import { getNowPage, type NowPage } from "../public"
 
 const rise = (i: number) => ({ "--i": i }) as CSSProperties
@@ -62,7 +64,7 @@ export default function PublicNowPage() {
             >
               now page
             </a>
-            . It fills itself from the goals, projects and notes I keep in anwar.os, so it&apos;s as current as they are.
+            . It fills itself from the goals, projects, notes and books I keep in anwar.os, so it&apos;s as current as they are.
           </p>
           <p>
             Want to work on something together?{" "}
@@ -112,7 +114,7 @@ async function Intro() {
 
 async function Sections() {
   const now = await load()
-  const empty = !now.goals.length && !now.projects.length && !now.notes.length && !now.habits
+  const empty = !now.goals.length && !now.projects.length && !now.notes.length && !now.habits && !now.media.length
   if (empty) {
     return (
       <div className="glass grid justify-items-start gap-3 rounded-xl p-6">
@@ -177,6 +179,22 @@ async function Sections() {
           </ul>
         </Section>
       )}
+
+      {mediaGroups(now.media).map((group, i) => (
+        <Section key={group.title} id={`now-media-${i}`} title={group.title}>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {group.items.map((item) => (
+              <li key={item.id} className="glass flex items-center gap-3 rounded-xl p-3">
+                <Cover src={item.coverUrl} kind={item.kind} className="w-12" />
+                <div className="grid min-w-0 gap-0.5">
+                  <h3 className="text-body-strong text-pretty">{item.title}</h3>
+                  {item.creator && <p className="text-meta truncate text-muted-foreground">{item.creator}</p>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ))}
 
       {now.notes.length > 0 && (
         <Section id="now-writing" title="Latest writing" more={{ href: "/writing", label: "All writing" }}>

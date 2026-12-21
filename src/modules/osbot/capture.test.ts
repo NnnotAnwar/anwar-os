@@ -76,3 +76,40 @@ describe("event capture", () => {
     expect(calls).toEqual([{ module: "calendar", name: "delete", input: { id: "11111111-1111-4111-8111-111111111111" } }])
   })
 })
+
+describe("book and film capture", () => {
+  it("are offered as destinations", async () => {
+    const { targets } = await listCaptureTargets()
+    expect(targets.filter((t) => t.kind === "book" || t.kind === "film")).toEqual([
+      { kind: "book", label: "Book", button: "Save as book", needsUrl: false },
+      { kind: "film", label: "Film", button: "Save as film", needsUrl: false },
+    ])
+  })
+
+  it("save the first line as the title on the want list, keeping a link", async () => {
+    const result = await capture({ kind: "film", text: "Inception https://www.csfd.cz/film/254156-pocatek/\nfrom Petr" })
+    expect(calls).toEqual([
+      { module: "media", name: "create", input: { kind: "film", title: "Inception", url: "https://www.csfd.cz/film/254156-pocatek/" } },
+    ])
+    expect(result).toEqual({
+      kind: "film",
+      id: "11111111-1111-4111-8111-111111111111",
+      title: "Inception",
+      url: "https://os.example/app/media/11111111-1111-4111-8111-111111111111",
+      duplicate: false,
+    })
+  })
+
+  it("need a title, not just a link", async () => {
+    await capture({ kind: "book", text: "Dune" })
+    expect(calls).toEqual([{ module: "media", name: "create", input: { kind: "book", title: "Dune", url: "" } }])
+    calls.length = 0
+    await expect(capture({ kind: "book", text: "https://openlibrary.org/works/OL893414W" })).rejects.toBeInstanceOf(CaptureError)
+    expect(calls).toEqual([])
+  })
+
+  it("are undone through the media module's delete", async () => {
+    await undoCapture({ kind: "book", id: "11111111-1111-4111-8111-111111111111" })
+    expect(calls).toEqual([{ module: "media", name: "delete", input: { id: "11111111-1111-4111-8111-111111111111" } }])
+  })
+})

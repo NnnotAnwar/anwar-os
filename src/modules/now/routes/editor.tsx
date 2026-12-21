@@ -6,6 +6,7 @@ import { requireViewer } from "@/core/auth"
 import { calendarDate } from "@/lib/time"
 import { getPublicCv } from "@/modules/cv/public"
 import { actions as goalActions } from "@/modules/goals/actions"
+import { actions as mediaActions } from "@/modules/media/actions"
 import { actions } from "../actions"
 import { NowSettingsForm } from "../components/now-settings-form"
 
@@ -17,7 +18,7 @@ export default function NowSettingsPage() {
         <PageHeader
           eyebrow="Public site"
           title="Now page"
-          description="What visitors see on /now. It's built from your goals, projects and writing, so it stays current on its own."
+          description="What visitors see on /now. It's built from your goals, projects, writing and what you're reading, so it stays current on its own."
         />
         <Suspense fallback={<FormSkeleton />}>
           <Loader />
@@ -30,15 +31,17 @@ export default function NowSettingsPage() {
 async function Loader() {
   const viewer = await requireViewer()
   const year = calendarDate(new Date(), viewer.timezone).year
-  const [settings, goals, cv] = await Promise.all([
+  const [settings, goals, media, cv] = await Promise.all([
     actions.get.handler({}),
     goalActions.list.handler({ year, status: ["active", "done"], limit: 50 }),
+    mediaActions.list.handler({ status: ["in_progress"], limit: 50 }),
     getPublicCv().catch(() => null),
   ])
   return (
     <NowSettingsForm
       settings={settings}
       goals={goals.map((g) => ({ id: g.id, title: g.title, status: g.status, showOnNow: g.showOnNow }))}
+      media={media.map((m) => ({ id: m.id, title: m.title, kind: m.kind, creator: m.creator, showOnNow: m.showOnNow }))}
       year={year}
       cvLocation={cv?.profile?.location ?? ""}
       timezone={viewer.timezone}
