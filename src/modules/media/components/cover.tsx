@@ -21,7 +21,7 @@ export function Cover({ src, kind, className }: { src: string; kind: MediaKind; 
     if (el && el.complete && el.naturalWidth === 0) setFailed(src)
   }, [src])
 
-  const frame = cn("aspect-[2/3] shrink-0 overflow-hidden rounded-md border border-hairline bg-track", className)
+  const frame = cn("block aspect-[2/3] shrink-0 overflow-hidden rounded-md border border-hairline bg-track", className)
   if (!src || failed === src) {
     const Icon = icons[kind]
     return (
