@@ -14,6 +14,8 @@ import type { Occurrence } from "@/modules/calendar/schema"
 import type { Task } from "@/modules/tasks/schema"
 import { deliveredKeys, recordDeliveries } from "./deliveries"
 import { goalsLine } from "./goals"
+import { daysBetween as daysBetweenIso } from "@/modules/maintenance/lib/dates"
+import { maintenanceLine, type MaintenanceLine } from "./maintenance"
 import type { GoalsSummary } from "./lib/goals"
 import { isMonday, shiftWeek, weekLabel, weekOf, type Week } from "./lib/week"
 
@@ -144,6 +146,8 @@ export type WeeklyReview = {
   captured: { ideas: number | null; notes: number | null; links: number | null; feedback: number | null }
   /** This year's active goals as they stand now, in one line. */
   goals: GoalsSummary | null
+  /** Maintenance due by the end of next week, and anything overdue; null when there is none. */
+  maintenance: MaintenanceLine | null
 }
 
 const EVENTS_SHOWN = 5
@@ -170,7 +174,7 @@ export async function weeklyReview(
   const from = midnight(week.start, ownerTimezone)
   const to = midnight(next.start, ownerTimezone)
 
-  const [tasks, focus, calendar, spending, payments, captured, delivered, goals] = await Promise.all([
+  const [tasks, focus, calendar, spending, payments, captured, delivered, goals, maintenance] = await Promise.all([
     tasksOn ? taskCounts(from, to, base) : null,
     tasksOn ? focusTasks(next.end, base) : [],
     calendarOn ? nextWeekEvents(next, ownerTimezone, base) : null,
@@ -181,6 +185,11 @@ export async function weeklyReview(
     // A side line: a failure leaves it out instead of holding the review back.
     goalsLine(ownerTimezone, now).catch((error) => {
       console.error("weekly: goals line failed", error)
+      return null
+    }),
+    // Due from today through next Sunday (the review goes out on Sunday).
+    maintenanceLine(Math.max(0, daysBetweenIso(today, next.end))).catch((error) => {
+      console.error("weekly: maintenance line failed", error)
       return null
     }),
   ])
@@ -199,6 +208,7 @@ export async function weeklyReview(
     payments,
     captured,
     goals,
+    maintenance,
   }
 }
 

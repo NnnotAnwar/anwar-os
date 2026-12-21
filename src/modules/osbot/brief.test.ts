@@ -237,6 +237,30 @@ describe("morningBrief", () => {
     expect((await morningBrief("Europe/Prague")).goals).toBeNull()
   })
 
+  it("adds a maintenance line when something is due today or overdue", async () => {
+    state.modules = new Set(["tasks", "maintenance"])
+    const item = (title: string, category: string, effectiveOn: string, tone: string) => ({ title, category, status: { effectiveOn, tone } })
+    state.actions["maintenance.upcoming"] = (input: { days: number; includeOverdue: boolean }) => {
+      expect(input).toEqual({ days: 0, includeOverdue: true })
+      return { today: "2026-11-25", items: [item("STK", "car", "2026-11-20", "overdue"), item("Boiler service", "home", "2026-11-25", "today")] }
+    }
+    const brief = await morningBrief("Europe/Prague")
+    expect(brief.maintenance).toEqual({
+      overdue: 1,
+      due: 1,
+      items: [
+        { title: "STK", emoji: "🚗", dueOn: "2026-11-20", dateLabel: "20 Nov", overdue: true },
+        { title: "Boiler service", emoji: "🏠", dueOn: "2026-11-25", dateLabel: "25 Nov", overdue: false },
+      ],
+      url: "https://os.example/app/maintenance",
+    })
+
+    state.actions["maintenance.upcoming"] = { today: "2026-11-25", items: [] }
+    expect((await morningBrief("Europe/Prague")).maintenance).toBeNull()
+    state.modules = new Set(["tasks"])
+    expect((await morningBrief("Europe/Prague")).maintenance).toBeNull()
+  })
+
   it("is not clear while something is overdue", async () => {
     const { today } = await import("./service")
     vi.mocked(today).mockResolvedValueOnce({ date: "", day: "2026-11-25", timezone: "", events: [], tasks: [], tasksTotal: 1, newFeedback: 0, url: "" })

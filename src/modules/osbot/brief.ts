@@ -14,6 +14,7 @@ import type { BriefWeather } from "@/modules/weather/lib/forecast"
 import { briefPlan } from "./brief-plan"
 import { deliveredKeys, recordDeliveries } from "./deliveries"
 import { goalsLine } from "./goals"
+import { maintenanceLine, type MaintenanceLine } from "./maintenance"
 import type { GoalsSummary } from "./lib/goals"
 import { clockIn, moneyFacts, type PlanFacts } from "./lib/plan"
 import { dailySlot } from "./lib/schedule"
@@ -88,6 +89,8 @@ export type Brief = {
   goals: GoalsSummary | null
   /** People whose birthday is today (People), with the age they turn and their open gift ideas; null without the module. */
   birthdays: BriefBirthday[] | null
+  /** Maintenance due today or overdue, in one line; null when there is none. */
+  maintenance: MaintenanceLine | null
   /** Nothing in the calendar, no tasks, habits or payments: "a clear day". */
   clear: boolean
   /** The AI "Plan for today": 2–4 plain lines, or null (off, no key, over budget, slow or failed). */
@@ -103,7 +106,7 @@ export async function morningBrief(timezone: string, now = new Date()): Promise<
   const [tasksOn, habitsOn, budgetOn, weatherOn, peopleOn] = await Promise.all(["tasks", "habits", "budget", "weather", "people"].map((m) => hasModule(m)))
   const day = await agenda(timezone, now)
   const date = day.day
-  const [counts, habits, money, payments, weather, delivered, settings, goals, birthdays] = await Promise.all([
+  const [counts, habits, money, payments, weather, delivered, settings, goals, birthdays, maintenance] = await Promise.all([
     tasksOn ? runModuleAction<{ overdue: number; today: number }>("tasks", "counts", {}) : { overdue: 0, today: 0 },
     habitsOn ? habitsOf(base) : null,
     budgetOn ? moneyOf(monthOf(date), base) : null,
@@ -124,6 +127,10 @@ export async function morningBrief(timezone: string, now = new Date()): Promise<
           return null
         })
       : null,
+    maintenanceLine(0).catch((error) => {
+      console.error("brief: maintenance line failed", error)
+      return null
+    }),
   ])
   const tasks = day.tasks.filter((t) => !t.overdue)
   const brief: Brief = {
@@ -140,7 +147,8 @@ export async function morningBrief(timezone: string, now = new Date()): Promise<
     payments,
     goals,
     birthdays,
-    clear: !day.events.length && !tasks.length && !counts.overdue && !habits?.total && !payments?.items.length,
+    maintenance,
+    clear: !day.events.length && !tasks.length && !counts.overdue && !habits?.total && !payments?.items.length && !maintenance,
     plan: null,
     delivered,
     url: `${base}/app`,

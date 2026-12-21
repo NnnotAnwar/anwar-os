@@ -12,7 +12,8 @@ The card: the date, one weather line ("🌧 8° / 3°, rain from 15:00", when th
 forecast is available), "🎂 Birthday today: Anna (30)" when People has one, today's calendar, tasks due today (numbered like /today, so
 a number opens the same task card with Done / Tomorrow) and the overdue count,
 today's habits as tick buttons (the /habits buttons: a tap redraws the brief),
-money this month against the limits or the plan, payments charging today, or
+money this month against the limits or the plan, payments charging today, a 🔧
+maintenance line when a chore is due today or overdue, or
 "a clear day" when there is nothing, one 🎯 goals line (how many of this year's
 goals keep up with the year, which are behind), then 🧭 Plan for today: 2–4 lines Claude
 wrote from the same data, when the web app sends one (it writes it once a day
@@ -36,6 +37,7 @@ from .goals import goals_line
 from .habits import habit_button
 from .keyboards import TaskCb, url_button
 from .loops import every_minute
+from .maintenance import maintenance_line
 from .tg import send_card
 
 log = logging.getLogger(__name__)
@@ -202,7 +204,7 @@ def _brief_text(data: dict[str, Any], *, footer: str | None, plan: bool) -> str:
     if data.get("clear"):
         lines += ["", "🌤 Nothing planned — a clear day."]
     else:
-        lines += _events(data) + _tasks(data) + _habits(data) + _payments(data)
+        lines += _events(data) + _tasks(data) + _habits(data) + _payments(data) + maintenance_line(data.get("maintenance"))
     lines += _money(data) + goals_line(data.get("goals"))
     if plan:
         lines += _plan(data)

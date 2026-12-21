@@ -261,3 +261,8 @@ export const Coffee = bold(P.Coffee)
 export const AddressBook = bold(P.AddressBook)
 export const Cake = bold(P.Cake)
 export const ChatsCircle = bold(P.ChatsCircle)
+// maintenance
+export const Wrench = bold(P.Wrench)
+export const ClipboardText = bold(P.ClipboardText)
+export const Alarm = bold(P.Alarm)
+export const SkipForward = bold(P.SkipForward)

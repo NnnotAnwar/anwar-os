@@ -84,7 +84,8 @@ HELP = (
     "🌱 Habit reminders and the evening nudge, when set in the app\n"
     "🪪 Documents about to expire (passport, residence permit…), at 10:00 on their reminder days\n"
     "🎂 Birthdays 3 days ahead and on the day at 10:00, with your gift ideas\n"
-    "👋 Time to catch up, Saturdays at 11:00, when someone is past how often you want to talk"
+    "👋 Time to catch up, Saturdays at 11:00, when someone is past how often you want to talk\n"
+    "🔧 Maintenance coming due (STK, boiler service, tax return…), with ✓ Done and ⏰ Snooze"
 )
 
 UNKNOWN_COMMAND = "<b>I don't know that command.</b>\n/help lists what I can do."

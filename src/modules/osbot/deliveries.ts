@@ -11,9 +11,10 @@ const RETENTION_DAYS = 60
 /**
  * Kinds kept longer than RETENTION_DAYS. A document reminder's key must outlive
  * the gap to the document's next reminder (offsets go up to 730 days), or the
- * same card would be sent again once its row was pruned.
+ * same card would be sent again once its row was pruned. A maintenance
+ * reminder's window card can come up to 365 days before its due-day card.
  */
-const LONG_RETENTION: Partial<Record<OsbotDeliveryKind, number>> = { document: 800 }
+const LONG_RETENTION: Partial<Record<OsbotDeliveryKind, number>> = { document: 800, maintenance: 400 }
 const longKinds = Object.keys(LONG_RETENTION) as OsbotDeliveryKind[]
 
 const olderThan = (days: number) => lt(osbotDeliveries.deliveredAt, sql`now() - make_interval(days => ${days})`)
