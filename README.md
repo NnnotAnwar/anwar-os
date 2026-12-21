@@ -145,6 +145,15 @@ Telegram's own main and back buttons.
   **📱 Open Inbox** under a "Saved to Inbox" message.
 - **Quick note** (osbot, `/tg/note`): an optional title and the text, saved as a private
   note with Telegram's main button; then "New note" or open it in anwar.os.
+- **Trip** (osbot, `/tg/trip`): the trip under way or the next one, "Day 3 of 8", the
+  day's plan (address opens in maps, booking reference copies with a tap), the day's
+  tickets, the packing list to tick off, and any passport or ID warning.
+- **Maintenance** (osbot, `/tg/maintenance`): what's overdue and due soon, ✓ Done (with
+  Undo) or ⏰ snoozed a week or a month; tap for the schedule, last done and notes.
+- **People** (osbot, `/tg/people`): upcoming birthdays with gift ideas, who's due a
+  catch-up (💬 Talked, with an optional line), and a search to call or message anyone.
+- Trip, Maintenance and People open from Today's **More** (⋯) sheet and from
+  **📱 Open …** buttons on the bot's trip, maintenance and birthday / catch-up messages.
 - Each has "Open full app ↗" to the same section in the browser. Signing in is off until
   you switch on **Settings → Telegram → Sign in from Telegram**: then your Telegram account
   is the way in (Telegram's signed launch data, checked against the bot's token and your

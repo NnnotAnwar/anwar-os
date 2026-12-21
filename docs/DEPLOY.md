@@ -1159,13 +1159,16 @@ Each bot opens its own small screen inside Telegram (code in `src/app/tg/`):
 | Bot | Mini App | Shows |
 |---|---|---|
 | Expense bot | `/tg/budget` | quick add (out / in, category chips, note, date, account when there are several currencies), this month vs last month, category bars, limits, recent transactions with edit and delete |
-| osbot | `/tg/today` | today's and overdue tasks (tick, tomorrow, quick add), today's calendar, habits with streaks, active goals with +1; its header leads to Inbox and Quick note |
+| osbot | `/tg/today` | today's and overdue tasks (tick, tomorrow, quick add), today's calendar, habits with streaks, active goals with +1; its header leads to Inbox and Quick note, and its More sheet to Trip, Maintenance and People |
 | osbot | `/tg/inbox` | inbox triage: one unprocessed item at a time (with the count), filed as Task / Note / Link / Idea / Event, Delete (with Undo) or Skip; swipe right = the likely destination, left = delete |
 | osbot | `/tg/note` | quick note: optional title and text, saved as a private note with Telegram's main button |
+| osbot | `/tg/trip` | the trip under way, or the next one (a switcher when several are ahead): "Day 3 of 8", document warnings, the day's plan (time, address to maps, booking reference to copy), the day's tickets (open the file), the packing list with tap-to-tick, open by itself the day before and on the first day |
+| osbot | `/tg/maintenance` | Overdue and Due soon: ✓ Done (with Undo), ⏰ 1 week, ⏰ 1 month; tap an item for how often it repeats, when it was last done, its notes |
+| osbot | `/tg/people` | birthdays of the next 30 days with their open gift ideas (a linked idea opens the shop), Time to catch up with 💬 Talked (an optional line, with Undo), search to call or message anyone |
 
 All open at `/tg`, which signs in and then forwards to the screen named by `startapp`:
 `budget`, `budget-month`, `budget-recent`, `today` (or `tasks`), `calendar`, `habits`,
-`goals`, `inbox`, `note` (`src/lib/telegram-mini-app.ts`). Each screen has "Open full app
+`goals`, `inbox`, `note`, `trip`, `maintenance`, `people` (`src/lib/telegram-mini-app.ts`). Each screen has "Open full app
 ↗", which opens the matching `/app` page in the system browser, where the browser's own
 sign-in applies.
 

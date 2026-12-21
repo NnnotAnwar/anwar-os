@@ -16,6 +16,14 @@ Mini App menu button left by an earlier release is put back at startup.
 left to delete). Quick note (`/tg?startapp=note`) writes a private note. Both are also one
 tap away from the Today Mini App's header.
 
+**Trip, Maintenance and People Mini Apps.** **📱 Open Trip** (`/tg?startapp=trip`) sits on
+the "you leave tomorrow" card and, during a trip, on the morning brief: the day's plan,
+tickets and the packing list. **📱 Open Maintenance** (`startapp=maintenance`) is on every
+maintenance reminder (also after ✓ Done, ↩ Undo and a snooze): Overdue and Due soon, done or
+snoozed in a tap. **📱 Open People** (`startapp=people`) is on birthday cards, the
+catch-up nudge and the `/people` overview: birthdays with gift ideas, catch-ups, search.
+All three are in the Today Mini App's More (⋯) sheet too. Only over https, like the rest.
+
 | | |
 |---|---|
 | `/start` | short welcome and the main menu keyboard: 📅 Today · ➕ Task · ❓ Help |
@@ -160,7 +168,7 @@ doesn't answer two checks in a row, the bot says so on its own.
 | `OSBOT_API_SECRET` | shared with web, `openssl rand -hex 32` |
 | `OSBOT_OWNER_CHAT_ID` | your chat id (see docs/DEPLOY.md, "Connect osbot") |
 | `BOT_VERSION` | set by the image build |
-| `OSBOT_APP_URL` | optional, default `https://anwar-os.com` (Open anwar.os buttons and the 📱 Open Today / 📱 Open Inbox Mini App buttons) |
+| `OSBOT_APP_URL` | optional, default `https://anwar-os.com` (Open anwar.os buttons and the 📱 Open Today / Inbox / Trip / Maintenance / People Mini App buttons) |
 | `OSBOT_TIMEZONE` | optional, default `Europe/Prague` (times the bot formats itself) |
 
 ## Development
