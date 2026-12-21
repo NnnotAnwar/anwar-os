@@ -7,7 +7,7 @@
 //     their public URL;
 //   - private notes, ideas, tasks: their plain text, never a link into /app.
 // Nothing else is ever loaded (no documents, files, budget, journal, inbox,
-// feedback or contacts), so nothing else can be offered.
+// feedback, contacts or people), so nothing else can be offered.
 
 import { scoreHit } from "@/core/search-rank"
 import { markdownToText } from "@/lib/markdown"

@@ -196,6 +196,23 @@ describe("morningBrief", () => {
     expect(brief).toMatchObject({ habits: null, money: null, payments: null, goals: null, tasks: [], overdue: 0, clear: true })
   })
 
+  it("names today's birthdays, and leaves the line out without People or when it fails", async () => {
+    expect((await morningBrief("Europe/Prague")).birthdays).toBeNull()
+    state.modules.add("people")
+    const anna = { id: "p1", name: "Anna", nextBirthday: { date: "2026-11-25", daysLeft: 0, age: 30 }, openGifts: 2 }
+    state.actions["people.upcoming"] = (input: { days: number }) => {
+      expect(input).toEqual({ days: 0 })
+      return { today: "2026-11-25", birthdays: [anna], overdue: [] }
+    }
+    expect((await morningBrief("Europe/Prague")).birthdays).toEqual([
+      { id: "p1", name: "Anna", age: 30, gifts: 2, url: "https://os.example/app/people/p1" },
+    ])
+    state.actions["people.upcoming"] = () => Promise.reject(new Error("db down"))
+    const brief = await morningBrief("Europe/Prague")
+    expect(brief.birthdays).toBeNull()
+    expect(brief.events).toHaveLength(1)
+  })
+
   it("sums up this year's goals in one line", async () => {
     state.modules = new Set(["tasks", "goals"])
     const progress = (current: number, target: number) => ({ kind: "target", current, target, unit: "books", ratio: current / target })
