@@ -1,10 +1,11 @@
 import "server-only"
-import { and, asc, desc, eq, ilike, isNotNull, isNull, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import { runModuleAction } from "@/core/module-actions"
-import { inboxItems as i } from "@/db/schema"
+import type { Tx } from "@/db"
+import { filesFiles, inboxFiles, inboxItems as i } from "@/db/schema"
 import { likeContains } from "@/lib/sql-like"
 import { parseQuickAdd } from "@/modules/calendar/lib/quick-add"
 import { formatIsoDate, formatTime, parseTime, wallClock } from "@/modules/calendar/lib/zoned"
@@ -15,6 +16,7 @@ import {
   listInboxInput,
   processInput,
   updateInboxInput,
+  type InboxFile,
   type InboxItem,
   type InboxOutcome,
   type ProcessDetails,
@@ -35,10 +37,34 @@ const columns = {
   createdAt: i.createdAt,
 }
 
-type Row = Omit<InboxItem, "processedAt" | "createdAt"> & { processedAt: Date | null; createdAt: Date }
+type Row = Omit<InboxItem, "processedAt" | "createdAt" | "files"> & { processedAt: Date | null; createdAt: Date }
 
-function toItem(row: Row): InboxItem {
-  return { ...row, processedAt: row.processedAt?.toISOString() ?? null, createdAt: row.createdAt.toISOString() }
+function toItem(row: Row, files: InboxFile[] = []): InboxItem {
+  return { ...row, processedAt: row.processedAt?.toISOString() ?? null, createdAt: row.createdAt.toISOString(), files }
+}
+
+/** The Files items attached to each row (emailed attachments), in the order they came. */
+async function itemsWithFiles(tx: Tx, rows: Row[]): Promise<InboxItem[]> {
+  if (!rows.length) return []
+  const links = await tx
+    .select({ itemId: inboxFiles.itemId, id: filesFiles.id, name: filesFiles.name, mime: filesFiles.mime, size: filesFiles.sizeBytes })
+    .from(inboxFiles)
+    .innerJoin(filesFiles, eq(filesFiles.id, inboxFiles.fileId))
+    .where(inArray(inboxFiles.itemId, rows.map((r) => r.id)))
+    .orderBy(asc(inboxFiles.createdAt), asc(filesFiles.name))
+  const byItem = new Map<string, InboxFile[]>()
+  for (const { itemId, ...file } of links) byItem.set(itemId, [...(byItem.get(itemId) ?? []), file])
+  return rows.map((row) => toItem(row, byItem.get(row.id)))
+}
+
+function baseUrl() {
+  return (process.env.BETTER_AUTH_URL ?? "").replace(/\/+$/, "")
+}
+
+/** "Attachments:" and a link per file, for the body of what an item becomes. */
+function attachmentLines(files: InboxFile[]) {
+  if (!files.length) return ""
+  return ["Attachments:", ...files.map((f) => `- ${f.name}: ${baseUrl()}/app/files/file/${f.id}`)].join("\n")
 }
 
 const open = isNull(i.processedAt)
@@ -142,7 +168,7 @@ export const actions = {
           .where(processed ? isNotNull(i.processedAt) : open)
           .orderBy(processed ? desc(i.processedAt) : asc(i.createdAt))
           .limit(limit)
-        return rows.map(toItem)
+        return itemsWithFiles(tx, rows)
       }),
   }),
   count: defineAction({
@@ -168,7 +194,7 @@ export const actions = {
           .where(and(open, or(ilike(i.text, pattern), ilike(i.url, pattern))))
           .orderBy(desc(i.createdAt))
           .limit(limit)
-        return rows.map(toItem)
+        return itemsWithFiles(tx, rows)
       }),
   }),
   capture: defineAction({
@@ -181,7 +207,7 @@ export const actions = {
         // Idempotent with a client-made id: a retried offline capture lands once.
         if (id) {
           const [existing] = await tx.select(columns).from(i).where(eq(i.id, id))
-          if (existing) return toItem(existing)
+          if (existing) return (await itemsWithFiles(tx, [existing]))[0]!
         }
         const split = splitCapture(text, url)
         const [row] = await tx.insert(i).values({ id, text: split.text, url: split.url, source }).returning(columns)
@@ -203,11 +229,15 @@ export const actions = {
     kind: "write",
     input: processInput,
     handler: async ({ id, as, text, details }): Promise<ProcessResult> => {
-      const [item] = await asViewer((tx) => tx.select(columns).from(i).where(and(eq(i.id, id), open)))
+      const [item] = await asViewer(async (tx) =>
+        itemsWithFiles(tx, await tx.select(columns).from(i).where(and(eq(i.id, id), open))),
+      )
       if (!item) throw new InboxInputError("That item was already processed.")
       const source = text !== undefined ? text.trim() : item.text
       if (!source && !item.url) throw new InboxInputError("This item is empty — write something first.")
-      const created = await createFrom(as, source, item.url, details)
+      // Attached files stay in Files; what the item becomes links to them.
+      const withFiles = [source, attachmentLines(item.files)].filter(Boolean).join("\n\n")
+      const created = await createFrom(as, withFiles, item.url, details)
       await asViewer((tx) =>
         tx
           .update(i)

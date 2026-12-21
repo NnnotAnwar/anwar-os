@@ -11,6 +11,8 @@ const TYPES: Record<string, string> = {
   md: "text/markdown",
   markdown: "text/markdown",
   csv: "text/csv",
+  // Calendar invites (emailed to the inbox, src/modules/inbox/email.ts). Never shown inline.
+  ics: "text/calendar",
   json: "application/json",
   rtf: "application/rtf",
   epub: "application/epub+zip",

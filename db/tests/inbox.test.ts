@@ -79,7 +79,7 @@ describe("inbox_items", () => {
     const bad = [
       as(alice, (sql) => sql`insert into inbox_items (text) values ('   ')`),
       as(alice, (sql) => sql`insert into inbox_items (text, url) values ('x', 'javascript:alert(1)')`),
-      as(alice, (sql) => sql`insert into inbox_items (text, source) values ('x', 'email')`),
+      as(alice, (sql) => sql`insert into inbox_items (text, source) values ('x', 'fax')`),
       as(alice, (sql) => sql`insert into inbox_items (text, processed_as) values ('x', 'task')`),
       as(alice, (sql) => sql`insert into inbox_items (text, processed_at, processed_as) values ('x', now(), 'tweet')`),
     ]
