@@ -149,7 +149,7 @@ export function PersonForm({ person, knownTags, today }: { person: PersonDetail 
   return (
     <article className="mx-auto grid w-full max-w-2xl gap-4">
       <div className="flex min-h-9 items-center">
-        <Link href={back} transitionTypes={NAV_BACK} className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "-ml-2.5 text-muted-foreground")}>
+        <Link href={back} transitionTypes={NAV_BACK} className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "-ml-2.5 text-muted-foreground max-sm:h-11")}>
           <ArrowLeft />
           {person ? person.name : "People"}
         </Link>
@@ -233,7 +233,7 @@ export function PersonForm({ person, knownTags, today }: { person: PersonDetail 
               placeholder={tags.length ? "Add a tag" : "family, friends, work…"}
               aria-label="Add a tag"
               maxLength={MAX_TAG_LENGTH + 1}
-              className="h-11 w-40 text-base md:h-9 md:text-sm"
+              className="h-11 w-56 max-w-full text-base md:h-9 md:text-sm"
               {...invalid("tags")}
             />
           </div>

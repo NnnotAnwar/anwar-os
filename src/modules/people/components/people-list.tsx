@@ -104,7 +104,17 @@ export function PeopleList({ people, today, tags }: { people: PersonItem[]; toda
                         isOverdue(person.contact) ? "text-warning-text" : "text-muted-foreground",
                       )}
                     >
-                      {lines.length ? lines.join(" · ") : person.tags.join(", ") || "No details yet"}
+                      {lines.length ? (
+                        lines.join(" · ")
+                      ) : person.tags.length ? (
+                        // Wider screens show the tags as chips beside the name already.
+                        <>
+                          <span className="sm:hidden">{person.tags.join(", ")}</span>
+                          <span className="max-sm:hidden">No birthday or reminder yet</span>
+                        </>
+                      ) : (
+                        "No details yet"
+                      )}
                     </span>
                   </span>
                   {person.openGifts > 0 && (

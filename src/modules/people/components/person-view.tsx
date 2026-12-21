@@ -47,7 +47,7 @@ export function PersonView({ person }: { person: PersonDetail }) {
   return (
     <article className="mx-auto grid w-full max-w-2xl gap-4">
       <div className="flex min-h-9 items-center gap-1">
-        <Link href="/app/people" transitionTypes={NAV_BACK} className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "-ml-2.5 text-muted-foreground")}>
+        <Link href="/app/people" transitionTypes={NAV_BACK} className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "-ml-2.5 text-muted-foreground max-sm:h-11")}>
           <ArrowLeft />
           People
         </Link>
