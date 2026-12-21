@@ -23,12 +23,12 @@ CREATE TABLE "maintenance_items" (
 	CONSTRAINT "maintenance_items_owner_id_key" UNIQUE("owner_id","id"),
 	CONSTRAINT "maintenance_items_title_length" CHECK (char_length("maintenance_items"."title") between 1 and 80),
 	CONSTRAINT "maintenance_items_category_valid" CHECK ("maintenance_items"."category" in ('car', 'home', 'health', 'money', 'admin', 'other')),
-	CONSTRAINT "maintenance_items_schedule_valid" CHECK (("maintenance_items"."schedule" = 'interval' and "maintenance_items"."every" between 1 and 999 and "maintenance_items"."unit" in ('day', 'week', 'month', 'year') and "maintenance_items"."yearly_month" is null and "maintenance_items"."yearly_day" is null)
+	CONSTRAINT "maintenance_items_schedule_valid" CHECK (coalesce(("maintenance_items"."schedule" = 'interval' and "maintenance_items"."every" between 1 and 999 and "maintenance_items"."unit" in ('day', 'week', 'month', 'year') and "maintenance_items"."yearly_month" is null and "maintenance_items"."yearly_day" is null)
         or ("maintenance_items"."schedule" = 'yearly' and "maintenance_items"."every" is null and "maintenance_items"."unit" is null and "maintenance_items"."yearly_month" between 1 and 12 and "maintenance_items"."yearly_day" between 1 and 31)
-        or ("maintenance_items"."schedule" = 'once' and "maintenance_items"."every" is null and "maintenance_items"."unit" is null and "maintenance_items"."yearly_month" is null and "maintenance_items"."yearly_day" is null)),
+        or ("maintenance_items"."schedule" = 'once' and "maintenance_items"."every" is null and "maintenance_items"."unit" is null and "maintenance_items"."yearly_month" is null and "maintenance_items"."yearly_day" is null), false)),
 	CONSTRAINT "maintenance_items_completed_once" CHECK ("maintenance_items"."completed_on" is null or "maintenance_items"."schedule" = 'once'),
 	CONSTRAINT "maintenance_items_remind_days_range" CHECK ("maintenance_items"."remind_days" between 0 and 365),
-	CONSTRAINT "maintenance_items_cost_valid" CHECK (("maintenance_items"."cost_minor" is null and "maintenance_items"."currency" is null) or ("maintenance_items"."cost_minor" between 0 and 100000000000 and "maintenance_items"."currency" ~ '^[A-Z]{3}$')),
+	CONSTRAINT "maintenance_items_cost_valid" CHECK (coalesce(("maintenance_items"."cost_minor" is null and "maintenance_items"."currency" is null) or ("maintenance_items"."cost_minor" between 0 and 100000000000 and "maintenance_items"."currency" ~ '^[A-Z]{3}$'), false)),
 	CONSTRAINT "maintenance_items_link_valid" CHECK ("maintenance_items"."link" = '' or (char_length("maintenance_items"."link") <= 2000 and "maintenance_items"."link" ~ '^https?://[^[:space:]]+$')),
 	CONSTRAINT "maintenance_items_notes_length" CHECK (char_length("maintenance_items"."notes") <= 2000),
 	CONSTRAINT "maintenance_items_template_length" CHECK ("maintenance_items"."template" is null or char_length("maintenance_items"."template") between 1 and 40)
@@ -48,7 +48,7 @@ CREATE TABLE "maintenance_log" (
 	"budget_transaction_id" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "maintenance_log_kind_valid" CHECK ("maintenance_log"."kind" in ('done', 'skipped')),
-	CONSTRAINT "maintenance_log_cost_valid" CHECK (("maintenance_log"."cost_minor" is null and "maintenance_log"."currency" is null) or ("maintenance_log"."cost_minor" between 0 and 100000000000 and "maintenance_log"."currency" ~ '^[A-Z]{3}$')),
+	CONSTRAINT "maintenance_log_cost_valid" CHECK (coalesce(("maintenance_log"."cost_minor" is null and "maintenance_log"."currency" is null) or ("maintenance_log"."cost_minor" between 0 and 100000000000 and "maintenance_log"."currency" ~ '^[A-Z]{3}$'), false)),
 	CONSTRAINT "maintenance_log_note_length" CHECK (char_length("maintenance_log"."note") <= 500)
 );
 --> statement-breakpoint

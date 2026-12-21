@@ -9856,7 +9856,7 @@
         },
         "maintenance_items_schedule_valid": {
           "name": "maintenance_items_schedule_valid",
-          "value": "(\"maintenance_items\".\"schedule\" = 'interval' and \"maintenance_items\".\"every\" between 1 and 999 and \"maintenance_items\".\"unit\" in ('day', 'week', 'month', 'year') and \"maintenance_items\".\"yearly_month\" is null and \"maintenance_items\".\"yearly_day\" is null)\n        or (\"maintenance_items\".\"schedule\" = 'yearly' and \"maintenance_items\".\"every\" is null and \"maintenance_items\".\"unit\" is null and \"maintenance_items\".\"yearly_month\" between 1 and 12 and \"maintenance_items\".\"yearly_day\" between 1 and 31)\n        or (\"maintenance_items\".\"schedule\" = 'once' and \"maintenance_items\".\"every\" is null and \"maintenance_items\".\"unit\" is null and \"maintenance_items\".\"yearly_month\" is null and \"maintenance_items\".\"yearly_day\" is null)"
+          "value": "coalesce((\"maintenance_items\".\"schedule\" = 'interval' and \"maintenance_items\".\"every\" between 1 and 999 and \"maintenance_items\".\"unit\" in ('day', 'week', 'month', 'year') and \"maintenance_items\".\"yearly_month\" is null and \"maintenance_items\".\"yearly_day\" is null)\n        or (\"maintenance_items\".\"schedule\" = 'yearly' and \"maintenance_items\".\"every\" is null and \"maintenance_items\".\"unit\" is null and \"maintenance_items\".\"yearly_month\" between 1 and 12 and \"maintenance_items\".\"yearly_day\" between 1 and 31)\n        or (\"maintenance_items\".\"schedule\" = 'once' and \"maintenance_items\".\"every\" is null and \"maintenance_items\".\"unit\" is null and \"maintenance_items\".\"yearly_month\" is null and \"maintenance_items\".\"yearly_day\" is null), false)"
         },
         "maintenance_items_completed_once": {
           "name": "maintenance_items_completed_once",
@@ -9868,7 +9868,7 @@
         },
         "maintenance_items_cost_valid": {
           "name": "maintenance_items_cost_valid",
-          "value": "(\"maintenance_items\".\"cost_minor\" is null and \"maintenance_items\".\"currency\" is null) or (\"maintenance_items\".\"cost_minor\" between 0 and 100000000000 and \"maintenance_items\".\"currency\" ~ '^[A-Z]{3}$')"
+          "value": "coalesce((\"maintenance_items\".\"cost_minor\" is null and \"maintenance_items\".\"currency\" is null) or (\"maintenance_items\".\"cost_minor\" between 0 and 100000000000 and \"maintenance_items\".\"currency\" ~ '^[A-Z]{3}$'), false)"
         },
         "maintenance_items_link_valid": {
           "name": "maintenance_items_link_valid",
@@ -10074,7 +10074,7 @@
         },
         "maintenance_log_cost_valid": {
           "name": "maintenance_log_cost_valid",
-          "value": "(\"maintenance_log\".\"cost_minor\" is null and \"maintenance_log\".\"currency\" is null) or (\"maintenance_log\".\"cost_minor\" between 0 and 100000000000 and \"maintenance_log\".\"currency\" ~ '^[A-Z]{3}$')"
+          "value": "coalesce((\"maintenance_log\".\"cost_minor\" is null and \"maintenance_log\".\"currency\" is null) or (\"maintenance_log\".\"cost_minor\" between 0 and 100000000000 and \"maintenance_log\".\"currency\" ~ '^[A-Z]{3}$'), false)"
         },
         "maintenance_log_note_length": {
           "name": "maintenance_log_note_length",

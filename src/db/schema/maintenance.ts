@@ -76,15 +76,16 @@ export const maintenanceItems = pgTable(
     check("maintenance_items_category_valid", sql`${t.category} in (${list(maintenanceCategories)})`),
     check(
       "maintenance_items_schedule_valid",
-      sql`(${t.schedule} = 'interval' and ${t.every} between 1 and 999 and ${t.unit} in (${list(maintenanceUnits)}) and ${t.yearlyMonth} is null and ${t.yearlyDay} is null)
+      // coalesce: a null column (every, unit, …) would make the comparison null, which a check lets through.
+      sql`coalesce((${t.schedule} = 'interval' and ${t.every} between 1 and 999 and ${t.unit} in (${list(maintenanceUnits)}) and ${t.yearlyMonth} is null and ${t.yearlyDay} is null)
         or (${t.schedule} = 'yearly' and ${t.every} is null and ${t.unit} is null and ${t.yearlyMonth} between 1 and 12 and ${t.yearlyDay} between 1 and 31)
-        or (${t.schedule} = 'once' and ${t.every} is null and ${t.unit} is null and ${t.yearlyMonth} is null and ${t.yearlyDay} is null)`,
+        or (${t.schedule} = 'once' and ${t.every} is null and ${t.unit} is null and ${t.yearlyMonth} is null and ${t.yearlyDay} is null), false)`,
     ),
     check("maintenance_items_completed_once", sql`${t.completedOn} is null or ${t.schedule} = 'once'`),
     check("maintenance_items_remind_days_range", sql`${t.remindDays} between 0 and 365`),
     check(
       "maintenance_items_cost_valid",
-      sql`(${t.costMinor} is null and ${t.currency} is null) or (${t.costMinor} between 0 and 100000000000 and ${t.currency} ~ '^[A-Z]{3}$')`,
+      sql`coalesce((${t.costMinor} is null and ${t.currency} is null) or (${t.costMinor} between 0 and 100000000000 and ${t.currency} ~ '^[A-Z]{3}$'), false)`,
     ),
     check("maintenance_items_link_valid", sql`${t.link} = '' or (char_length(${t.link}) <= 2000 and ${t.link} ~ '^https?://[^[:space:]]+$')`),
     check("maintenance_items_notes_length", sql`char_length(${t.notes}) <= 2000`),
@@ -127,7 +128,7 @@ export const maintenanceLog = pgTable(
     check("maintenance_log_kind_valid", sql`${t.kind} in (${list(maintenanceLogKinds)})`),
     check(
       "maintenance_log_cost_valid",
-      sql`(${t.costMinor} is null and ${t.currency} is null) or (${t.costMinor} between 0 and 100000000000 and ${t.currency} ~ '^[A-Z]{3}$')`,
+      sql`coalesce((${t.costMinor} is null and ${t.currency} is null) or (${t.costMinor} between 0 and 100000000000 and ${t.currency} ~ '^[A-Z]{3}$'), false)`,
     ),
     check("maintenance_log_note_length", sql`char_length(${t.note}) <= 500`),
   ],
