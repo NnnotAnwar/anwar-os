@@ -9,7 +9,7 @@ the bot remembers the day it sent in memory, so a failing ack doesn't repeat it
 every minute.
 
 The card: the date, one weather line ("🌧 8° / 3°, rain from 15:00", when the
-forecast is available), today's calendar, tasks due today (numbered like /today, so
+forecast is available), "🎂 Birthday today: Anna (30)" when People has one, today's calendar, tasks due today (numbered like /today, so
 a number opens the same task card with Done / Tomorrow) and the overdue count,
 today's habits as tick buttons (the /habits buttons: a tap redraws the brief),
 money this month against the limits or the plan, payments charging today, or
@@ -45,6 +45,7 @@ MARKER = "☀️"
 TASKS_SHOWN = 8
 EVENTS_SHOWN = 8
 NUMBERS_PER_ROW = 5
+BIRTHDAYS_SHOWN = 4
 # The AI plan: lines shown and characters per line (the web app sends at most 4 of ≤ 140).
 PLAN_LINES = 4
 PLAN_LINE_CHARS = 160
@@ -150,6 +151,21 @@ def _money(data: dict[str, Any]) -> list[str]:
     return lines
 
 
+def _birthdays(data: dict[str, Any]) -> list[str]:
+    """🎂 Birthday today: Anna (30) · Ben. From People; nothing when nobody has one today."""
+    people = data.get("birthdays") or []
+    if not people:
+        return []
+    names = []
+    for person in people[:BIRTHDAYS_SHOWN]:
+        name = esc(truncate(str(person.get("name") or ""), 30))
+        names.append(f"{name} ({int(person['age'])})" if person.get("age") is not None else name)
+    more = f" · +{len(people) - BIRTHDAYS_SHOWN} more" if len(people) > BIRTHDAYS_SHOWN else ""
+    gifts = sum(int(p.get("gifts") or 0) for p in people)
+    hint = f" · 🎁 {plural(gifts, 'gift idea')} in the app" if gifts else ""
+    return ["", f"🎂 <b>Birthday today</b>: {' · '.join(names)}{more}{hint}"]
+
+
 def _payments(data: dict[str, Any]) -> list[str]:
     payments = data.get("payments") or {}
     items = payments.get("items") or []
@@ -182,6 +198,7 @@ def brief_text(data: dict[str, Any], *, footer: str | None = None) -> str:
 
 def _brief_text(data: dict[str, Any], *, footer: str | None, plan: bool) -> str:
     lines = [f"{MARKER} <b>{esc(data['label'])}</b>", *_weather(data)]
+    lines += _birthdays(data)
     if data.get("clear"):
         lines += ["", "🌤 Nothing planned — a clear day."]
     else:

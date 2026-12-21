@@ -34,6 +34,7 @@ MODULE_ICONS = {
     "projects": "🗂",
     "budget": "💸",
     "documents": "🪪",
+    "people": "👤",
     "feedback": "💬",
     "cv": "📄",
 }
