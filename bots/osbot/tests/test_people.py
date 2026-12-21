@@ -25,7 +25,7 @@ from osbot.people import (
     nudge_text,
 )
 
-from .conftest import Tg, bot_message, buttons, fake_api
+from .conftest import APP_URL, Tg, bot_message, buttons, fake_api
 
 P1 = "55555555-5555-4555-8555-555555555555"
 P2 = "66666666-6666-4666-8666-666666666666"
@@ -81,6 +81,16 @@ def test_birthday_buttons_open_and_on_the_day_log_the_wishes():
     assert buttons(birthday_keyboard(BIRTHDAY)) == [("↗ Open", URL)]
     assert buttons(birthday_keyboard(birthday(daysLeft=0))) == [("↗ Open", URL), ("💬 Wished Anna", f"pp:tk:{P1}")]
     assert buttons(birthday_keyboard(birthday(url="http://localhost:3000/x"))) == []
+
+
+def test_birthday_card_nudge_and_overview_open_the_people_mini_app():
+    on_the_day = birthday_keyboard(birthday(daysLeft=0), APP_URL)
+    assert buttons(on_the_day) == [("↗ Open", URL), ("💬 Wished Anna", f"pp:tk:{P1}"), ("📱 Open People", None)]
+    assert on_the_day.inline_keyboard[-1][0].web_app.url == "https://os.example/tg?startapp=people"
+    assert buttons(birthday_keyboard(birthday(url="http://localhost:3000/x"), APP_URL)) == [("📱 Open People", None)]
+    assert buttons(nudge_keyboard(NUDGE, APP_URL))[-2:] == [("↗ People", "https://os.example/app/people"), ("📱 Open People", None)]
+    # Mini Apps need https: none in dev.
+    assert ("📱 Open People", None) not in buttons(nudge_keyboard(NUDGE, "http://localhost:3000"))
     # Telegram allows 64 bytes of callback data.
     assert len(PeopleCb(action="tk", id=P1).pack().encode()) <= 64
 
@@ -105,7 +115,8 @@ async def test_one_card_per_birthday_each_acked_after_sending():
     second = birthday(id=P2, name="Ben", daysLeft=0, stage=0, age=None, key=f"{P2}:2026-12-21:0")
     bot = FakeBot()
     api = SimpleNamespace(birthdays_due=AsyncMock(return_value=due(second, BIRTHDAY)), ack_birthdays=AsyncMock(return_value=1))
-    assert await birthdays_once(bot, api, 42) == 2
+    assert await birthdays_once(bot, api, 42, app_url=APP_URL) == 2
+    assert all(buttons(m.reply_markup)[-1] == ("📱 Open People", None) for m in bot.sent)
     assert [m.text.split("\n")[0] for m in bot.sent] == [
         "🎂 <b>Ben's birthday is today!</b>",
         "🎂 <b>Anna Nováková's birthday is in 3 days</b> · Thu 24 Dec · turns 30",
@@ -241,6 +252,9 @@ def test_several_matches_become_numbers_and_the_overview_lists_what_is_coming():
     assert "🎂 <b>Birthdays</b> · next 30 days\n<b>1.</b> Anna · <i>Thu 24 Dec · turns 30</i>" in text
     assert "👋 <b>Time to catch up</b>\n<b>2.</b> Ben" in text
     assert [b[0] for b in buttons(lookup_keyboard(overview))] == ["1", "2", "↗ People"]
+    assert [b[0] for b in buttons(lookup_keyboard(overview, APP_URL))] == ["1", "2", "↗ People", "📱 Open People"]
+    # One person's card keeps its own buttons.
+    assert buttons(lookup_keyboard(PERSON, APP_URL)) == [("💬 Talked today", f"pp:tk:{P1}"), ("↗ Open", URL)]
     assert "Nobody here yet" in lookup_text({**overview, "birthdays": [], "overdue": [], "total": 0})
     assert "nobody is overdue" in lookup_text({**overview, "birthdays": [], "overdue": []})
 
@@ -251,8 +265,11 @@ async def test_slash_people_looks_up_by_name_and_alone_shows_the_overview():
     tg.api.people.assert_awaited_once_with("anna")
     sent = tg.session.last("SendMessage")
     assert sent.text.startswith("👤 <b>Anna Nováková</b>")
+    overview = {"kind": "overview", "today": "2026-12-21", "birthdays": [], "overdue": [], "total": 3, "url": "https://os.example/app/people"}
+    tg.api.people = AsyncMock(return_value=overview)
     await tg.send("/people")
     assert tg.api.people.await_args_list[-1].args == (None,)
+    assert buttons(tg.session.last("SendMessage").reply_markup)[-1] == ("📱 Open People", None)
 
 
 async def test_talked_today_logs_it_and_drops_only_that_button():

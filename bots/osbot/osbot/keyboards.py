@@ -146,7 +146,7 @@ def url_button(text: str, url: str | None) -> InlineKeyboardButton | None:
 def mini_app_url(app_url: str, start: str = "today") -> str:
     """A Mini App screen (anwar.os /tg), signed in with Telegram. `start` is a
     startapp value the site maps to a page (START_TARGETS in src/lib/telegram-mini-app.ts):
-    today, inbox, note…"""
+    today, inbox, note, trip, maintenance, people…"""
     return f"{app_url.rstrip('/')}/tg?startapp={start}"
 
 
@@ -160,6 +160,21 @@ def mini_app_button(app_url: str | None, text: str = "📱 Open Today", start: s
 def inbox_app_button(app_url: str | None) -> InlineKeyboardButton | None:
     """Opens the Inbox Mini App: sort the inbox one card at a time."""
     return mini_app_button(app_url, "📱 Open Inbox", start="inbox")
+
+
+def trip_app_button(app_url: str | None) -> InlineKeyboardButton | None:
+    """Opens the Trip Mini App: the day's plan, tickets and the packing list."""
+    return mini_app_button(app_url, "📱 Open Trip", start="trip")
+
+
+def maintenance_app_button(app_url: str | None) -> InlineKeyboardButton | None:
+    """Opens the Maintenance Mini App: Overdue and Due soon, done or snoozed in a tap."""
+    return mini_app_button(app_url, "📱 Open Maintenance", start="maintenance")
+
+
+def people_app_button(app_url: str | None) -> InlineKeyboardButton | None:
+    """Opens the People Mini App: birthdays with gift ideas, catch-ups, how to reach anyone."""
+    return mini_app_button(app_url, "📱 Open People", start="people")
 
 
 def _rows(*rows: Iterable[InlineKeyboardButton | None]) -> InlineKeyboardMarkup | None:

@@ -3,7 +3,7 @@
 ✓ Done logs the chore as done today through the web app (which moves the next
 due date on per the item's schedule) and swaps the buttons for ↩ Undo. ⏰
 snoozes it: the web app keeps the snooze and sends one more card on that day.
-↗ Open is a URL button.
+↗ Open is a URL button, 📱 Open Maintenance the Mini App (both stay after a snooze).
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ def _open_url(markup: types.InlineKeyboardMarkup | None) -> str | None:
     return None
 
 
-async def on_maintenance(callback: types.CallbackQuery, callback_data: MaintenanceCb, api: OsbotApi) -> None:
+async def on_maintenance(callback: types.CallbackQuery, callback_data: MaintenanceCb, api: OsbotApi, app_url: str | None = None) -> None:
     cb = callback_data
     if cb.action not in ("d", "u", *SNOOZE_PERIODS) or not cb.id:
         await callback.answer(texts.STALE)
@@ -58,11 +58,11 @@ async def on_maintenance(callback: types.CallbackQuery, callback_data: Maintenan
     head = card_head(card.html_text) if card is not None else ""
     if cb.action == "d":
         if card is not None:
-            await edit(card, f"{head}\n\n{done_note(data)}", done_keyboard(data))
+            await edit(card, f"{head}\n\n{done_note(data)}", done_keyboard(data, app_url))
         await callback.answer(f"✓ Done · {data.get('nextLabel') or ''}".rstrip(" ·"))
     elif cb.action == "u":
         if card is not None:
-            keyboard = maintenance_keyboard({"id": data["id"], "url": _open_url(card.reply_markup)})
+            keyboard = maintenance_keyboard({"id": data["id"], "url": _open_url(card.reply_markup)}, app_url)
             await edit(card, f"{head}\n\n{undone_note(data)}", keyboard)
         await callback.answer("↩ Undone")
     else:

@@ -31,7 +31,7 @@ async def cmd_habits(message: types.Message, api: OsbotApi) -> None:
     await message.answer(habits_text(data), reply_markup=habits_keyboard(data))
 
 
-async def on_habit(callback: types.CallbackQuery, callback_data: HabitCb, api: OsbotApi) -> None:
+async def on_habit(callback: types.CallbackQuery, callback_data: HabitCb, api: OsbotApi, app_url: str | None = None) -> None:
     card = accessible(callback)
     if card is None:
         await callback.answer(texts.TOO_OLD)
@@ -52,7 +52,7 @@ async def on_habit(callback: types.CallbackQuery, callback_data: HabitCb, api: O
         return
     if is_brief(card.text) and day == data.get("today"):
         # A tick on the morning brief keeps the brief (redrawn with the new state).
-        await brief.redraw(callback, api, toast)
+        await brief.redraw(callback, api, toast, app_url)
         return
     # Reminders and the evening nudge turn into the full card for their day.
     await edit(card, habits_text(data), habits_keyboard(data))

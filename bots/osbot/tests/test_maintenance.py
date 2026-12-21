@@ -14,7 +14,7 @@ from osbot.brief import brief_text
 from osbot.digest import weekly_text
 from osbot.maintenance import MaintenanceCb, maintenance_keyboard, maintenance_line, maintenance_once, maintenance_text, when
 
-from .conftest import Tg, bot_message, buttons, fake_api
+from .conftest import APP_URL, Tg, bot_message, buttons, fake_api
 from .test_brief import BRIEF
 from .test_digest import WEEKLY
 
@@ -93,6 +93,14 @@ def test_buttons_done_snooze_and_open():
     assert buttons(maintenance_keyboard(item(url="http://localhost/x")))[-1] == ("⏰ 1 month", f"mt:m:{M1}")
 
 
+def test_the_card_opens_the_maintenance_mini_app_next_to_the_link():
+    markup = maintenance_keyboard(ITEM, APP_URL)
+    assert buttons(markup)[-2:] == [("↗ Open", URL), ("📱 Open Maintenance", None)]
+    assert markup.inline_keyboard[-1][-1].web_app.url == "https://os.example/tg?startapp=maintenance"
+    # Mini Apps need https: none in dev.
+    assert ("📱 Open Maintenance", None) not in buttons(maintenance_keyboard(ITEM, "http://localhost:3000"))
+
+
 def test_help_mentions_maintenance():
     assert "Maintenance coming due" in texts.HELP
 
@@ -160,6 +168,13 @@ async def test_one_card_per_item_in_order_each_acked_after_sending():
     assert [c.args[0] for c in api.ack_maintenance.await_args_list] == [[ITEM["key"]], [second["key"]]]
 
 
+async def test_the_loop_sends_the_mini_app_button_with_the_app_url():
+    bot = FakeBot()
+    api = SimpleNamespace(maintenance_due=AsyncMock(return_value=due(ITEM)), ack_maintenance=AsyncMock(return_value=1))
+    assert await maintenance_once(bot, api, 42, app_url=APP_URL) == 1
+    assert ("📱 Open Maintenance", None) in buttons(bot.sent[0].reply_markup)
+
+
 async def test_nothing_due_sends_nothing_and_the_app_being_down_is_quiet():
     bot = FakeBot()
     api = SimpleNamespace(maintenance_due=AsyncMock(return_value=due()), ack_maintenance=AsyncMock())
@@ -201,7 +216,7 @@ async def test_the_due_day_card_still_goes_out_after_the_window_card():
 def card_message():
     return bot_message(
         "🚗 STK due in 30 days · 24 Dec 2026\nCar · Every 2 years",
-        reply_markup=maintenance_keyboard(ITEM).model_dump(exclude_none=True),
+        reply_markup=maintenance_keyboard(ITEM, APP_URL).model_dump(exclude_none=True),
     )
 
 
@@ -214,7 +229,8 @@ async def test_done_logs_it_and_offers_undo():
     tg.api.maintenance_done.assert_awaited_once_with(M1)
     edited = tg.session.last("EditMessageText")
     assert edited.text.endswith("\n\n<i>✓ Done · Next: 24 Nov 2028</i>")
-    assert buttons(edited.reply_markup) == [("↩ Undo", f"mt:u:{LOG}"), ("↗ Open", URL)]
+    assert buttons(edited.reply_markup) == [("↩ Undo", f"mt:u:{LOG}"), ("↗ Open", URL), ("📱 Open Maintenance", None)]
+    assert edited.reply_markup.inline_keyboard[-1][0].web_app.url == "https://os.example/tg?startapp=maintenance"
     assert tg.toast().text == "✓ Done · Next: 24 Nov 2028"
 
 
@@ -229,7 +245,7 @@ async def test_undo_puts_the_date_back_and_the_buttons_too():
     edited = tg.session.last("EditMessageText")
     assert "✓ Done" not in edited.text
     assert edited.text.endswith("<i>↩ Undone · due Thu 24 Dec 2026 again</i>")
-    assert buttons(edited.reply_markup) == buttons(maintenance_keyboard(ITEM))
+    assert buttons(edited.reply_markup) == buttons(maintenance_keyboard(ITEM, APP_URL))
     assert tg.toast().text == "↩ Undone"
 
 
@@ -240,7 +256,8 @@ async def test_snooze_a_week_or_a_month_keeps_only_the_link():
     tg.api.maintenance_snooze.assert_awaited_once_with(M1, "month")
     edited = tg.session.last("EditMessageText")
     assert edited.text.endswith("<i>⏰ Snoozed until 1 Dec · I'll remind you then at 10:00</i>")
-    assert buttons(edited.reply_markup) == [("↗ Open", URL)]
+    # The links stay: ↗ Open and 📱 Open Maintenance.
+    assert buttons(edited.reply_markup) == [("↗ Open", URL), ("📱 Open Maintenance", None)]
     assert tg.toast().text == "⏰ Until 1 Dec"
 
     tg = Tg(fake_api(maintenance_snooze=AsyncMock(return_value=snoozed)))
@@ -255,7 +272,7 @@ async def test_done_on_a_deleted_item_explains_and_drops_the_buttons():
     assert toast.show_alert is True
     assert "doesn't exist anymore" in toast.text
     assert not tg.session.of("EditMessageText")
-    assert buttons(tg.session.last("EditMessageReplyMarkup").reply_markup) == [("↗ Open", URL)]
+    assert buttons(tg.session.last("EditMessageReplyMarkup").reply_markup) == [("↗ Open", URL), ("📱 Open Maintenance", None)]
 
 
 async def test_an_unknown_action_is_stale():

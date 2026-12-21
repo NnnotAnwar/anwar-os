@@ -67,6 +67,8 @@ export type TelegramWebApp = {
   setBottomBarColor?(color: string): void
   disableVerticalSwipes?(): void
   openLink(url: string, options?: { try_instant_view?: boolean }): void
+  /** A t.me link, opened inside Telegram itself (6.1+). */
+  openTelegramLink?(url: string): void
   showConfirm(message: string, callback: (ok: boolean) => void): void
   onEvent(event: string, handler: () => void): void
   offEvent(event: string, handler: () => void): void

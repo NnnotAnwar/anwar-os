@@ -36,7 +36,7 @@ from .digest import money
 from .fmt import esc, plural, truncate
 from .goals import goals_line
 from .habits import habit_button
-from .keyboards import TaskCb, url_button
+from .keyboards import TaskCb, trip_app_button, url_button
 from .loops import every_minute
 from .maintenance import maintenance_line
 from .tg import send_card
@@ -223,8 +223,8 @@ def _brief_text(data: dict[str, Any], *, footer: str | None, plan: bool) -> str:
     return "\n".join(lines)
 
 
-def brief_keyboard(data: dict[str, Any]) -> InlineKeyboardMarkup:
-    """Task numbers, habit buttons, then ↗ Today and 🔄 Refresh."""
+def brief_keyboard(data: dict[str, Any], app_url: str | None = None) -> InlineKeyboardMarkup:
+    """Task numbers, habit buttons, 📱 Open Trip during a trip (https only), then ↗ Today and 🔄 Refresh."""
     rows: list[list[InlineKeyboardButton]] = []
     numbers = [
         InlineKeyboardButton(text=str(n), callback_data=TaskCb(action="open", id=task["id"], page=0).pack())
@@ -235,6 +235,9 @@ def brief_keyboard(data: dict[str, Any]) -> InlineKeyboardMarkup:
     habits = data.get("habits") or {}
     buttons = [habit_button(habit, habits["date"]) for habit in habits.get("habits") or []]
     rows += [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
+    trip = trip_app_button(app_url) if data.get("trip") else None
+    if trip:
+        rows.append([trip])
     last = [b for b in [url_button("↗ Today", data.get("url"))] if b]
     last.append(InlineKeyboardButton(text="🔄 Refresh", callback_data=BriefCb(action="ref").pack()))
     rows.append(last)
@@ -251,7 +254,7 @@ class BriefMemory:
     sent_date: str | None = None
 
 
-async def brief_once(bot: Any, api: Any, chat_id: int, memory: BriefMemory | None = None) -> bool:
+async def brief_once(bot: Any, api: Any, chat_id: int, memory: BriefMemory | None = None, app_url: str | None = None) -> bool:
     """Sends the morning brief when the web app says it is due, then acks it. True when sent."""
     memory = memory if memory is not None else BriefMemory()
     try:
@@ -264,7 +267,7 @@ async def brief_once(bot: Any, api: Any, chat_id: int, memory: BriefMemory | Non
     if not due.get("due") or not brief or not date or memory.sent_date == date:
         return False
     try:
-        await send_card(bot, chat_id, brief_text(brief), brief_keyboard(brief))
+        await send_card(bot, chat_id, brief_text(brief), brief_keyboard(brief, app_url))
     except Exception:
         log.warning("could not send the morning brief", exc_info=True)
         return False  # not acked: retried next minute, until its window closes
@@ -277,5 +280,5 @@ async def brief_once(bot: Any, api: Any, chat_id: int, memory: BriefMemory | Non
     return True
 
 
-def brief_task(bot: Any, api: Any, chat_id: int, memory: BriefMemory) -> asyncio.Task:
-    return asyncio.create_task(every_minute(lambda: brief_once(bot, api, chat_id, memory), name="brief"), name="brief")
+def brief_task(bot: Any, api: Any, chat_id: int, memory: BriefMemory, app_url: str | None = None) -> asyncio.Task:
+    return asyncio.create_task(every_minute(lambda: brief_once(bot, api, chat_id, memory, app_url), name="brief"), name="brief")
