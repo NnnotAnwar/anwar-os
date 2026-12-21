@@ -73,6 +73,7 @@ Everything private stays private; what's public is chosen item by item.
 | Budget | Accounts, categories, monthly limits per category, plans, goals, subscriptions and recurring payments; a money-flow (Sankey) chart from income to spending |
 | Weather | Now, the rest of today by the hour and the next days (Open-Meteo, cached) for a chosen place; a Today tile and a line in the morning brief |
 | Documents | Passports, permits, licences and insurance with expiry reminders; a phone scanner that straightens the card and reads dates and MRZ |
+| Maintenance | The recurring grown-up chores (car, home, health, money, admin): every N days / weeks / months / years from the last time, a fixed day each year, or once. ✓ Done logs the date, cost, note and a receipt from Files and moves the next date on (with Undo), and can log the cost in Budget; snooze a week or a month, or skip a cycle. Overdue / Due soon (with document expiries and Budget payments shown read-only, linked to their modules) / Later, by category and the next 12 months. Starter templates for Czech chores (insurance, STK and emissions, the e-vignette, boiler service, smoke detectors, the tax return, the dentist), added only when you tap Add. Telegram reminders before each is due and on the day, with ✓ Done and ⏰ Snooze |
 | Habits | Daily habits on chosen weekdays with streaks, ticked off on Today or in Telegram |
 | Journal | One line a day with a mood; a year heatmap, and on a phone a date field to open any past day |
 | Analytics | Views of the public site without cookies; on a phone the 90-day chart groups by week and a tap shows the count; a Shiftella tab with how many devices open the Shiftella app (platforms, countries, systems, app versions), from Shiftella's anonymous counts |
@@ -96,10 +97,11 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
   the Inbox with the transcript shown, or go to the assistant when captioned `/ask`, and so
   does a photo captioned `/ask` (seen for that answer only, never stored); `/ask` the AI
   assistant (one ongoing chat, shared with the app; every change waits for ✅ Confirm,
-  `/new` starts over); `/find` searches the whole app (a number opens the result); inline mode, owner only: `@osbot coffee` in any chat shares a link, a published note, a public project, `/cv` or `/now` as its URL, or a private note, idea or task as text (never documents, files, budget, journal, inbox or feedback); `/today`;
+  `/new` starts over); `/find` searches the whole app (a number opens the result); inline mode, owner only: `@osbot coffee` in any chat shares a link, a published note, a public project, `/cv` or `/now` as its URL, or a private note, idea or task as text (never documents, maintenance, files, budget, journal, inbox or feedback); `/today`;
   `/habits` with one-tap check-offs and habit reminders; `/goals` with progress bars and
   +1 / Set… for goals that count a number (and a goals line in the brief and the weekly
-  review); calendar reminders with
+  review); maintenance reminders before a chore is due and on the day (✓ Done with ↩ Undo,
+  ⏰ 1 week / 1 month), and a 🔧 line in the brief and the weekly review; calendar reminders with
   snooze; a reminder at a task's time (✓ Done, ⏭ Tomorrow, 💤 snooze, each with ↩ Undo); new-feedback and contact-form alerts; `/week` and the Sunday
   review; `/month` and last month's report (with its PDF) on the 1st; the weather in
   the morning brief, and a short AI "Plan for today" under it (2–4 lines Claude writes once
