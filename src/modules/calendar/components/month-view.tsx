@@ -6,7 +6,7 @@ import { monthGrid, sameDay } from "../lib/days"
 import { formatClock } from "../lib/format"
 import { formatIsoDate, wallClock, weekdayOf, type LocalDate } from "../lib/zoned"
 import type { DayTask, Occurrence } from "../schema"
-import { TaskMark } from "./day-task"
+import { DayItemMark, dayItemLabel } from "./day-task"
 import { CategoryDot } from "./event-row"
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -40,7 +40,7 @@ export function MonthView({
   onMove: (key: string, shift: boolean) => void
   onAdd: (date: LocalDate) => void
   onOpen: (eventId: string) => void
-  onOpenTask: (taskId: string) => void
+  onOpenTask: (task: DayTask) => void
   /** Changes when keyboard navigation should pull focus to the selected day. */
   focusKey: number
 }) {
@@ -89,13 +89,15 @@ export function MonthView({
             const iso = formatIsoDate(day)
             const events = byDay.get(iso) ?? []
             const tasks = tasksByDay.get(iso) ?? []
+            const birthdays = tasks.filter((t) => t.birthday).length
             // Up to three titles: events first, then tasks; the rest is "+N more".
             const shownEvents = events.slice(0, 3)
             const shownTasks = tasks.slice(0, 3 - shownEvents.length)
             const hidden = events.length + tasks.length - shownEvents.length - shownTasks.length
             const counts = [
               events.length ? `${events.length} ${events.length === 1 ? "event" : "events"}` : "",
-              tasks.length ? `${tasks.length} ${tasks.length === 1 ? "task" : "tasks"}` : "",
+              birthdays ? `${birthdays} ${birthdays === 1 ? "birthday" : "birthdays"}` : "",
+              tasks.length - birthdays ? `${tasks.length - birthdays} ${tasks.length - birthdays === 1 ? "task" : "tasks"}` : "",
             ].filter(Boolean)
             const inMonth = day.month === anchor.month
             const isToday = sameDay(day, today)
@@ -138,7 +140,7 @@ export function MonthView({
                         <CategoryDot key={o.key} category={o.category} className="size-1.5" />
                       ))}
                       {tasks.slice(0, Math.max(0, 4 - events.length)).map((t) => (
-                        <TaskMark key={t.id} done={t.done} overdue={Boolean(t.overdueSince)} className="size-1.5 border" />
+                        <DayItemMark key={t.id} item={t} size="dot" />
                       ))}
                     </span>
                   )}
@@ -168,14 +170,14 @@ export function MonthView({
                         <button
                           type="button"
                           tabIndex={-1}
-                          aria-label={`Open task ${t.title}`}
-                          onClick={() => onOpenTask(t.id)}
+                          aria-label={dayItemLabel(t)}
+                          onClick={() => onOpenTask(t)}
                           className={cn(
                             "text-caption pointer-events-auto flex w-full items-center gap-1 truncate rounded-md px-1 py-0.5 text-left hover:bg-white/60 dark:hover:bg-white/10",
                             (!inMonth || t.done) && "opacity-60",
                           )}
                         >
-                          <TaskMark done={t.done} overdue={Boolean(t.overdueSince)} className="size-2.5 border" />
+                          <DayItemMark item={t} size="small" />
                           {t.time && <span className="shrink-0 text-muted-foreground tabular-nums">{t.time}</span>}
                           <span className={cn("truncate", t.done && "line-through")}>{t.title}</span>
                         </button>

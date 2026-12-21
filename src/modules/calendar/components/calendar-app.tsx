@@ -18,7 +18,7 @@ import type { DayTask, FeedInfo, Occurrence } from "../schema"
 import type { Subscription } from "../subscriptions"
 import { createEvent, deleteEvent, getEvent, updateEvent } from "../server-actions"
 import { AgendaView, NowLine } from "./agenda-view"
-import { DayTaskRow, sortDayTasks, taskHref } from "./day-task"
+import { DayTaskRow, dayItemHref, sortDayTasks } from "./day-task"
 import { draftFields, EventEditor, type EditorState } from "./event-editor"
 import { EventRow } from "./event-row"
 import { FeedDialog } from "./feed-dialog"
@@ -34,7 +34,7 @@ type Props = {
   timezone: string
   locale: string
   occurrences: Occurrence[]
-  /** Tasks due in the range, shown on their days. */
+  /** Tasks due in the range, and People's birthdays, shown on their days. */
   tasks: DayTask[]
   openEventId: string | null
   openNew: boolean
@@ -83,7 +83,7 @@ export function CalendarApp(props: Props) {
     for (const [day, list] of map) map.set(day, sortDayTasks(list))
     return map
   }, [props.tasks])
-  const openTask = (id: string) => router.push(taskHref(id))
+  const openTask = (task: DayTask) => router.push(dayItemHref(task))
   const zones = useMemo(() => {
     try {
       return Intl.supportedValuesOf("timeZone")
@@ -431,7 +431,7 @@ export function CalendarApp(props: Props) {
                 })}
                 {dayTasks.length > 0 && (
                   <li className={cn("text-micro px-2 text-muted-foreground", dayEvents.length > 0 && "pt-2")}>
-                    Tasks
+                    {dayTasks.every((t) => t.birthday) ? "Birthdays" : dayTasks.some((t) => t.birthday) ? "Birthdays and tasks" : "Tasks"}
                   </li>
                 )}
                 {dayTasks.map((t) => (
