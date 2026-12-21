@@ -26,6 +26,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from .fmt import day_label, esc, iso_day, local, plural, truncate
 from .goals import goals_line
 from .keyboards import url_button
+from .loans import loans_line
 from .loops import every_minute
 from .maintenance import maintenance_line
 from .tg import send_card
@@ -227,6 +228,7 @@ def weekly_text(data: dict[str, Any], *, footer: str | None = None) -> str:
     if counts:
         lines += ["", "📥 <b>New this week</b> · " + " · ".join(counts)]
     lines += maintenance_line(data.get("maintenance"), weekly=True)
+    lines += loans_line(data.get("loans"))
     lines += goals_line(data.get("goals"))
 
     if footer:

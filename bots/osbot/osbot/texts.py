@@ -51,6 +51,7 @@ HELP = (
     "/event <i>text</i> · add to the calendar: <code>/event Dentist tue 14-15:30</code>\n"
     "/note, /idea, /link <i>text</i> · save straight there\n"
     "/save <i>text</i> · save to the Inbox\n"
+    "/lent, /borrowed <i>who what</i> · note something lent or borrowed: <code>/lent Petr drill</code>, <code>/borrowed Anna 500 czk</code>\n"
     "<i>Any of these without text asks for it.</i>\n\n"
     "<b>Ask</b>\n"
     "/ask <i>question</i> · ask the AI assistant about your tasks, calendar, money and notes, or have it add things; "
@@ -86,6 +87,7 @@ HELP = (
     "🎂 Birthdays 3 days ahead and on the day at 10:00, with your gift ideas\n"
     "👋 Time to catch up, Saturdays at 11:00, when someone is past how often you want to talk\n"
     "🔧 Maintenance coming due (STK, boiler service, tax return…), with ✓ Done and ⏰ Snooze\n"
+    "🤝 Something lent or borrowed that should be back by now, at 10:00, with ✓ Returned and ⏰ 1 week\n"
     "🧳 The evening before a trip: packing, the first thing on the plan and document warnings"
 )
 
@@ -156,6 +158,9 @@ KIND_EMOJI = {
     "event": "📅",
     "book": "📖",
     "film": "🎬",
+    # Lent & borrowed (loans.py): the capture buttons read "🤝 Lent" and "↩ Borrowed".
+    "lent": "🤝",
+    "borrowed": "↩",
     # Inline mode (inline.py): a published note, a public project, a public page (/cv, /now).
     "article": "📰",
     "project": "🗂",
@@ -180,6 +185,8 @@ PROMPTS: dict[str, tuple[str, str, str]] = {
     "idea": ("💡 New idea", "What's the idea?", "Idea"),
     "event": ("📅 New event", "What and when? “Dentist tue 14:00”, “Gym 22.12 18-19:30”.", "Event"),
     "save": ("📥 Save to Inbox", "What should I save?", "Anything"),
+    "lent": ("🤝 Lent", "To whom, and what? “Petr drill”, “Anna 500 czk”.", "Petr drill"),
+    "borrowed": ("↩ Borrowed", "From whom, and what? “Anna 500 czk”, “Petr ladder”.", "Anna 500 czk"),
 }
 
 
@@ -207,7 +214,7 @@ def saved_text(result: dict[str, Any], label: str | None = None) -> str:
     if result.get("duplicate"):
         head = "Already saved"
     else:
-        head = {"inbox": "Saved to Inbox", "task": "Task added"}.get(kind) or f"{label or kind.capitalize()} saved"
+        head = {"inbox": "Saved to Inbox", "task": "Task added", "lent": "Lent out", "borrowed": "Borrowed"}.get(kind) or f"{label or kind.capitalize()} saved"
     return f"{kind_emoji(kind)} <b>{head}</b>\n{title}" if title else f"{kind_emoji(kind)} <b>{head}</b>"
 
 
