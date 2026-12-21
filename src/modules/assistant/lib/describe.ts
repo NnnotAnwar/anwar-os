@@ -12,6 +12,7 @@ const NOUNS: Record<string, [singular: string, plural: string]> = {
   files: ["file", "files"],
   projects: ["project", "projects"],
   goals: ["goal", "goals"],
+  media: ["book or film", "books & films"],
   feedback: ["feedback", "feedback"],
   cv: ["CV", "CV"],
   bots: ["bot", "bots"],

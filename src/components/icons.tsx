@@ -236,6 +236,11 @@ export const Envelope = bold(P.Envelope)
 export const ArrowBendUpLeft = bold(P.ArrowBendUpLeft)
 // journal
 export const BookOpenText = bold(P.BookOpenText)
+// media (books & films)
+export const Books = bold(P.Books)
+export const BookOpen = bold(P.BookOpen)
+export const FilmSlate = bold(P.FilmSlate)
+export const Television = bold(P.TelevisionSimple)
 // documents
 export const Stamp = bold(P.Stamp)
 export const IdentificationBadge = bold(P.IdentificationBadge)
