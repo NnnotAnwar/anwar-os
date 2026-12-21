@@ -5,7 +5,7 @@ import { and, asc, eq, gte, ilike, inArray, isNotNull, lt, or } from "drizzle-or
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import type { Tx } from "@/db"
-import { calendarEvents, calendarFeedTokens, calendarReminders, calendarSubscriptions } from "@/db/schema"
+import { calendarEvents, calendarFeedTokens, calendarReminders, calendarSubscriptions, tripsTrips } from "@/db/schema"
 import { likeContains } from "@/lib/sql-like"
 import { describeRecurrence, expandEvent, parseRRule } from "./lib/recurrence"
 import {
@@ -67,10 +67,17 @@ export function occurrencesOf(events: EventRecord[], from: Date, to: Date): Occu
   )
 }
 
-/** An event copied from a subscribed calendar is changed in its source, not here. */
+/** The trip that owns an event (Trips keeps its all-day span in step), or null. */
+async function owningTrip(tx: Tx, id: string) {
+  const [trip] = await tx.select({ id: tripsTrips.id, name: tripsTrips.name }).from(tripsTrips).where(eq(tripsTrips.calendarEventId, id))
+  return trip ?? null
+}
+
+/** An event copied from a subscribed calendar is changed in its source, and a trip's in Trips, not here. */
 async function refuseImported(tx: Tx, id: string) {
   const [row] = await tx.select({ subscriptionId: calendarEvents.subscriptionId }).from(calendarEvents).where(eq(calendarEvents.id, id))
   if (row?.subscriptionId) throw new EventInputError("This event comes from a subscribed calendar. Change it there; it updates here within 15 minutes.")
+  if (await owningTrip(tx, id)) throw new EventInputError("This event is a trip's. Change the trip's dates in Trips; the calendar follows.")
 }
 
 /** Events that could overlap [from, to): one-offs that do, and every series that started before `to`. */
@@ -133,11 +140,13 @@ export const actions = {
         const [source] = row.subscriptionId
           ? await tx.select({ name: calendarSubscriptions.name }).from(calendarSubscriptions).where(eq(calendarSubscriptions.id, row.subscriptionId))
           : []
+        const trip = await owningTrip(tx, id)
         return {
           id: row.id,
           ...toEventFields({ ...row, reminders: reminders.map((r) => r.minutes) }),
           recurrenceText: rule ? describeRecurrence(rule, "en", row.allDay, row.timezone) : null,
           source: row.subscriptionId ? { subscriptionId: row.subscriptionId, name: source?.name ?? "a subscribed calendar" } : null,
+          trip,
         }
       }),
   }),

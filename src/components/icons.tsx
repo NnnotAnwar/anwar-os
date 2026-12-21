@@ -252,3 +252,9 @@ export const Bug = bold(P.Bug)
 export const ClockCounterClockwise = bold(P.ClockCounterClockwise)
 // public site: Buy Me a Coffee
 export const Coffee = bold(P.Coffee)
+// trips
+export const SuitcaseRolling = bold(P.SuitcaseRolling)
+export const Bed = bold(P.Bed)
+export const Train = bold(P.Train)
+export const Ticket = bold(P.Ticket)
+export const Backpack = bold(P.Backpack)

@@ -228,6 +228,8 @@ export type EventDetail = EventFields & {
   recurrenceText: string | null
   /** Copied from a subscribed calendar: edit it there. */
   source: { subscriptionId: string; name: string } | null
+  /** A trip's all-day span (Trips owns it): change the trip instead. */
+  trip: { id: string; name: string } | null
 }
 
 export type FeedInfo = { url: string; createdAt: string } | null
