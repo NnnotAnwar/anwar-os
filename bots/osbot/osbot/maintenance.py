@@ -10,7 +10,8 @@ acknowledged, so it goes out once also across restarts (osbot_deliveries, kind
 "maintenance").
 
 A card: "🚗 STK due in 30 days · 24 Dec 2026" with ✓ Done (logs it today and
-moves the next due date on, with ↩ Undo), ⏰ 1 week, ⏰ 1 month and ↗ Open.
+moves the next due date on, with ↩ Undo), ⏰ 1 week, ⏰ 1 month, ↗ Open and
+📱 Open Maintenance (the Mini App, https only).
 
 Also the 🔧 line of the morning brief (due today or overdue) and of the weekly
 review (due by the end of next week).
@@ -26,7 +27,7 @@ from aiogram.filters.callback_data import CallbackData
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from .fmt import day_label, esc, iso_day, truncate
-from .keyboards import url_button
+from .keyboards import maintenance_app_button, url_button
 from .loops import every_minute
 from .tg import send_card
 
@@ -78,8 +79,8 @@ def _button(text: str, data: CallbackData) -> InlineKeyboardButton:
     return InlineKeyboardButton(text=text, callback_data=data.pack())
 
 
-def maintenance_keyboard(item: dict[str, Any]) -> InlineKeyboardMarkup:
-    """✓ Done · ⏰ 1 week · ⏰ 1 month, then ↗ Open."""
+def maintenance_keyboard(item: dict[str, Any], app_url: str | None = None) -> InlineKeyboardMarkup:
+    """✓ Done · ⏰ 1 week · ⏰ 1 month, then ↗ Open and 📱 Open Maintenance."""
     item_id = item["id"]
     rows = [
         [
@@ -88,21 +89,25 @@ def maintenance_keyboard(item: dict[str, Any]) -> InlineKeyboardMarkup:
             _button("⏰ 1 month", MaintenanceCb(action="m", id=item_id)),
         ]
     ]
-    link = url_button("↗ Open", item.get("url"))
-    if link:
-        rows.append([link])
+    links = [b for b in (url_button("↗ Open", item.get("url")), maintenance_app_button(app_url)) if b]
+    if links:
+        rows.append(links)
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def done_keyboard(data: dict[str, Any]) -> InlineKeyboardMarkup:
-    """After ✓ Done: ↩ Undo (when the app returned the history entry) and ↗ Open."""
+def done_keyboard(data: dict[str, Any], app_url: str | None = None) -> InlineKeyboardMarkup:
+    """After ✓ Done: ↩ Undo (when the app returned the history entry), ↗ Open and 📱 Open Maintenance."""
     row = []
     if data.get("logId"):
         row.append(_button("↩ Undo", MaintenanceCb(action="u", id=data["logId"])))
     link = url_button("↗ Open", data.get("url"))
     if link:
         row.append(link)
-    return InlineKeyboardMarkup(inline_keyboard=[row] if row else [])
+    rows = [row] if row else []
+    mini_app = maintenance_app_button(app_url)
+    if mini_app:
+        rows.append([mini_app])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def card_head(text: str) -> str:
@@ -145,7 +150,7 @@ def maintenance_line(summary: dict[str, Any] | None, *, weekly: bool = False) ->
     return ["", line]
 
 
-async def maintenance_once(bot: Any, api: Any, chat_id: int, sent: set[str] | None = None) -> int:
+async def maintenance_once(bot: Any, api: Any, chat_id: int, sent: set[str] | None = None, app_url: str | None = None) -> int:
     """Sends the due reminder cards, one per item, each acked after it's sent. Returns how many.
 
     `sent` remembers the keys sent by this process, so a failing ack doesn't repeat a card every
@@ -163,7 +168,7 @@ async def maintenance_once(bot: Any, api: Any, chat_id: int, sent: set[str] | No
         if not key or key in sent:
             continue
         try:
-            await send_card(bot, chat_id, maintenance_text(item), maintenance_keyboard(item))
+            await send_card(bot, chat_id, maintenance_text(item), maintenance_keyboard(item, app_url))
         except Exception:
             log.warning("could not send a maintenance reminder", exc_info=True, extra={"item_id": item.get("id")})
             continue  # not acked: retried next minute
@@ -176,6 +181,8 @@ async def maintenance_once(bot: Any, api: Any, chat_id: int, sent: set[str] | No
     return count
 
 
-def maintenance_task(bot: Any, api: Any, chat_id: int) -> asyncio.Task:
+def maintenance_task(bot: Any, api: Any, chat_id: int, app_url: str | None = None) -> asyncio.Task:
     sent: set[str] = set()
-    return asyncio.create_task(every_minute(lambda: maintenance_once(bot, api, chat_id, sent), name="maintenance"), name="maintenance")
+    return asyncio.create_task(
+        every_minute(lambda: maintenance_once(bot, api, chat_id, sent, app_url), name="maintenance"), name="maintenance"
+    )

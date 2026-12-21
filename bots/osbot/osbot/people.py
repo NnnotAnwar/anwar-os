@@ -10,7 +10,8 @@ birthday is still ahead; a birthday missed on the day is skipped, never
 
 The card: "🎂 Anna's birthday is in 3 days · Thu 24 Dec · turns 30", the open
 gift ideas (a linked idea opens its shop page), ↗ Open and, on the day,
-💬 Talked today.
+💬 Talked today, then 📱 Open People (the Mini App, https only; also under the
+nudge and the /people overview).
 
 The nudge: Saturdays from 11:00 (owner's time, until 3 hours later), once a
 week and only when someone is past the cadence set on them: "👋 Time to catch
@@ -34,7 +35,7 @@ from aiogram.filters.callback_data import CallbackData
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from .fmt import esc, plural, truncate
-from .keyboards import url_button
+from .keyboards import people_app_button, url_button
 from .loops import every_minute
 from .tg import send_card
 
@@ -113,14 +114,15 @@ def birthday_text(item: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def birthday_keyboard(item: dict[str, Any]) -> InlineKeyboardMarkup | None:
+def birthday_keyboard(item: dict[str, Any], app_url: str | None = None) -> InlineKeyboardMarkup | None:
     row = [b for b in [url_button("↗ Open", item.get("url"))] if b]
     if int(item.get("daysLeft") or 0) <= 0:
         row.append(_talked_button(item["id"], f"💬 Wished {truncate(first_name(str(item['name'])), 16)}"))
-    return InlineKeyboardMarkup(inline_keyboard=[row]) if row else None
+    rows = [r for r in (row, [b for b in [people_app_button(app_url)] if b]) if r]
+    return InlineKeyboardMarkup(inline_keyboard=rows) if rows else None
 
 
-async def birthdays_once(bot: Any, api: Any, chat_id: int, sent: set[str] | None = None) -> int:
+async def birthdays_once(bot: Any, api: Any, chat_id: int, sent: set[str] | None = None, app_url: str | None = None) -> int:
     """Sends the due birthday cards, one per person, each acked after it's sent. Returns how many.
 
     `sent` remembers the keys sent by this process, so a failing ack doesn't repeat a card every minute.
@@ -137,7 +139,7 @@ async def birthdays_once(bot: Any, api: Any, chat_id: int, sent: set[str] | None
         if not key or key in sent:
             continue
         try:
-            await send_card(bot, chat_id, birthday_text(item), birthday_keyboard(item))
+            await send_card(bot, chat_id, birthday_text(item), birthday_keyboard(item, app_url))
         except Exception:
             log.warning("could not send a birthday reminder", exc_info=True, extra={"person_id": item.get("id")})
             continue  # not acked: retried next minute
@@ -168,12 +170,17 @@ def nudge_text(data: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def nudge_keyboard(data: dict[str, Any]) -> InlineKeyboardMarkup:
+def _people_links(url: str | None, app_url: str | None) -> list[InlineKeyboardButton]:
+    """↗ People (anwar.os) and 📱 Open People (the Mini App), whichever there are."""
+    return [b for b in (url_button("↗ People", url), people_app_button(app_url)) if b]
+
+
+def nudge_keyboard(data: dict[str, Any], app_url: str | None = None) -> InlineKeyboardMarkup:
     talked = [_talked_button(p["id"], f"💬 {truncate(first_name(str(p['name'])), 18)}") for p in data.get("people") or [] if p.get("id")]
     rows = [talked[i : i + PER_ROW] for i in range(0, len(talked), PER_ROW)]
-    people_button = url_button("↗ People", data.get("url"))
-    if people_button:
-        rows.append([people_button])
+    links = _people_links(data.get("url"), app_url)
+    if links:
+        rows.append(links)
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -184,7 +191,7 @@ class NudgeMemory:
     sent_week: str | None = None
 
 
-async def nudge_once(bot: Any, api: Any, chat_id: int, memory: NudgeMemory | None = None) -> bool:
+async def nudge_once(bot: Any, api: Any, chat_id: int, memory: NudgeMemory | None = None, app_url: str | None = None) -> bool:
     """Sends the Saturday nudge when the web app says it is due, then acks it. True when sent."""
     memory = memory if memory is not None else NudgeMemory()
     try:
@@ -196,7 +203,7 @@ async def nudge_once(bot: Any, api: Any, chat_id: int, memory: NudgeMemory | Non
     if not data.get("due") or not data.get("people") or not week or memory.sent_week == week:
         return False
     try:
-        await send_card(bot, chat_id, nudge_text(data), nudge_keyboard(data))
+        await send_card(bot, chat_id, nudge_text(data), nudge_keyboard(data, app_url))
     except Exception:
         log.warning("could not send the people nudge", exc_info=True)
         return False
@@ -208,12 +215,12 @@ async def nudge_once(bot: Any, api: Any, chat_id: int, memory: NudgeMemory | Non
     return True
 
 
-def people_tasks(bot: Any, api: Any, chat_id: int) -> list[asyncio.Task]:
+def people_tasks(bot: Any, api: Any, chat_id: int, app_url: str | None = None) -> list[asyncio.Task]:
     sent: set[str] = set()
     memory = NudgeMemory()
     return [
-        asyncio.create_task(every_minute(lambda: birthdays_once(bot, api, chat_id, sent), name="birthdays"), name="birthdays"),
-        asyncio.create_task(every_minute(lambda: nudge_once(bot, api, chat_id, memory), name="people-nudge"), name="people-nudge"),
+        asyncio.create_task(every_minute(lambda: birthdays_once(bot, api, chat_id, sent, app_url), name="birthdays"), name="birthdays"),
+        asyncio.create_task(every_minute(lambda: nudge_once(bot, api, chat_id, memory, app_url), name="people-nudge"), name="people-nudge"),
     ]
 
 
@@ -310,7 +317,9 @@ def lookup_text(data: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def lookup_keyboard(data: dict[str, Any]) -> InlineKeyboardMarkup | None:
+def lookup_keyboard(data: dict[str, Any], app_url: str | None = None) -> InlineKeyboardMarkup | None:
+    """One person: 💬 Talked today and ↗ Open. The overview and matches: a number per person,
+    then ↗ People and 📱 Open People."""
     kind = data.get("kind")
     if kind == "person":
         return person_keyboard(data["person"])
@@ -321,9 +330,9 @@ def lookup_keyboard(data: dict[str, Any]) -> InlineKeyboardMarkup | None:
         if p.get("id")
     ]
     rows = [numbers[i : i + 5] for i in range(0, len(numbers), 5)]
-    people_button = url_button("↗ People", data.get("url"))
-    if people_button:
-        rows.append([people_button])
+    links = _people_links(data.get("url"), app_url)
+    if links:
+        rows.append(links)
     return InlineKeyboardMarkup(inline_keyboard=rows) if rows else None
 
 

@@ -10,9 +10,11 @@ trip moved to other dates gets a new card).
 
 A card: "🧳 Lisbon tomorrow · 1–8 May 2027", the packing progress, the first
 thing on the plan, and any document warning (names and dates only), with
-↗ Open. Trips are private: no inline mode, no public links.
+↗ Open and 📱 Open Trip (the Trip Mini App, https only). Trips are private:
+no inline mode, no public links.
 
-During a trip the morning brief adds "🧳 Lisbon · Day 3 of 8" and today's plan.
+During a trip the morning brief adds "🧳 Lisbon · Day 3 of 8" and today's plan
+(and its keyboard 📱 Open Trip, brief.py).
 """
 
 from __future__ import annotations
@@ -24,7 +26,7 @@ from typing import Any
 from aiogram.types import InlineKeyboardMarkup
 
 from .fmt import esc, truncate
-from .keyboards import url_button
+from .keyboards import trip_app_button, url_button
 from .loops import every_minute
 from .tg import send_card
 
@@ -78,9 +80,10 @@ def trip_text(item: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def trip_keyboard(item: dict[str, Any]) -> InlineKeyboardMarkup | None:
-    button = url_button("↗ Open", item.get("url"))
-    return InlineKeyboardMarkup(inline_keyboard=[[button]]) if button else None
+def trip_keyboard(item: dict[str, Any], app_url: str | None = None) -> InlineKeyboardMarkup | None:
+    """↗ Open (the trip in anwar.os) and 📱 Open Trip (the Mini App, https only)."""
+    row = [b for b in (url_button("↗ Open", item.get("url")), trip_app_button(app_url)) if b]
+    return InlineKeyboardMarkup(inline_keyboard=[row]) if row else None
 
 
 def trip_brief_lines(trip: dict[str, Any] | None) -> list[str]:
@@ -103,7 +106,7 @@ def trip_brief_lines(trip: dict[str, Any] | None) -> list[str]:
     return lines
 
 
-async def trips_once(bot: Any, api: Any, chat_id: int, sent: set[str] | None = None) -> int:
+async def trips_once(bot: Any, api: Any, chat_id: int, sent: set[str] | None = None, app_url: str | None = None) -> int:
     """Sends the due departure cards, each acked after it's sent. Returns how many.
 
     `sent` remembers the keys sent by this process, so a failing ack doesn't repeat a card every
@@ -121,7 +124,7 @@ async def trips_once(bot: Any, api: Any, chat_id: int, sent: set[str] | None = N
         if not key or key in sent:
             continue
         try:
-            await send_card(bot, chat_id, trip_text(item), trip_keyboard(item))
+            await send_card(bot, chat_id, trip_text(item), trip_keyboard(item, app_url))
         except Exception:
             log.warning("could not send a trip reminder", exc_info=True, extra={"trip_id": item.get("id")})
             continue  # not acked: retried next minute
@@ -134,6 +137,6 @@ async def trips_once(bot: Any, api: Any, chat_id: int, sent: set[str] | None = N
     return count
 
 
-def trips_task(bot: Any, api: Any, chat_id: int) -> asyncio.Task:
+def trips_task(bot: Any, api: Any, chat_id: int, app_url: str | None = None) -> asyncio.Task:
     sent: set[str] = set()
-    return asyncio.create_task(every_minute(lambda: trips_once(bot, api, chat_id, sent), name="trips"), name="trips")
+    return asyncio.create_task(every_minute(lambda: trips_once(bot, api, chat_id, sent, app_url), name="trips"), name="trips")

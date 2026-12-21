@@ -20,7 +20,7 @@ MAX_QUERY = 100
 TOO_LONG = f"✋ <b>That's too long to look for</b>\nUp to {MAX_QUERY} characters."
 
 
-async def cmd_people(message: types.Message, command: CommandObject, api: OsbotApi) -> None:
+async def cmd_people(message: types.Message, command: CommandObject, api: OsbotApi, app_url: str | None = None) -> None:
     query = (command.args or "").strip()
     if len(query) > MAX_QUERY:
         await message.reply(TOO_LONG)
@@ -31,10 +31,10 @@ async def cmd_people(message: types.Message, command: CommandObject, api: OsbotA
     except Exception as error:
         await message.answer(describe(error, action="people").html())
         return
-    await message.answer(lookup_text(data), reply_markup=lookup_keyboard(data))
+    await message.answer(lookup_text(data), reply_markup=lookup_keyboard(data, app_url))
 
 
-async def on_people(callback: types.CallbackQuery, callback_data: PeopleCb, api: OsbotApi) -> None:
+async def on_people(callback: types.CallbackQuery, callback_data: PeopleCb, api: OsbotApi, app_url: str | None = None) -> None:
     if not callback_data.id:
         await callback.answer(texts.STALE)
         return
@@ -59,7 +59,7 @@ async def on_people(callback: types.CallbackQuery, callback_data: PeopleCb, api:
             await callback.answer(describe(error, action="person").toast(), show_alert=True)
             return
         # A new message, so the list stays to pick another.
-        await card.answer(lookup_text(data), reply_markup=lookup_keyboard(data))
+        await card.answer(lookup_text(data), reply_markup=lookup_keyboard(data, app_url))
         await callback.answer()
         return
     await callback.answer(texts.STALE)
