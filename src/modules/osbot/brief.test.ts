@@ -185,7 +185,7 @@ describe("morningBrief", () => {
     const brief = await morningBrief("Europe/Prague", new Date("2026-11-25T07:00:00Z"))
     expect(brief.trip).toEqual(trip)
     // The plan is written knowing the trip's day too.
-    const [facts] = briefPlan.mock.calls.at(-1)! as [{ events: { title: string; time: string; location: string }[] }]
+    const [facts] = briefPlan.mock.calls.at(-1)! as unknown as [{ events: { title: string; time: string; location: string }[] }]
     expect(facts.events).toContainEqual({ time: "14:00", title: "Tram 28 (Lisbon)", location: "Rua A" })
     state.actions["trips.today"] = () => Promise.reject(new Error("boom"))
     const failed = await morningBrief("Europe/Prague")
