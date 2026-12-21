@@ -1,0 +1,32 @@
+# Cloudflare Email Worker: mail to inbox@anwar-os.com → the anwar.os Inbox.
+# Setup and deploy: README.md here, and docs/DEPLOY.md, "Email to Inbox".
+# Deploy from this folder, after `pnpm install` in the repo root:
+#   cd infra/cloudflare/email-inbox && npx wrangler@4.171.1 deploy
+
+name = "anwar-os-email-inbox"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Email only: no public *.workers.dev URL, no preview URLs, no routes.
+workers_dev = false
+preview_urls = false
+
+# Workers Logs off: an email event's log entry would carry its sender and
+# recipient. The Worker prints one line per message (the outcome only); watch
+# it live with `npx wrangler@4.171.1 tail` from this folder.
+[observability]
+enabled = false
+
+# postal-mime (MIT-0) comes from the repo root's node_modules (it is a root
+# devDependency, so the tests run against the same version). Named by path so
+# the bundler finds it even when a Yarn Plug'n'Play manifest (.pnp.cjs) in a
+# folder above the repo would otherwise refuse the import.
+[alias]
+"postal-mime" = "../../../node_modules/postal-mime/dist/esm/postal-mime.js"
+
+[vars]
+INBOX_URL = "https://anwar-os.com/api/inbound/email"
+
+# Secrets, set with `npx wrangler@4.171.1 secret put <NAME>` (never in this file):
+#   INBOUND_EMAIL_SECRET  the same value as INBOUND_EMAIL_SECRET in the server's .env
+#   ALLOWED_SENDERS       your own addresses, comma-separated

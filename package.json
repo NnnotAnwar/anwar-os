@@ -92,6 +92,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.5",
     "fake-indexeddb": "6.2.8",
+    "postal-mime": "4.2.1",
     "rodnecislo": "1.8.0",
     "tailwindcss": "^4",
     "typescript": "^5",
