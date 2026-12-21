@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useTransition, type FormEvent } from "react"
+import { useState, useTransition, type FormEvent, type ReactNode } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -24,8 +24,12 @@ import { Avatar, TagChip } from "./bits"
 const selectClass =
   "text-body h-11 min-w-0 rounded-lg border border-field-border bg-field px-2 outline-none focus-visible:border-accent-500 focus-visible:ring-3 focus-visible:ring-accent-500/20 max-md:text-base md:h-9"
 
-/** One person: who they are, Talked today, how to reach them, gift ideas, notes and the timeline. */
-export function PersonView({ person }: { person: PersonDetail }) {
+/**
+ * One person: who they are, Talked today, how to reach them, gift ideas, notes
+ * and the timeline. `extra` is what other modules show about them (Lent &
+ * borrowed), placed after the gift ideas.
+ */
+export function PersonView({ person, extra }: { person: PersonDetail; extra?: ReactNode }) {
   const router = useRouter()
 
   function remove() {
@@ -69,6 +73,7 @@ export function PersonView({ person }: { person: PersonDetail }) {
       <Hero person={person} />
       <ReachCard person={person} />
       <GiftsCard person={person} />
+      {extra}
       {person.notes.trim() && (
         <section aria-labelledby="person-notes" className="glass grid gap-2 rounded-xl p-4 md:p-6">
           <h2 id="person-notes" className="text-card-title flex items-center gap-2">

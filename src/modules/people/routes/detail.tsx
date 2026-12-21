@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { z } from "zod"
 import { Page } from "@/components/motion"
 import { Skeleton } from "@/components/ui/skeleton"
+import { PersonLoans } from "@/modules/loans/components/person-loans"
 import { actions, viewerClock } from "../actions"
 import { PersonForm } from "../components/person-form"
 import { PersonView } from "../components/person-view"
@@ -31,7 +32,13 @@ export default function PersonPage({ params }: PageProps<"/app/people/[id]">) {
 async function Detail({ params }: Pick<PageProps<"/app/people/[id]">, "params">) {
   const person = await getPerson((await params).id)
   if (!person) notFound()
-  return <PersonView key={person.id} person={person} />
+  // Other modules' sections about this person (each renders nothing when it has nothing to say).
+  const extra = (
+    <Suspense fallback={null}>
+      <PersonLoans personId={person.id} />
+    </Suspense>
+  )
+  return <PersonView key={person.id} person={person} extra={extra} />
 }
 
 export async function generateEditMetadata({ params }: PageProps<"/app/people/[id]/edit">): Promise<Metadata> {
