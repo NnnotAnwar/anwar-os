@@ -8,7 +8,7 @@ import { dragSpan, slotAt, type Span } from "../lib/drag"
 import { formatClock } from "../lib/format"
 import { addDays, formatIsoDate, formatTime, wallClock, type LocalDate } from "../lib/zoned"
 import type { DayTask, Occurrence } from "../schema"
-import { TaskMark } from "./day-task"
+import { DayItemMark, dayItemLabel } from "./day-task"
 import { CategoryDot } from "./event-row"
 
 const HOUR_PX = 44
@@ -99,7 +99,7 @@ export function WeekView({
   timeZone: string
   onSelectDay: (date: LocalDate) => void
   onOpen: (eventId: string) => void
-  onOpenTask: (taskId: string) => void
+  onOpenTask: (task: DayTask) => void
   onAdd: (date: LocalDate, start: number, end: number) => void
   onReschedule: (o: Occurrence, span: Span, weekStart: LocalDate) => void
 }) {
@@ -234,7 +234,7 @@ export function WeekView({
       </div>
       {hasAllDay && (
         <div className="grid grid-cols-[2.75rem_repeat(7,minmax(0,1fr))] border-b border-hairline">
-          <span className="text-micro self-center pl-1 text-muted-foreground">{allDay.some((l) => l.length > 0) ? "All day" : "Tasks"}</span>
+          <span className="text-micro self-center pl-1 text-muted-foreground">{allDay.some((l) => l.length > 0) || dayTasks.some((l) => l.some((t) => t.birthday)) ? "All day" : "Tasks"}</span>
           {allDay.map((list, i) => (
             <ul key={i} className="grid grid-cols-1 content-start gap-0.5 border-l border-hairline p-0.5">
               {list.map((o) => (
@@ -253,14 +253,14 @@ export function WeekView({
                 <li key={t.id}>
                   <button
                     type="button"
-                    onClick={() => onOpenTask(t.id)}
-                    aria-label={`Open task ${t.title}`}
+                    onClick={() => onOpenTask(t)}
+                    aria-label={dayItemLabel(t)}
                     className={cn(
                       "text-caption flex w-full items-center gap-1 truncate rounded-md px-1 py-0.5 text-left outline-none hover:bg-white/40 focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-8 dark:hover:bg-white/5",
                       t.done && "opacity-60",
                     )}
                   >
-                    <TaskMark done={t.done} overdue={Boolean(t.overdueSince)} className="size-2.5 border" />
+                    <DayItemMark item={t} size="small" />
                     <span className={cn("truncate", t.done && "line-through")}>{t.time ? `${t.time} ${t.title}` : t.title}</span>
                   </button>
                 </li>

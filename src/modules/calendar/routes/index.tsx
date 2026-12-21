@@ -4,7 +4,7 @@ import { Page, Reveal, SkeletonExit } from "@/components/motion"
 import { Skeleton } from "@/components/ui/skeleton"
 import { PageHeader } from "@/components/shell/page-header"
 import { requireViewer } from "@/core/auth"
-import { runModuleAction } from "@/core/module-actions"
+import { hasModule, runModuleAction } from "@/core/module-actions"
 import { actions } from "../actions"
 import { CalendarApp } from "../components/calendar-app"
 import { monthGrid, startOfWeek } from "../lib/days"
@@ -39,6 +39,32 @@ async function tasksBetween(from: LocalDate, to: LocalDate, today: string): Prom
     const inPlace = rows.flatMap((t) => (t.dueDate && (t.doneAt !== null || t.dueDate >= today) ? [dayTask(t, t.dueDate)] : []))
     const overdue = (due?.tasks ?? []).flatMap((t) => (t.dueDate && t.dueDate < today ? [{ ...dayTask(t, today), overdueSince: t.dueDate }] : []))
     return [...overdue, ...inPlace]
+  } catch {
+    return []
+  }
+}
+
+type BirthdayRow = { personId: string; name: string; date: string; age: number | null }
+
+/**
+ * People's birthdays in [from, to], as all-day items that open the person.
+ * Derived on every load (nothing is copied into the calendar, so the feed and
+ * the bot's calendar never carry them); none without People or when it fails.
+ */
+async function birthdaysBetween(from: LocalDate, to: LocalDate): Promise<DayTask[]> {
+  if (!(await hasModule("people"))) return []
+  try {
+    const rows = await runModuleAction<BirthdayRow[]>("people", "birthdays", { from: formatIsoDate(from), to: formatIsoDate(to) })
+    return rows.map((b) => ({
+      id: `birthday-${b.personId}-${b.date}`,
+      title: `${b.name}'s birthday`,
+      date: b.date,
+      time: null,
+      done: false,
+      highPriority: false,
+      birthday: { age: b.age },
+      href: `/app/people/${b.personId}`,
+    }))
   } catch {
     return []
   }
@@ -92,10 +118,11 @@ async function CalendarBody({ searchParams }: Pick<PageProps<"/app/calendar">, "
   const openEventId = eventParam && z.uuid().safeParse(eventParam).success ? eventParam : null
 
   const [from, to] = rangeFor(view, anchor)
-  const [occurrences, feed, tasks, subscriptions] = await Promise.all([
+  const [occurrences, feed, tasks, birthdays, subscriptions] = await Promise.all([
     actions.range.handler({ from: startOfLocalDay(from, viewer.timezone), to: startOfLocalDay(to, viewer.timezone) }),
     actions.getFeed.handler({}),
     tasksBetween(from, to, formatIsoDate(todayDate)),
+    birthdaysBetween(from, to),
     actions.subscriptions.handler({}),
   ])
 
@@ -108,7 +135,7 @@ async function CalendarBody({ searchParams }: Pick<PageProps<"/app/calendar">, "
       timezone={viewer.timezone}
       locale={viewer.locale}
       occurrences={occurrences}
-      tasks={tasks}
+      tasks={[...birthdays, ...tasks]}
       openEventId={openEventId}
       openNew={one(params.new) === "1"}
       feed={feed}

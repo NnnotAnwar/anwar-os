@@ -221,6 +221,13 @@ export type DayTask = {
   highPriority: boolean
   /** An open task past its date, shown on today: the date it was due ("2026-11-12"). */
   overdueSince?: string
+  /**
+   * Not a task: a birthday from People, all day, derived on the fly (nothing is
+   * stored in the calendar). The age they turn, when the birth year is known.
+   */
+  birthday?: { age: number | null }
+  /** Where it opens, when not in Tasks (a birthday: the person's page). */
+  href?: string
 }
 
 export type EventDetail = EventFields & {

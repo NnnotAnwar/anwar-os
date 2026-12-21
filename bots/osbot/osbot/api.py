@@ -394,3 +394,35 @@ class OsbotApi:
     async def snooze_document(self, document_id: str) -> dict[str, Any]:
         """Remind tomorrow: {"id", "name", "snoozedUntil", "label", "time"}."""
         return await self._request("POST", "/documents/snooze", payload={"id": document_id})
+
+    # --- people (people.py) ---------------------------------------------------------------
+
+    async def birthdays_due(self) -> dict[str, Any]:
+        """Birthday cards due now: {"today", "time", "reminderTime", "items": [{"id", "name", "date", "dateLabel",
+        "stage", "daysLeft", "age", "late", "gifts": [{"idea", "url", "price"}], "giftsMore", "key", "url"}], "url"}"""
+        return await self._request("GET", "/people/birthdays/due")
+
+    async def ack_birthdays(self, keys: list[str]) -> int:
+        data = await self._request("POST", "/people/birthdays/ack", payload={"keys": keys})
+        return int(data["acked"])
+
+    async def people_nudge_due(self) -> dict[str, Any]:
+        """The Saturday nudge: {"due", "week", "time", "people": [{"id", "name", "last", "cadence", "overdueDays", "url"}], "total", "url"}"""
+        return await self._request("GET", "/people/nudge/due")
+
+    async def ack_people_nudge(self, week: str) -> int:
+        data = await self._request("POST", "/people/nudge/ack", payload={"week": week})
+        return int(data["acked"])
+
+    async def people_talked(self, person_id: str, note: str = "") -> dict[str, Any]:
+        """💬 Talked today: {"id", "name", "added", "last"}."""
+        return await self._request("POST", "/people/talked", payload={"id": person_id, "note": note})
+
+    async def people(self, query: str | None = None) -> dict[str, Any]:
+        """/people [name]: {"kind": "person", "person": {…}} for one match, {"kind": "matches", "people": [{"id", "name",
+        "meta", "url"}], "more"} for several, or without a name {"kind": "overview", "birthdays", "overdue", "total"}."""
+        return await self._request("GET", "/people", params={"q": query} if query else None)
+
+    async def person(self, person_id: str) -> dict[str, Any]:
+        """One person's /people card: {"kind": "person", "person": {…}}."""
+        return await self._request("GET", "/people/card", params={"id": person_id})

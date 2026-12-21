@@ -582,6 +582,20 @@
       "when": 1797893000728,
       "tag": "0082_media_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1797894831133,
+      "tag": "0083_people",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1797894835577,
+      "tag": "0084_people_rls",
+      "breakpoints": true
     }
   ]
 }

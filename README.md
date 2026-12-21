@@ -69,10 +69,11 @@ Everything private stays private; what's public is chosen item by item.
 | Tasks | Lists, due dates, priorities and repeats, typed in plain words; a task with a time is a Telegram reminder at that time |
 | Inbox | Capture now, sort later (also the PWA share target; a link can be typed without https://); Put back asks before it deletes what was made from the item; **Sort with AI** suggests where each item goes and a clean title, and nothing is filed until you accept |
 | Notes | Block editor (slash menu, drag handles, checklists, images) that still saves Markdown; on a phone the formatting bar sits above the keyboard; emoji icons, covers, pages inside pages, a trash with restore (a note trashed while open offers it right there) that asks before deleting for good; works offline |
-| Calendar | Events, recurrence, reminders and an ICS feed; subscribe to other calendars by ICS link (Shiftella shifts become Work events, kept in sync every 15 min, read-only here); overdue tasks show on today |
+| Calendar | Events, recurrence, reminders and an ICS feed; subscribe to other calendars by ICS link (Shiftella shifts become Work events, kept in sync every 15 min, read-only here); overdue tasks show on today, and birthdays from People as all-day items (not in the ICS feed) |
 | Budget | Accounts, categories, monthly limits per category, plans, goals, subscriptions and recurring payments; a money-flow (Sankey) chart from income to spending |
 | Weather | Now, the rest of today by the hour and the next days (Open-Meteo, cached) for a chosen place; a Today tile and a line in the morning brief |
 | Documents | Passports, permits, licences and insurance with expiry reminders; a phone scanner that straightens the card and reads dates and MRZ |
+| People | A private address book for staying in touch: photo, tags, birthday (with age when the year is known), how to reach them, how often you want to talk, notes and gift ideas (link, price, given); **Talked today** with an optional note builds a timeline; birthdays in the next 30 days and who is overdue on top, and birthdays in the Calendar. Never public, never in inline mode |
 | Habits | Daily habits on chosen weekdays with streaks, ticked off on Today or in Telegram |
 | Journal | One line a day with a mood; a year heatmap, and on a phone a date field to open any past day |
 | Analytics | Views of the public site without cookies; on a phone the 90-day chart groups by week and a tap shows the count; a Shiftella tab with how many devices open the Shiftella app (platforms, countries, systems, app versions), from Shiftella's anonymous counts |
@@ -97,7 +98,7 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
   the Inbox with the transcript shown, or go to the assistant when captioned `/ask`, and so
   does a photo captioned `/ask` (seen for that answer only, never stored); `/ask` the AI
   assistant (one ongoing chat, shared with the app; every change waits for ✅ Confirm,
-  `/new` starts over); `/find` searches the whole app (a number opens the result); inline mode, owner only: `@osbot coffee` in any chat shares a link, a published note, a public project, `/cv` or `/now` as its URL, or a private note, idea or task as text (never documents, files, budget, journal, inbox or feedback); `/today`;
+  `/new` starts over); `/find` searches the whole app (a number opens the result); inline mode, owner only: `@osbot coffee` in any chat shares a link, a published note, a public project, `/cv` or `/now` as its URL, or a private note, idea or task as text (never documents, files, budget, journal, inbox, feedback or people); `/today`;
   `/habits` with one-tap check-offs and habit reminders; `/goals` with progress bars and
   +1 / Set… for goals that count a number (and a goals line in the brief and the weekly
   review); `/reading` with the books, films and series in progress (Page…, +1 ep, ✓ Done
@@ -107,7 +108,10 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
   the morning brief, and a short AI "Plan for today" under it (2–4 lines Claude writes once
   a day from the brief's calendar, shifts, tasks, habits, weather and money; switch it off in
   Settings → Telegram); on work days (a Work event in the calendar) the shift's closing
-  checklist at 22:20, ticked off in Telegram and reset each day (`/closing`). Talks to
+  checklist at 22:20, ticked off in Telegram and reset each day (`/closing`); birthdays from
+  People 3 days ahead and on the day at 10:00 with the gift ideas, a Saturday "time to catch
+  up" card with 💬 Talked today buttons, a birthday line in the brief, and `/people Anna` for
+  someone's birthday, contacts and gift ideas. Talks to
   the app only through an HMAC-signed internal API.
 - **Expense bot**: type `250 coffee`, pick a category, done. Every expense is a Budget
   transaction; day / week / month summaries, history and CSV export. Other currencies

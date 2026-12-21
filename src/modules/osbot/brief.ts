@@ -9,6 +9,7 @@ import { monthOf } from "@/modules/budget/lib/dates"
 import { formatMoney } from "@/modules/budget/lib/money"
 import type { LimitsData, Overview, PlanRow, UpcomingPayment } from "@/modules/budget/schema"
 import type { HabitsDay } from "@/modules/habits/schema"
+import type { Upcoming } from "@/modules/people/schema"
 import type { BriefWeather } from "@/modules/weather/lib/forecast"
 import { briefPlan } from "./brief-plan"
 import { deliveredKeys, recordDeliveries } from "./deliveries"
@@ -85,6 +86,8 @@ export type Brief = {
   payments: { items: { title: string; amountMinor: number; currency: string; subscription: boolean }[]; url: string } | null
   /** This year's active goals in one line: how many keep up with the year, which are behind. */
   goals: GoalsSummary | null
+  /** People whose birthday is today (People), with the age they turn and their open gift ideas; null without the module. */
+  birthdays: BriefBirthday[] | null
   /** Nothing in the calendar, no tasks, habits or payments: "a clear day". */
   clear: boolean
   /** The AI "Plan for today": 2–4 plain lines, or null (off, no key, over budget, slow or failed). */
@@ -97,10 +100,10 @@ export type Brief = {
 /** The brief for the owner's current day. */
 export async function morningBrief(timezone: string, now = new Date()): Promise<Brief> {
   const base = baseUrl()
-  const [tasksOn, habitsOn, budgetOn, weatherOn] = await Promise.all(["tasks", "habits", "budget", "weather"].map((m) => hasModule(m)))
+  const [tasksOn, habitsOn, budgetOn, weatherOn, peopleOn] = await Promise.all(["tasks", "habits", "budget", "weather", "people"].map((m) => hasModule(m)))
   const day = await agenda(timezone, now)
   const date = day.day
-  const [counts, habits, money, payments, weather, delivered, settings, goals] = await Promise.all([
+  const [counts, habits, money, payments, weather, delivered, settings, goals, birthdays] = await Promise.all([
     tasksOn ? runModuleAction<{ overdue: number; today: number }>("tasks", "counts", {}) : { overdue: 0, today: 0 },
     habitsOn ? habitsOf(base) : null,
     budgetOn ? moneyOf(monthOf(date), base) : null,
@@ -114,6 +117,13 @@ export async function morningBrief(timezone: string, now = new Date()): Promise<
       console.error("brief: goals line failed", error)
       return null
     }),
+    // A side line too: no birthdays line rather than no brief.
+    peopleOn
+      ? birthdaysOf(base).catch((error) => {
+          console.error("brief: birthdays line failed", error)
+          return null
+        })
+      : null,
   ])
   const tasks = day.tasks.filter((t) => !t.overdue)
   const brief: Brief = {
@@ -129,6 +139,7 @@ export async function morningBrief(timezone: string, now = new Date()): Promise<
     money,
     payments,
     goals,
+    birthdays,
     clear: !day.events.length && !tasks.length && !counts.overdue && !habits?.total && !payments?.items.length,
     plan: null,
     delivered,
@@ -155,6 +166,14 @@ function planFacts(brief: Brief, overdue: TodayTask[], now: Date): PlanFacts {
     money: brief.money ? moneyFacts(brief.money) : [],
     payments: (brief.payments?.items ?? []).map((p) => `${p.title} ${formatMoney(p.amountMinor, p.currency)}`),
   }
+}
+
+export type BriefBirthday = { id: string; name: string; age: number | null; gifts: number; url: string }
+
+/** Birthdays today (People), for "🎂 Birthday today: Anna (30)". */
+async function birthdaysOf(base: string): Promise<BriefBirthday[]> {
+  const { birthdays } = await runModuleAction<Upcoming>("people", "upcoming", { days: 0 })
+  return birthdays.map((p) => ({ id: p.id, name: p.name, age: p.nextBirthday.age, gifts: p.openGifts, url: `${base}/app/people/${p.id}` }))
 }
 
 async function habitsOf(base: string): Promise<Brief["habits"]> {

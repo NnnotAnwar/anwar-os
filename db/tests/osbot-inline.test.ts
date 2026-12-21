@@ -2,7 +2,7 @@
 // Postgres (`pnpm test:db`). Signed like every osbot route, acts as the site
 // owner; offers links, published notes, public projects and pages as URLs,
 // private notes, ideas and tasks as text, and nothing from the modules that
-// must never be shared (documents, files, budget, inbox, feedback).
+// must never be shared (documents, files, budget, inbox, feedback, people).
 import { randomBytes } from "node:crypto"
 import postgres from "postgres"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
@@ -71,6 +71,7 @@ beforeAll(async () => {
     await sql`insert into inbox_items (text) values (${`Inbox ${marker}`})`
     await sql`insert into files_documents (title, body) values (${`File doc ${marker}`}, ${marker})`
     await sql`insert into documents_documents (name, expires_on) values (${`Passport ${marker}`}, '2030-05-01')`
+    await sql`insert into people_people (name, notes) values (${`Person ${marker}`}, ${marker})`
     const [account] = await sql`insert into budget_accounts (name) values (${`Cash ${marker}`}) returning id`
     await sql`insert into budget_transactions (account_id, amount_minor, occurred_on, note) values (${account!.id}, -100, current_date, ${`Coffee ${marker}`})`
   })
@@ -87,6 +88,7 @@ afterAll(async () => {
   await admin`delete from inbox_items where text like ${like}`
   await admin`delete from files_documents where title like ${like}`
   await admin`delete from documents_documents where name like ${like}`
+  await admin`delete from people_people where name like ${like}`
   await admin`delete from budget_transactions where note like ${like}`
   await admin`delete from budget_accounts where name like ${like}`
   await admin`delete from feedback_items where message like ${like}`
@@ -115,7 +117,7 @@ describe("osbot API: inline", () => {
     expect(byKind.task).toMatchObject({ url: null, text: "call first" })
 
     const everything = JSON.stringify(json)
-    for (const never of ["Draft project", "Inbox", "File doc", "Passport", "Coffee", "Feedback", "my private remark", "/app/", "/api/files"]) {
+    for (const never of ["Draft project", "Inbox", "File doc", "Passport", "Person", "Coffee", "Feedback", "my private remark", "/app/", "/api/files"]) {
       expect(everything).not.toContain(never)
     }
   })
