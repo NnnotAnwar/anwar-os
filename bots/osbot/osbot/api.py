@@ -369,3 +369,16 @@ class OsbotApi:
     async def snooze_document(self, document_id: str) -> dict[str, Any]:
         """Remind tomorrow: {"id", "name", "snoozedUntil", "label", "time"}."""
         return await self._request("POST", "/documents/snooze", payload={"id": document_id})
+
+    # --- trips (trips.py) -----------------------------------------------------------------
+
+    async def trips_due(self) -> dict[str, Any]:
+        """"You leave tomorrow" cards due now: {"today", "time", "reminderTime", "items": [{"id", "name",
+        "destinations", "startsOn", "dateLabel", "late", "packing": {"packed", "total"}, "first": {"emoji",
+        "title", "day", "dayLabel", "time", "address", "bookingRef"} | None, "documents": [{"name", "tone",
+        "message"}], "key", "url"}], "url"}"""
+        return await self._request("GET", "/trips/reminders/due")
+
+    async def ack_trips(self, keys: list[str]) -> int:
+        data = await self._request("POST", "/trips/reminders/ack", payload={"keys": keys})
+        return int(data["acked"])

@@ -80,7 +80,8 @@ HELP = (
     "🌙 How was today? in the evening, until the day has a mood (set in Journal)\n"
     "🧹 The closing checklist at 22:20 on a work day (a Work event in the calendar)\n"
     "🌱 Habit reminders and the evening nudge, when set in the app\n"
-    "🪪 Documents about to expire (passport, residence permit…), at 10:00 on their reminder days"
+    "🪪 Documents about to expire (passport, residence permit…), at 10:00 on their reminder days\n"
+    "🧳 The evening before a trip: packing, the first thing on the plan and document warnings"
 )
 
 UNKNOWN_COMMAND = "<b>I don't know that command.</b>\n/help lists what I can do."
