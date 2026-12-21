@@ -6,7 +6,7 @@
 //   - published notes (articles), public projects, /cv (when published), /now:
 //     their public URL;
 //   - private notes, ideas, tasks: their plain text, never a link into /app.
-// Nothing else is ever loaded (no documents, files, budget, journal, inbox,
+// Nothing else is ever loaded (no documents, maintenance, files, budget, journal, inbox,
 // feedback or contacts), so nothing else can be offered.
 
 import { scoreHit } from "@/core/search-rank"
