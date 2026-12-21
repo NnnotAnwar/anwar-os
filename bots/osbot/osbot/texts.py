@@ -85,7 +85,8 @@ HELP = (
     "🪪 Documents about to expire (passport, residence permit…), at 10:00 on their reminder days\n"
     "🎂 Birthdays 3 days ahead and on the day at 10:00, with your gift ideas\n"
     "👋 Time to catch up, Saturdays at 11:00, when someone is past how often you want to talk\n"
-    "🔧 Maintenance coming due (STK, boiler service, tax return…), with ✓ Done and ⏰ Snooze"
+    "🔧 Maintenance coming due (STK, boiler service, tax return…), with ✓ Done and ⏰ Snooze\n"
+    "🧳 The evening before a trip: packing, the first thing on the plan and document warnings"
 )
 
 UNKNOWN_COMMAND = "<b>I don't know that command.</b>\n/help lists what I can do."

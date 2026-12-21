@@ -170,6 +170,29 @@ describe("morningBrief", () => {
     expect(brief.events).toHaveLength(1)
   })
 
+  it("adds the trip under way and its plan for today; a failing trips module only drops the line", async () => {
+    expect((await morningBrief("Europe/Prague")).trip).toBeNull()
+    state.modules.add("trips")
+    const trip = {
+      id: "trip-1",
+      name: "Lisbon",
+      dayLabel: "Day 3 of 8",
+      today: "2026-11-25",
+      items: [{ title: "Tram 28", kind: "activity", time: "14:00", ending: false, address: "Rua A" }],
+      url: "https://os.example/app/trips/trip-1",
+    }
+    state.actions["trips.today"] = trip
+    const brief = await morningBrief("Europe/Prague", new Date("2026-11-25T07:00:00Z"))
+    expect(brief.trip).toEqual(trip)
+    // The plan is written knowing the trip's day too.
+    const [facts] = briefPlan.mock.calls.at(-1)! as unknown as [{ events: { title: string; time: string; location: string }[] }]
+    expect(facts.events).toContainEqual({ time: "14:00", title: "Tram 28 (Lisbon)", location: "Rua A" })
+    state.actions["trips.today"] = () => Promise.reject(new Error("boom"))
+    const failed = await morningBrief("Europe/Prague")
+    expect(failed.trip).toBeNull()
+    expect(failed.events).toHaveLength(1)
+  })
+
   it("falls back to the savings plan without limits", async () => {
     state.actions["budget.limits"] = { month: "2026-11", items: [] }
     state.actions["budget.getPlan"] = { plan: { currency: "CZK", monthlyContributionMinor: 1_000_000 }, rows: [] }

@@ -150,8 +150,8 @@ export function CalendarApp(props: Props) {
   async function openEvent(id: string) {
     const result = await getEvent({ id })
     if (!result.ok || !result.value) return void toast.error("That event no longer exists.")
-    const { id: eventId, recurrenceText, source, ...fields } = result.value
-    setEditor({ mode: "edit", id: eventId, initial: fields, recurrenceText, source })
+    const { id: eventId, recurrenceText, source, trip, ...fields } = result.value
+    setEditor({ mode: "edit", id: eventId, initial: fields, recurrenceText, source, trip })
   }
 
   function addOn(date: LocalDate, start?: number, end?: number) {

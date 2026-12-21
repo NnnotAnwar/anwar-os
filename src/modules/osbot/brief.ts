@@ -10,6 +10,7 @@ import { formatMoney } from "@/modules/budget/lib/money"
 import type { LimitsData, Overview, PlanRow, UpcomingPayment } from "@/modules/budget/schema"
 import type { HabitsDay } from "@/modules/habits/schema"
 import type { Upcoming } from "@/modules/people/schema"
+import type { TripToday } from "@/modules/trips/schema"
 import type { BriefWeather } from "@/modules/weather/lib/forecast"
 import { briefPlan } from "./brief-plan"
 import { deliveredKeys, recordDeliveries } from "./deliveries"
@@ -91,6 +92,8 @@ export type Brief = {
   birthdays: BriefBirthday[] | null
   /** Maintenance due today or overdue, in one line; null when there is none. */
   maintenance: MaintenanceLine | null
+  /** The trip under way today: "Day 3 of 8" and today's plan; null when not travelling or without the module. */
+  trip: TripToday
   /** Nothing in the calendar, no tasks, habits or payments: "a clear day". */
   clear: boolean
   /** The AI "Plan for today": 2–4 plain lines, or null (off, no key, over budget, slow or failed). */
@@ -103,10 +106,10 @@ export type Brief = {
 /** The brief for the owner's current day. */
 export async function morningBrief(timezone: string, now = new Date()): Promise<Brief> {
   const base = baseUrl()
-  const [tasksOn, habitsOn, budgetOn, weatherOn, peopleOn] = await Promise.all(["tasks", "habits", "budget", "weather", "people"].map((m) => hasModule(m)))
+  const [tasksOn, habitsOn, budgetOn, weatherOn, peopleOn, tripsOn] = await Promise.all(["tasks", "habits", "budget", "weather", "people", "trips"].map((m) => hasModule(m)))
   const day = await agenda(timezone, now)
   const date = day.day
-  const [counts, habits, money, payments, weather, delivered, settings, goals, birthdays, maintenance] = await Promise.all([
+  const [counts, habits, money, payments, weather, delivered, settings, goals, birthdays, maintenance, trip] = await Promise.all([
     tasksOn ? runModuleAction<{ overdue: number; today: number }>("tasks", "counts", {}) : { overdue: 0, today: 0 },
     habitsOn ? habitsOf(base) : null,
     budgetOn ? moneyOf(monthOf(date), base) : null,
@@ -131,6 +134,13 @@ export async function morningBrief(timezone: string, now = new Date()): Promise<
       console.error("brief: maintenance line failed", error)
       return null
     }),
+    // Another side line: today's plan of a trip under way.
+    tripsOn
+      ? runModuleAction<TripToday>("trips", "today", {}).catch((error) => {
+          console.error("brief: trip line failed", error)
+          return null
+        })
+      : null,
   ])
   const tasks = day.tasks.filter((t) => !t.overdue)
   const brief: Brief = {
@@ -148,7 +158,8 @@ export async function morningBrief(timezone: string, now = new Date()): Promise<
     goals,
     birthdays,
     maintenance,
-    clear: !day.events.length && !tasks.length && !counts.overdue && !habits?.total && !payments?.items.length && !maintenance,
+    trip,
+    clear: !day.events.length && !tasks.length && !counts.overdue && !habits?.total && !payments?.items.length && !maintenance && !trip,
     plan: null,
     delivered,
     url: `${base}/app`,
@@ -165,7 +176,15 @@ function planFacts(brief: Brief, overdue: TodayTask[], now: Date): PlanFacts {
     now: clockIn(brief.timezone, now),
     timezone: brief.timezone,
     weather: brief.weather,
-    events: brief.events.map((e) => ({ time: e.time, title: e.title, location: e.location })),
+    events: [
+      ...brief.events.map((e) => ({ time: e.time, title: e.title, location: e.location })),
+      // The trip's plan for today reads like the day's events.
+      ...(brief.trip?.items ?? []).map((i) => ({
+        time: i.time ?? "Any time",
+        title: `${i.ending ? "Check out: " : ""}${i.title} (${brief.trip!.name})`,
+        location: i.address,
+      })),
+    ],
     tasks: brief.tasks.map((t) => ({ title: t.title, time: t.time })),
     tasksToday: brief.tasksToday,
     overdue: overdue.map((t) => ({ title: t.title })),

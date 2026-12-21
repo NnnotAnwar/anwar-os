@@ -37,6 +37,7 @@ from .people import people_tasks
 from .snooze import ReminderMemory
 from .targets import CaptureTargets
 from .task_reminders import TaskReminderMemory, task_reminders_task
+from .trips import trips_task
 
 log = logging.getLogger(__name__)
 
@@ -241,6 +242,7 @@ async def _poll_until_stopped(
     loops.append(documents_task(bot, api, config.owner_chat_id))
     loops += people_tasks(bot, api, config.owner_chat_id)
     loops.append(maintenance_task(bot, api, config.owner_chat_id))
+    loops.append(trips_task(bot, api, config.owner_chat_id))
     loops.append(closing_task(bot, api, config.owner_chat_id, ClosingMemory()))
     # Shared with the Snooze button. Not `or`: an empty memory is falsy (it has __len__).
     task_memory = dp.get("task_reminders")

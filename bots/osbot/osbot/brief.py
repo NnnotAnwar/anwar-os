@@ -15,7 +15,8 @@ today's habits as tick buttons (the /habits buttons: a tap redraws the brief),
 money this month against the limits or the plan, payments charging today, a 🔧
 maintenance line when a chore is due today or overdue, or
 "a clear day" when there is nothing, one 🎯 goals line (how many of this year's
-goals keep up with the year, which are behind), then 🧭 Plan for today: 2–4 lines Claude
+goals keep up with the year, which are behind), during a trip 🧳 its day ("Day 3 of 8")
+and today's plan, then 🧭 Plan for today: 2–4 lines Claude
 wrote from the same data, when the web app sends one (it writes it once a day
 and leaves it out when AI is off, over budget or slow). ↗ Today opens the app;
 🔄 Refresh redraws it. /brief shows it any time.
@@ -39,6 +40,7 @@ from .keyboards import TaskCb, url_button
 from .loops import every_minute
 from .maintenance import maintenance_line
 from .tg import send_card
+from .trips import trip_brief_lines
 
 log = logging.getLogger(__name__)
 
@@ -201,6 +203,7 @@ def brief_text(data: dict[str, Any], *, footer: str | None = None) -> str:
 def _brief_text(data: dict[str, Any], *, footer: str | None, plan: bool) -> str:
     lines = [f"{MARKER} <b>{esc(data['label'])}</b>", *_weather(data)]
     lines += _birthdays(data)
+    lines += trip_brief_lines(data.get("trip"))
     if data.get("clear"):
         lines += ["", "🌤 Nothing planned — a clear day."]
     else:

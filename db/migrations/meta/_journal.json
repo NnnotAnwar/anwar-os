@@ -610,6 +610,20 @@
       "when": 1797895013233,
       "tag": "0086_maintenance_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1797895113842,
+      "tag": "0087_trips",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1797895114419,
+      "tag": "0088_trips_rls",
+      "breakpoints": true
     }
   ]
 }

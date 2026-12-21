@@ -2,7 +2,8 @@
 
 import { useMemo, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react"
 import { Trash2 } from "@/components/icons"
-import { Button } from "@/components/ui/button"
+import Link from "next/link"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -21,6 +22,8 @@ export type EditorState =
       recurrenceText: string | null
       /** From a subscribed calendar: shown read-only, changed at its source. */
       source?: { name: string } | null
+      /** A trip's span: shown read-only, changed in Trips. */
+      trip?: { id: string; name: string } | null
     }
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -70,7 +73,7 @@ export function EventEditor({
   // A read-only (subscribed) event has nothing to type in: focus the sheet
   // itself so it opens at the top, not scrolled down to the Close button.
   const sheet = useRef<HTMLDivElement>(null)
-  const readOnly = state?.mode === "edit" && Boolean(state.source)
+  const readOnly = state?.mode === "edit" && Boolean(state.source || state.trip)
   return (
     <Dialog open={state !== null} onOpenChange={(open) => !open && onClose()}>
       {/* A bottom sheet on phones, like the other editors; a centred panel from 640px. */}
@@ -108,6 +111,8 @@ function EditorForm({
 }) {
   const [f, setF] = useState<EventFields>(state.initial)
   const source = state.mode === "edit" ? (state.source ?? null) : null
+  const trip = state.mode === "edit" ? (state.trip ?? null) : null
+  const locked = Boolean(source || trip)
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
   const set = <K extends keyof EventFields>(key: K, value: EventFields[K]) => {
@@ -164,8 +169,12 @@ function EditorForm({
   return (
     <form onSubmit={submit} className="grid gap-4">
       <DialogHeader>
-        <DialogTitle className="text-card-title">{source ? "Event" : state.mode === "edit" ? "Edit event" : "New event"}</DialogTitle>
-        {source ? (
+        <DialogTitle className="text-card-title">{locked ? "Event" : state.mode === "edit" ? "Edit event" : "New event"}</DialogTitle>
+        {trip ? (
+          <DialogDescription>
+            The dates of your trip <span className="text-foreground">{trip.name}</span>. Change them in Trips: the calendar follows.
+          </DialogDescription>
+        ) : source ? (
           <DialogDescription>
             From <span className="text-foreground">{source.name}</span>, a calendar you subscribe to. Change it there: it updates here
             within 15 minutes.
@@ -175,7 +184,7 @@ function EditorForm({
           state.recurrenceText && <DialogDescription>Repeats: {state.recurrenceText}. Changes apply to every repeat.</DialogDescription>
         )}
       </DialogHeader>
-      <fieldset disabled={Boolean(source)} className="grid min-w-0 gap-4">
+      <fieldset disabled={locked} className="grid min-w-0 gap-4">
 
       <Field label="Title" htmlFor="ev-title">
         <Input id="ev-title" value={f.title} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Dentist" maxLength={200} autoFocus autoComplete="off" required />
@@ -380,8 +389,13 @@ function EditorForm({
         </p>
       )}
 
-      {source ? (
+      {locked ? (
         <DialogFooter>
+          {trip && (
+            <Link href={`/app/trips/${trip.id}`} className={buttonVariants()}>
+              Open the trip
+            </Link>
+          )}
           <Button type="button" variant="outline" onClick={onClose}>
             Close
           </Button>
