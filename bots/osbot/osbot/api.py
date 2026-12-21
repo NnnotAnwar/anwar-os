@@ -369,3 +369,27 @@ class OsbotApi:
     async def snooze_document(self, document_id: str) -> dict[str, Any]:
         """Remind tomorrow: {"id", "name", "snoozedUntil", "label", "time"}."""
         return await self._request("POST", "/documents/snooze", payload={"id": document_id})
+
+    # --- maintenance (maintenance.py) -----------------------------------------------------
+
+    async def maintenance_due(self) -> dict[str, Any]:
+        """Reminder cards due now: {"today", "time", "reminderTime", "items": [{"id", "title", "category",
+        "categoryLabel", "emoji", "dueOn", "dateLabel", "daysLeft", "stage", "late", "sendLabel",
+        "scheduleLabel", "once", "notes", "key", "url"}], "url"}"""
+        return await self._request("GET", "/maintenance/reminders/due")
+
+    async def ack_maintenance(self, keys: list[str]) -> int:
+        data = await self._request("POST", "/maintenance/reminders/ack", payload={"keys": keys})
+        return int(data["acked"])
+
+    async def maintenance_done(self, item_id: str) -> dict[str, Any]:
+        """✓ Done today: {"id", "title", "logId", "nextDueOn", "nextLabel", "url"}."""
+        return await self._request("POST", "/maintenance/done", payload={"id": item_id})
+
+    async def maintenance_snooze(self, item_id: str, period: str) -> dict[str, Any]:
+        """⏰ a "week" or a "month": {"id", "title", "until", "label", "time"}."""
+        return await self._request("POST", "/maintenance/snooze", payload={"id": item_id, "period": period})
+
+    async def maintenance_undo(self, log_id: str) -> dict[str, Any]:
+        """↩ Undo of ✓ Done: {"id", "title", "dueOn"}."""
+        return await self._request("POST", "/maintenance/undo", payload={"logId": log_id})

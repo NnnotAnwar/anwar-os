@@ -28,6 +28,7 @@ from .habits import habits_task
 from .handlers import make_routers, on_error
 from .journal import JournalMemory, journal_task
 from .loops import background_tasks
+from .maintenance import maintenance_task
 from .middleware import OwnerOnlyMiddleware
 from .monthly import MonthlyMemory, monthly_task
 from .ops_alerts import ops_alerts_task
@@ -232,6 +233,7 @@ async def _poll_until_stopped(
     loops.append(brief_task(bot, api, config.owner_chat_id, BriefMemory()))
     loops.append(journal_task(bot, api, config.owner_chat_id, dp.get("journal") or JournalMemory()))
     loops.append(documents_task(bot, api, config.owner_chat_id))
+    loops.append(maintenance_task(bot, api, config.owner_chat_id))
     loops.append(closing_task(bot, api, config.owner_chat_id, ClosingMemory()))
     # Shared with the Snooze button. Not `or`: an empty memory is falsy (it has __len__).
     task_memory = dp.get("task_reminders")
