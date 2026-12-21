@@ -84,6 +84,7 @@ export const osbotDeliveryKinds = [
   "closing",
   "tips",
   "task",
+  "maintenance",
 ] as const
 export type OsbotDeliveryKind = (typeof osbotDeliveryKinds)[number]
 
@@ -100,7 +101,8 @@ export type OsbotDeliveryKind = (typeof osbotDeliveryKinds)[number]
  * "closing" = osbot's closing checklist on a work day (key = the day, `2026-12-11`).
  * "task" = a reminder at a task's due time (key `<task id>:<due date>T<HH:MM>`).
  * "tips" = the expense bot's "Tips today?" after a shift (key = the day).
- * Pruned after 60 days ("document" rows after 800, longer than any reminder offset).
+ * "maintenance" = a maintenance reminder (key `<item id>:<due on>:<window|due|snooze-<date>>`).
+ * Pruned after 60 days ("document" rows after 800, longer than any reminder offset; "maintenance" after 400).
  */
 export const osbotDeliveries = pgTable(
   "osbot_deliveries",
