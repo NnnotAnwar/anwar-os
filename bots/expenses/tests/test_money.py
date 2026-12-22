@@ -48,6 +48,12 @@ def test_parse_amount_invalid(text):
         ("lunch with Eva 320.5 czk", Entry(32050, "lunch with Eva", "CZK")),
         ("  250   coffee\nbeans ", Entry(25000, "coffee beans")),
         ("250 kcal bar", Entry(25000, "kcal bar")),
+        # Thousands grouped with a space, as Budget's quick add reads them.
+        ("1 250 lunch", Entry(125000, "lunch")),
+        ("lunch 1 250", Entry(125000, "lunch")),
+        ("1 250 eur hotel", Entry(125000, "hotel", "EUR")),
+        ("hotel 12 500,50 kč", Entry(1250050, "hotel", "CZK")),
+        ("+45 000 salary", Entry(4500000, "salary", None, True)),
     ],
 )
 def test_parse_entry(text, expected):
