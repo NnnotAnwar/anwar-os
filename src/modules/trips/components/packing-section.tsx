@@ -177,7 +177,7 @@ export function PackingSection({ tripId, items }: { tripId: string; items: Packi
             })
           }}
           maxLength={MAX_ITEM_CHARS}
-          placeholder="Add something, e.g. Adapter plug"
+          placeholder="e.g. Adapter plug"
           autoComplete="off"
           enterKeyHint="done"
           className="h-11 flex-1 text-base md:h-9 md:text-sm"
