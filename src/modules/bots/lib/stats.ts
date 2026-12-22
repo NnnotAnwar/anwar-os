@@ -59,10 +59,11 @@ export function readOverview(row: Record<string, unknown>) {
   }
 }
 
-/** Minor units → "28 270,60 CZK"-style text in the viewer's locale. */
+/** Minor units → "28 270,60 Kč"-style text in the viewer's locale; whole amounts drop the decimals. */
 export function formatMoney(minor: number, currency: string, locale: string) {
-  const fmt = new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 0 })
   const digits = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2
+  const shown = minor % 10 ** digits === 0 ? 0 : digits
+  const fmt = new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: shown, maximumFractionDigits: shown })
   return fmt.format(minor / 10 ** digits)
 }
 

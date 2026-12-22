@@ -54,8 +54,12 @@ describe("readOverview", () => {
 
 describe("formatting", () => {
   it("formats minor units per currency", () => {
-    expect(formatMoney(2827060, "CZK", "en").replace(/\s/g, " ")).toBe("CZK 28,271")
-    expect(formatMoney(1050, "EUR", "en")).toBe("€11")
+    expect(formatMoney(2827060, "CZK", "en").replace(/\s/g, " ")).toBe("CZK 28,270.60")
+    expect(formatMoney(2827060, "CZK", "cs").replace(/\s/g, " ")).toBe("28 270,60 Kč")
+    expect(formatMoney(1050, "EUR", "en")).toBe("€10.50")
+    // Whole amounts drop the decimals; a currency without minor units has none.
+    expect(formatMoney(1000, "EUR", "en")).toBe("€10")
+    expect(formatMoney(1500, "JPY", "en")).toBe("¥1,500")
   })
 
   it("zero-fills the last two weeks", () => {
