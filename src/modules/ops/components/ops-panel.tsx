@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 import { ShortcutHint } from "@/components/list/shortcut-hint"
 import { useListKeyboard } from "@/components/list/use-list-keyboard"
@@ -44,6 +44,18 @@ export function OpsPanel({ initial, renderedAt }: { initial: AgentService[]; /**
     setSnapshot(initial)
     setServices(initial)
   }
+
+  // Next keeps a page you left alive, state and all: close the logs, the
+  // deploy sheet and the stop question once Ops is hidden, so coming back never
+  // finds a deploy half-picked.
+  useLayoutEffect(
+    () => () => {
+      setLogsFor(null)
+      setDeployFor(null)
+      setStopFor(null)
+    },
+    [],
+  )
 
   useEffect(() => {
     const id = setInterval(async () => {
