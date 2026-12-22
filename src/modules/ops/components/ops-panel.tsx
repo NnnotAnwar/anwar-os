@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 import { ShortcutHint } from "@/components/list/shortcut-hint"
 import { useListKeyboard } from "@/components/list/use-list-keyboard"
@@ -37,6 +37,17 @@ export function OpsPanel({ initial, renderedAt }: { initial: AgentService[]; /**
   const [stopFor, setStopFor] = useState<AgentService | null>(null)
   const [now, setNow] = useState(() => new Date(renderedAt))
   const list = useRef<HTMLUListElement>(null)
+
+  // The page is kept alive when left: a sheet open then (logs, deploy, stop)
+  // would be open again on the next visit. Close them as it hides.
+  useLayoutEffect(
+    () => () => {
+      setLogsFor(null)
+      setDeployFor(null)
+      setStopFor(null)
+    },
+    [],
+  )
 
   // A server refresh (after an action, or coming back to the kept-alive page)
   // brings a new snapshot: take it over, with the clock it was made at.
