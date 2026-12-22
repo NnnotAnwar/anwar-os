@@ -36,7 +36,7 @@ from .. import markdown, texts
 from ..api import ApiError, OsbotApi
 from ..errors import describe
 from ..keyboards import AskCb, ask_prompt_reply, confirm_keyboard
-from ..tg import accessible, answer_html, edit, keep_typing, typing
+from ..tg import accessible, answer_html, edit, fit, keep_typing, typing
 
 log = logging.getLogger(__name__)
 
@@ -186,13 +186,14 @@ async def on_decide(callback: types.CallbackQuery, callback_data: AskCb, api: Os
         approve = callback_data.action == "y"
         # Answer the tap at once (Telegram gives up on it after a few seconds); the turn can take longer.
         await callback.answer("Confirming…" if approve else "Cancelling…")
-        await edit(card, f"{original}\n\n<i>{texts.ASK_WORKING}</i>", None)
+        # The card can be near Telegram's 4096 already: its end gives way to the status line.
+        await edit(card, fit(original, tail=f"\n\n<i>{texts.ASK_WORKING}</i>"), None)
         try:
             async with keep_typing(card):
                 reply = await api.assistant_decide("approve" if approve else "reject", callback_data.card)
         except ApiError as error:
             if error.code == "stale":
-                await edit(card, f"{original}\n\n<i>{texts.ASK_STALE}</i>", None)
+                await edit(card, fit(original, tail=f"\n\n<i>{texts.ASK_STALE}</i>"), None)
                 return
             await edit(card, original, markup)  # the buttons again: the tap did nothing
             await card.answer(_refusal(error) or describe(error, action="assistant decide").html())
@@ -202,7 +203,7 @@ async def on_decide(callback: types.CallbackQuery, callback_data: AskCb, api: Os
             await card.answer(describe(error, action="assistant decide").html())
             return
         outcome = texts.result_lines(reply.get("results") or []) or ("✅ <b>Confirmed</b>" if approve else "✖️ <b>Cancelled</b>")
-        await edit(card, f"{original}\n\n{outcome}", None)
+        await edit(card, fit(original, tail=f"\n\n{outcome}"), None)
         await _show(card, reply)
 
 

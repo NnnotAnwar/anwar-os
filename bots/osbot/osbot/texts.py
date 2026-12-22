@@ -12,6 +12,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from .fmt import day_label, esc, human_day, iso_day, parse_instant, plural, stamp, today_local, truncate
+from .tg import fit, shown_length
 
 # --- the bot itself -----------------------------------------------------------
 
@@ -470,8 +471,16 @@ def ask_refusal(code: str, message: str | None) -> str | None:
     return None
 
 
+# The confirm card stays this short, so the outcome added under it on a tap still
+# fits Telegram's 4096 characters.
+CARD_ROOM = 3500
+
+
 def card_text(cards: list[dict[str, Any]]) -> str:
-    """The confirm cards of one step as one message: what will change, field by field."""
+    """The confirm cards of one step as one message: what will change, field by field.
+
+    Too many to show: the first ones and "+3 more in the app" (↗ Open chat shows them all).
+    """
     parts = []
     for card in cards:
         icon = "🗑" if card.get("destructive") else "✏️"
@@ -480,7 +489,12 @@ def card_text(cards: list[dict[str, Any]]) -> str:
             lines.append(f"{esc(detail.get('label', ''))}: {esc(truncate(str(detail.get('value', '')), 300))}")
         parts.append("\n".join(lines))
     head = "Confirm this change?" if len(cards) == 1 else f"Confirm these {len(cards)} changes?"
-    return f"<i>{head}</i>\n\n" + "\n\n".join(parts)
+    for shown in range(len(parts), 0, -1):
+        body = f"<i>{head}</i>\n\n" + "\n\n".join(parts[:shown])
+        more = f"\n\n<i>+{len(parts) - shown} more in the app</i>" if shown < len(parts) else ""
+        if shown == 1 or shown_length(body + more) <= CARD_ROOM:
+            return fit(body, CARD_ROOM, tail=more)  # one card can be long on its own
+    return f"<i>{head}</i>"
 
 
 def result_lines(results: list[dict[str, Any]]) -> str:

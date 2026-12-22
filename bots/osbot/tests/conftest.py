@@ -7,7 +7,9 @@ call instead of sending it. The web API is an AsyncMock-based fake.
 
 from __future__ import annotations
 
+import html
 import itertools
+import re
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import Any
@@ -15,9 +17,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 from aiogram import Bot
-from aiogram.client.default import DefaultBotProperties
 from aiogram.client.session.base import BaseSession
 from aiogram.enums import ParseMode
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.methods import TelegramMethod
 from aiogram.types import Message, Update
 
@@ -72,8 +74,21 @@ def fake_api(**overrides: Any) -> SimpleNamespace:
     return api
 
 
+TELEGRAM_LIMIT = 4096
+
+
+def shown_length(text: str, parse_mode: Any = ParseMode.HTML) -> int:
+    """What Telegram counts against its 4096: the text after the HTML is parsed, in UTF-16 units."""
+    if parse_mode is not None:
+        text = html.unescape(re.sub(r"<[^>]+>", "", text))
+    return len(text.encode("utf-16-le")) // 2
+
+
 class FakeSession(BaseSession):
-    """Records Bot API calls; answers each with a plausible result."""
+    """Records Bot API calls; answers each with a plausible result.
+
+    Like Telegram, refuses a message whose text is over 4096 characters.
+    """
 
     def __init__(self) -> None:
         super().__init__()
@@ -93,6 +108,11 @@ class FakeSession(BaseSession):
         name = type(method).__name__
         if name in self.fail:
             raise self.fail[name]
+        text = getattr(method, "text", None)
+        if name in ("SendMessage", "EditMessageText") and text is not None:
+            parse_mode = method.parse_mode if isinstance(method.parse_mode, str | None) else ParseMode.HTML
+            if shown_length(text, parse_mode) > TELEGRAM_LIMIT:
+                raise TelegramBadRequest(method, "Bad Request: message is too long")
         if name in ("SendMessage", "EditMessageText"):
             return Message.model_validate(
                 {
@@ -118,7 +138,7 @@ class Tg:
     def __init__(self, api: SimpleNamespace):
         self.api = api
         self.session = FakeSession()
-        self.bot = Bot("42:TEST", session=self.session, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+        self.bot = app.make_bot("42:TEST", session=self.session)
         self.reminders = ReminderMemory()
         self.dp = app.build_dispatcher(api, OWNER, app_url=APP_URL, reminders=self.reminders)
         self._update_ids = itertools.count(1)

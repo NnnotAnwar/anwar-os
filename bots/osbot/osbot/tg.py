@@ -4,17 +4,106 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import html
+import html as html_module
 import logging
 import re
 from collections.abc import AsyncIterator
 from typing import Any
 
+from aiogram.client.default import Default
+from aiogram.client.session.middlewares.base import BaseRequestMiddleware, NextRequestMiddlewareType
 from aiogram.enums import ChatAction
 from aiogram.exceptions import TelegramBadRequest
+from aiogram.methods import EditMessageText, SendMessage, TelegramMethod
+from aiogram.methods.base import Response, TelegramType
 from aiogram.types import CallbackQuery, InaccessibleMessage, InlineKeyboardMarkup, Message
 
 log = logging.getLogger(__name__)
+
+# Telegram's limit for one message: 4096 characters of the text it shows (after
+# the HTML is parsed), counted in UTF-16 code units.
+TELEGRAM_LIMIT = 4096
+
+# A tag, an entity (&amp; &#128512; &#x1F600;) or one character.
+_TOKEN = re.compile(r"<[^>]*>|&(?:#\d+|#x[0-9a-fA-F]+|[A-Za-z]+);|.", re.DOTALL)
+_TAG_NAME = re.compile(r"<\s*(/?)\s*([A-Za-z][\w-]*)")
+
+
+def _units(text: str) -> int:
+    return len(text.encode("utf-16-le")) // 2
+
+
+def shown_length(text: str, *, html: bool = True) -> int:
+    """What Telegram counts against its limit: the text it shows, in UTF-16 units."""
+    return _units(plain(text) if html else text)
+
+
+def fit(text: str, limit: int = TELEGRAM_LIMIT, *, tail: str = "", html: bool = True) -> str:
+    """`text` + `tail`, with `text` cut short ("…") so the whole fits `limit`.
+
+    The cut falls between lines when one is near, never inside a tag or an
+    entity, and the tags left open are closed. `tail` (a status line) is kept
+    whole. `html=False` for a message sent as plain text.
+    """
+    if shown_length(text + tail, html=html) <= limit:
+        return text + tail
+    # Room for "…"; a cut at a line break drops the "\n" it ends on and adds "\n…".
+    budget = limit - shown_length(tail, html=html) - 1
+    if budget <= 0:
+        return fit(tail, limit, html=html) if tail else ""
+    tokens = _TOKEN.findall(text) if html else list(text)
+    used = 0
+    end = 0  # characters of `text` kept
+    stack: list[tuple[str, int, int]] = []  # open tags: (name, where the tag starts, where it ends)
+    line: tuple[int, list[tuple[str, int, int]]] | None = None  # the last line break: (where, open tags)
+    for token in tokens:
+        tag = _TAG_NAME.match(token) if html and token.startswith("<") else None
+        if tag:
+            closing, name = tag.group(1), tag.group(2).lower()
+            if not closing:
+                stack.append((name, end, end + len(token)))
+            elif stack and stack[-1][0] == name:
+                stack.pop()
+            end += len(token)
+            continue
+        width = _units(html_module.unescape(token) if html and token.startswith("&") else token)
+        if used + width > budget:
+            break
+        if token == "\n" and used >= budget // 2:  # a line break past halfway: a clean place to cut
+            line = (end, list(stack))
+        used += width
+        end += len(token)
+    marker = "…"
+    if line is not None:
+        end, stack = line
+        marker = "\n…"
+    # Drop whitespace and tags opened right at the cut (nothing of theirs is shown).
+    while True:
+        kept = text[:end].rstrip()
+        if stack and stack[-1][2] >= len(kept):
+            end = stack.pop()[1]
+            continue
+        end = len(kept)
+        break
+    closing = "".join(f"</{name}>" for name, _, _ in reversed(stack))
+    return text[:end] + closing + marker + tail
+
+
+class FitToTelegram(BaseRequestMiddleware):
+    """Cuts every message the bot sends or edits to Telegram's 4096 characters (`fit`).
+
+    The last guard: a message over the limit is refused outright, and a loop
+    would retry it every minute. Cards that know better (the assistant's
+    confirm card, the morning brief) shorten themselves first.
+    """
+
+    async def __call__(self, make_request: NextRequestMiddlewareType[TelegramType], bot: Any, method: TelegramMethod[TelegramType]) -> Response[TelegramType]:
+        if isinstance(method, SendMessage | EditMessageText) and method.text and not method.entities:
+            mode = method.parse_mode
+            if isinstance(mode, Default):
+                mode = bot.default[mode.name] if bot.default else None
+            method.text = fit(method.text, html=str(mode).lower() == "html")
+        return await make_request(bot, method)
 
 
 async def send_card(bot: Any, chat_id: int, text: str, markup: InlineKeyboardMarkup | None = None) -> Any:
@@ -97,7 +186,7 @@ _TAGS = re.compile(r"<[^>]+>")
 
 def plain(html_text: str) -> str:
     """HTML as the text Telegram would show, for when it refuses the markup."""
-    return html.unescape(_TAGS.sub("", html_text))
+    return html_module.unescape(_TAGS.sub("", html_text))
 
 
 async def answer_html(message: Any, text: str, markup: Any = None) -> Any:
