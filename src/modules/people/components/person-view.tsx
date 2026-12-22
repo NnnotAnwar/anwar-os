@@ -80,7 +80,7 @@ export function PersonView({ person, giftWatches = null, extra }: { person: Pers
             <TextAlignLeft className="size-4 text-text-accent" />
             Notes
           </h2>
-          <p className="text-body break-words whitespace-pre-line">{person.notes}</p>
+          <p className="text-body whitespace-pre-line wrap-anywhere">{person.notes}</p>
         </section>
       )}
       <TimelineCard person={person} />
@@ -98,7 +98,7 @@ function Hero({ person }: { person: PersonDetail }) {
       <div className="flex items-center gap-4">
         <Avatar name={person.name} photoFileId={person.photoFileId} className="text-card-title size-16 md:size-20" />
         <div className="grid min-w-0 flex-1 gap-1.5">
-          <h1 id="person-name" className="text-greeting break-words">
+          <h1 id="person-name" className="text-greeting wrap-anywhere">
             {person.name}
           </h1>
           {person.tags.length > 0 && (

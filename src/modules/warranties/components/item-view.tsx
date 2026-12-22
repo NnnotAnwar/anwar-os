@@ -73,7 +73,7 @@ export function ItemView({ item }: { item: WarrantyDetail }) {
           <WarrantyIcon tone={item.status.tone} className="size-12" />
           <div className="grid min-w-0 flex-1 gap-1">
             {item.shop && <p className="text-eyebrow truncate text-text-accent">{item.shop}</p>}
-            <h1 id="item-title" className="text-greeting break-words">
+            <h1 id="item-title" className="text-greeting wrap-anywhere">
               {item.name}
             </h1>
           </div>
@@ -106,7 +106,7 @@ export function ItemView({ item }: { item: WarrantyDetail }) {
             </div>
           )}
         </dl>
-        {item.notes && <p className="text-body whitespace-pre-line text-muted-foreground">{item.notes}</p>}
+        {item.notes && <p className="text-body whitespace-pre-line wrap-anywhere text-muted-foreground">{item.notes}</p>}
         <div className="flex flex-wrap gap-2 border-t border-hairline pt-4">
           {item.receipt ? (
             <a href={rawHref(item.receipt.id, "inline")} target="_blank" rel="noopener" className={cn(buttonVariants({ size: "lg" }), "h-11 md:h-9")}>

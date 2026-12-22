@@ -72,7 +72,7 @@ export function ItemView({ item, budget }: { item: ItemDetail; budget: boolean }
           <CategoryIcon category={item.category} tone={item.status.tone} className="size-12" />
           <div className="grid min-w-0 flex-1 gap-1">
             <p className="text-eyebrow text-text-accent">{categoryLabels[item.category]}</p>
-            <h1 id="item-title" className="text-greeting break-words">
+            <h1 id="item-title" className="text-greeting wrap-anywhere">
               {item.title}
             </h1>
           </div>
@@ -100,13 +100,13 @@ export function ItemView({ item, budget }: { item: ItemDetail; budget: boolean }
           </div>
         </dl>
         <p className="text-caption -mt-2 text-muted-foreground">{scheduleHint(item.schedule)}</p>
-        {item.notes && <p className="text-body whitespace-pre-line text-muted-foreground">{item.notes}</p>}
+        {item.notes && <p className="text-body whitespace-pre-line wrap-anywhere text-muted-foreground">{item.notes}</p>}
         {item.link && (
           <a
             href={item.link}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-meta flex min-h-11 w-fit max-w-full items-center gap-1.5 text-text-accent underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-8"
+            className="text-meta flex min-h-11 w-fit max-w-full min-w-0 items-center gap-1.5 text-text-accent underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-8"
           >
             <span className="truncate">{item.link.replace(/^https?:\/\//, "")}</span>
             <ArrowUpRight className="size-3.5 shrink-0" />

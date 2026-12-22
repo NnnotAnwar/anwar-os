@@ -86,7 +86,7 @@ export function LoanView({ loan }: { loan: LoanDetail }) {
           <LoanIcon direction={loan.direction} money={Boolean(loan.amount)} tone={loan.state.tone} className="size-12" />
           <div className="grid min-w-0 flex-1 gap-1">
             <p className="text-eyebrow text-text-accent">{directionLabels[loan.direction]}</p>
-            <h1 id="loan-title" className="text-greeting break-words">
+            <h1 id="loan-title" className="text-greeting wrap-anywhere">
               {loan.title}
             </h1>
             <p className="text-body text-muted-foreground">
@@ -129,7 +129,7 @@ export function LoanView({ loan }: { loan: LoanDetail }) {
           </div>
         </dl>
 
-        {loan.note && <p className="text-body whitespace-pre-line text-muted-foreground">{loan.note}</p>}
+        {loan.note && <p className="text-body whitespace-pre-line wrap-anywhere text-muted-foreground">{loan.note}</p>}
 
         {loan.photoFileId && (
           <a href={rawHref(loan.photoFileId, "inline")} target="_blank" rel="noopener noreferrer" className="block w-fit max-w-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50">

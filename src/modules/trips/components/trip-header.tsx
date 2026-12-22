@@ -114,7 +114,7 @@ export function TripHeader({ trip }: { trip: TripDetail }) {
           <div className="flex items-start gap-3">
             <div className="grid min-w-0 flex-1 gap-1">
               <p className="text-eyebrow text-text-accent">{trip.countdown}</p>
-              <h1 id="trip-name" className="text-greeting break-words">
+              <h1 id="trip-name" className="text-greeting wrap-anywhere">
                 {trip.name}
               </h1>
             </div>
@@ -132,7 +132,7 @@ export function TripHeader({ trip }: { trip: TripDetail }) {
               </span>
             )}
           </p>
-          {trip.notes && <p className="text-body whitespace-pre-line break-words">{trip.notes}</p>}
+          {trip.notes && <p className="text-body whitespace-pre-line wrap-anywhere">{trip.notes}</p>}
           <div className="flex flex-wrap items-center gap-2">
             <input
               ref={coverInput}

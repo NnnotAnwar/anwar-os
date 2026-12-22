@@ -73,7 +73,7 @@ export function ParcelView({ parcel, checkedLabel }: { parcel: ParcelDetail; che
           <StatusIcon status={parcel.status} tone={parcel.tone} className="size-12" />
           <div className="grid min-w-0 flex-1 gap-1">
             <p className="text-eyebrow text-text-accent">{parcel.carrierLabel}</p>
-            <h1 id="parcel-title" className="text-greeting break-words">
+            <h1 id="parcel-title" className="text-greeting wrap-anywhere">
               {parcel.title}
             </h1>
             {parcel.label && <p className="text-meta font-mono break-all text-muted-foreground">{parcel.numberLabel}</p>}
