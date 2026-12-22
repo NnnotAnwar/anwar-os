@@ -41,7 +41,14 @@ function TemplateCard({ template: t }: { template: TemplateRow }) {
       if (!result.ok) return void toast.error(result.error)
       const id = result.value.id
       toast.success(`Added · due ${formatDate(result.value.dueOn)}`, {
-        action: { label: "Undo", onClick: () => start(async () => void (await deleteItem({ id }))) },
+        action: {
+          label: "Undo",
+          onClick: () =>
+            start(async () => {
+              const undone = await deleteItem({ id })
+              if (!undone.ok) toast.error(undone.error)
+            }),
+        },
       })
       router.refresh()
     })
