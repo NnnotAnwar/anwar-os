@@ -7,6 +7,7 @@ import { fieldClass } from "@/components/editor-fields"
 import { MainAction } from "@/components/telegram/main-action"
 import { confirmAction, haptic } from "@/components/telegram/web-app"
 import { Button } from "@/components/ui/button"
+import { createInFlight, safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { CategoryDot, DirectionToggle, selectClass } from "@/modules/budget/components/bits"
 import { amountToInput, formatMoney } from "@/modules/budget/lib/money"
@@ -44,6 +45,8 @@ export function EntryForm({ data, editing }: { data: EntryData; editing?: Edited
   const [error, setError] = useState<string | null>(null)
   const [saving, startSaving] = useTransition()
   const [deleting, startDeleting] = useTransition()
+  // A double tap on the MainButton lands before `saving` shows: one save at a time.
+  const [once] = useState(createInFlight)
 
   const categories = direction === "out" ? data.expense : data.income
   // An edited transaction's category stays visible even when it isn't among the first chips.
@@ -75,33 +78,35 @@ export function EntryForm({ data, editing }: { data: EntryData; editing?: Edited
     }
     setError(null)
     const fields = { accountId, categoryId, amountMinor: check.amountMinor, occurredOn: day, note: note.trim(), tags: editing?.tags ?? [] }
-    startSaving(async () => {
-      const result = editing ? await updateTransaction({ id: editing.id, ...fields }) : await createTransaction(fields)
-      if (!result.ok) {
-        toast.error(result.error)
-        haptic("error")
-        return
-      }
-      haptic("success")
-      const category = categories.find((c) => c.id === categoryId)
-      const what = `${formatMoney(Math.abs(check.amountMinor), currency, data.locale)}${category ? ` · ${category.name}` : ""}`
-      if (editing) {
-        toast.success(`Saved: ${what}`)
-        router.replace("/tg/budget/recent")
-        return
-      }
-      toast.success(`Added: ${what}`)
-      setAmount("")
-      setNote("")
-      router.refresh()
-    })
+    startSaving(() =>
+      once(async () => {
+        const result = editing ? await safeAction(() => updateTransaction({ id: editing.id, ...fields })) : await safeAction(() => createTransaction(fields))
+        if (!result.ok) {
+          toast.error(result.error)
+          haptic("error")
+          return
+        }
+        haptic("success")
+        const category = categories.find((c) => c.id === categoryId)
+        const what = `${formatMoney(Math.abs(check.amountMinor), currency, data.locale)}${category ? ` · ${category.name}` : ""}`
+        if (editing) {
+          toast.success(`Saved: ${what}`)
+          router.replace("/tg/budget/recent")
+          return
+        }
+        toast.success(`Added: ${what}`)
+        setAmount("")
+        setNote("")
+        router.refresh()
+      }),
+    )
   }
 
   function remove() {
     if (!editing) return
     startDeleting(async () => {
       if (!(await confirmAction(`Delete this ${noun}?`))) return
-      const result = await deleteTransactions({ ids: [editing.id] })
+      const result = await safeAction(() => deleteTransactions({ ids: [editing.id] }))
       if (!result.ok) {
         toast.error(result.error)
         haptic("error")
