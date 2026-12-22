@@ -27,7 +27,9 @@ import { miniAppLanding } from "@/lib/telegram-mini-app"
  *
  * Trade-off (said in Settings too): the Telegram account becomes the factor.
  * There is no passkey or 2FA step, by design; anyone who controls the owner's
- * Telegram account can sign in here while the switch is on.
+ * Telegram account can sign in here while the switch is on. Such a session is
+ * never "recent" (createdAt is backdated past freshAge), so it can't add a
+ * passkey or Google, create an API token or remove a sign-in method.
  *
  * Inside Telegram Web the page is a cross-site iframe, where a normal
  * SameSite=Lax cookie is never sent. There (`framed`) the session cookie is
@@ -115,7 +117,12 @@ export function telegramSignIn({ db, bots, now = Date.now }: TelegramSignInOptio
 
         const user = await ctx.context.internalAdapter.findUserById(ownerId)
         if (!user) throw refuse("no_owner", "There is no owner account yet.", "FORBIDDEN")
-        const session = await ctx.context.internalAdapter.createSession(user.id)
+        // The session starts already past the "recent sign-in" age: Telegram
+        // gets the owner into the Mini Apps, but adding a passkey, linking
+        // Google, minting API tokens or removing a sign-in method still needs
+        // a real sign-in (password + 2FA, or a passkey).
+        const notFresh = new Date(now() - ctx.context.sessionConfig.freshAge * 1000)
+        const session = await ctx.context.internalAdapter.createSession(user.id, false, { createdAt: notFresh }, true)
         await setSessionCookie(
           ctx,
           { session, user },
