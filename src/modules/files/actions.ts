@@ -12,6 +12,7 @@ import { presignDownload, presignUpload, removeObjects, statObject } from "./lib
 import { toTsQuery } from "./lib/text-search"
 import { checkUpload, cleanFileName, isAllowedMime, MAX_UPLOAD_BYTES, normalizeTags, previewKind } from "./lib/validation"
 import {
+  attachmentsInput,
   confirmUploadInput,
   createDocumentInput,
   createFolderInput,
@@ -35,6 +36,7 @@ import {
   type Item,
   type SearchResult,
 } from "./schema"
+import { attachmentsOf, filesInFolders, type Attachment } from "./attachments"
 import { addTextRow, refreshPersonalText, textActions } from "./text-actions"
 import { queueFileText } from "./text-index"
 
@@ -280,26 +282,35 @@ export const actions = {
       if (requeued) queueFileText()
     },
   }),
+  attachments: defineAction({
+    description:
+      "Where files are used elsewhere in the app (tax papers, warranties, trips and trip covers, documents, inbox items, maintenance entries, loan and person photos, note covers), as labels like \"Tax 2025 · Payslips\". Pass file ids and/or folder ids (a folder counts every file inside it, subfolders too). Deleting a file takes it off all of these.",
+    kind: "read",
+    input: attachmentsInput,
+    handler: ({ fileIds, folderIds }): Promise<Attachment[]> =>
+      asViewer(async (tx) => attachmentsOf(tx, [...new Set([...fileIds, ...(await filesInFolders(tx, folderIds))])])),
+  }),
   deleteFolder: defineAction({
     description:
-      "Permanently delete a folder with everything inside it: subfolders, documents, and files (their stored objects too).",
+      "Permanently delete a folder with everything inside it: subfolders, documents, and files (their stored objects too). The files also leave whatever they were attached to (see files_attachments); detachedFrom lists those places.",
     kind: "write",
     input: idInput,
-    handler: async ({ id }): Promise<{ files: number }> => {
-      const keys = await asViewer(async (tx) => {
-        const rows = await tx.execute<{ storage_key: string }>(sql`
+    handler: async ({ id }): Promise<{ files: number; detachedFrom: string[] }> => {
+      const { keys, detachedFrom } = await asViewer(async (tx) => {
+        const rows = await tx.execute<{ id: string; storage_key: string }>(sql`
           with recursive tree as (
             select id from files_folders where id = ${id}
             union all
             select f.id from files_folders f join tree t on f.parent_id = t.id
           )
-          select storage_key from files_files where folder_id in (select id from tree)`)
+          select id, storage_key from files_files where folder_id in (select id from tree)`)
+        const attached = await attachmentsOf(tx, rows.map((r) => r.id))
         await tx.delete(filesFolders).where(eq(filesFolders.id, id))
-        return rows.map((r) => r.storage_key)
+        return { keys: rows.map((r) => r.storage_key), detachedFrom: [...new Set(attached.map((a) => a.label))] }
       })
       // After commit: the rows are the source of truth, objects follow.
       await removeObjects(keys)
-      return { files: keys.length }
+      return { files: keys.length, detachedFrom }
     },
   }),
 
@@ -380,14 +391,18 @@ export const actions = {
       }),
   }),
   deleteFile: defineAction({
-    description: "Permanently delete a file and its stored object.",
+    description:
+      "Permanently delete a file and its stored object. It also leaves whatever it was attached to (tax papers, warranties, trips, documents…; see files_attachments): detachedFrom lists those places.",
     kind: "write",
     input: idInput,
-    handler: async ({ id }): Promise<void> => {
-      const rows = await asViewer((tx) =>
-        tx.delete(filesFiles).where(eq(filesFiles.id, id)).returning({ key: filesFiles.storageKey }),
-      )
+    handler: async ({ id }): Promise<{ detachedFrom: string[] }> => {
+      const { rows, detachedFrom } = await asViewer(async (tx) => {
+        const attached = await attachmentsOf(tx, [id])
+        const rows = await tx.delete(filesFiles).where(eq(filesFiles.id, id)).returning({ key: filesFiles.storageKey })
+        return { rows, detachedFrom: rows.length ? attached.map((a) => a.label) : [] }
+      })
       await removeObjects(rows.map((r) => r.key))
+      return { detachedFrom }
     },
   }),
   downloadUrl: defineAction({

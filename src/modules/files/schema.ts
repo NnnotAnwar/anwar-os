@@ -15,6 +15,10 @@ export const idInput = z.object({ id: z.uuid() })
 export const emptyInput = z.object({})
 export const downloadInput = z.object({ id: z.uuid(), inline: z.boolean().default(false) })
 export const listFolderInput = z.object({ folderId: parent })
+export const attachmentsInput = z.object({
+  fileIds: z.array(z.uuid()).max(500).default([]),
+  folderIds: z.array(z.uuid()).max(100).default([]),
+})
 export const createFolderInput = z.object({ name: folderName, parentId: parent })
 export const renameFolderInput = z.object({ id: z.uuid(), name: folderName })
 export const moveInput = z.object({

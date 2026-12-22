@@ -525,6 +525,21 @@
   }
 }
 
+/* The Files upload tray floats here (above the tab bar on phones). While it's
+   open it sets data-upload-tray and its height on <html>, and toasts rise
+   above it instead of covering it. */
+:root {
+  --upload-tray-bottom: 1.5rem;
+}
+@media (width < 48rem) {
+  :root {
+    --upload-tray-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+:root[data-upload-tray] {
+  --toast-bottom: calc(var(--upload-tray-bottom) + var(--upload-tray-height, 0px) + 0.5rem);
+}
+
 @keyframes vt-fade {
   from {
     opacity: 0;

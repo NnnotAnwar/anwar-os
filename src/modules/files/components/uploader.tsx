@@ -1,19 +1,17 @@
 "use client"
 
-import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react"
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react"
+import { useSearchParams } from "next/navigation"
 import { toast } from "sonner"
-import { Check, CloudUpload, TriangleAlertIcon } from "@/components/icons"
+import { Check, CloudUpload, RotateCcw, TriangleAlertIcon, X } from "@/components/icons"
 import { cn } from "@/lib/utils"
-import { checkUpload, formatBytes } from "../lib/validation"
+import { overallPercent, uploadPercent } from "../lib/upload-progress"
+import { createUploadQueue, type Upload, type UploadQueue } from "../lib/upload-queue"
+import { formatBytes } from "../lib/validation"
 import { confirmUpload, finishUploads, prepareUpload } from "../server-actions"
 
-type Status = "queued" | "uploading" | "saving" | "done" | "error"
-export type Upload = { id: string; name: string; size: number; loaded: number; status: Status; error?: string }
-
-const CONCURRENCY = 3
-
 /** PUT straight to object storage with progress events (fetch has none for uploads). */
-function putWithProgress(url: string, file: File, mime: string, onProgress: (loaded: number) => void) {
+function putWithProgress(url: string, file: File, mime: string, onProgress: (loaded: number) => void, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     xhr.open("PUT", url)
@@ -21,99 +19,55 @@ function putWithProgress(url: string, file: File, mime: string, onProgress: (loa
     xhr.upload.onprogress = (e) => onProgress(e.loaded)
     xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Storage refused the upload (${xhr.status}).`)))
     xhr.onerror = () => reject(new Error("The upload was interrupted. Check your connection and try again."))
+    xhr.onabort = () => reject(new Error("Canceled."))
+    signal.addEventListener("abort", () => xhr.abort(), { once: true })
     xhr.send(file)
   })
 }
 
-type Setter = (update: (list: Upload[]) => Upload[]) => void
+let queue: UploadQueue | null = null
 
 /**
- * Upload queue: each file is checked locally, gets a presigned URL from the
- * server, goes straight to storage, then the server confirms and records it.
- * Plain closure state (not React state) so concurrent workers share it.
+ * The tab's one upload queue (lib/upload-queue.ts). It lives outside the
+ * folder page, so a file keeps its place in the tray when you open another
+ * folder, and the tray stays until everything is through.
  */
-function createQueue(folderId: string | null, setUploads: Setter) {
-  const queue: { id: string; file: File }[] = []
-  let active = 0
-  let done = 0
-  let failed = 0
-  const patch = (id: string, next: Partial<Upload>) =>
-    setUploads((list) => list.map((u) => (u.id === id ? { ...u, ...next } : u)))
-
-  async function work(id: string, file: File) {
-    try {
-      const prepared = await prepareUpload({ name: file.name, size: file.size, type: file.type, folderId })
-      if (!prepared.ok) throw new Error(prepared.error)
-      patch(id, { status: "uploading" })
-      await putWithProgress(prepared.value.url, file, prepared.value.mime, (loaded) => patch(id, { loaded }))
-      patch(id, { status: "saving", loaded: file.size })
-      const confirmed = await confirmUpload({ key: prepared.value.key, name: file.name, folderId })
-      if (!confirmed.ok) throw new Error(confirmed.error)
-      patch(id, { status: "done" })
-      done++
-    } catch (error) {
-      patch(id, { status: "error", error: error instanceof Error ? error.message : "Upload failed." })
-      failed++
-    }
-  }
-
-  function pump() {
-    while (active < CONCURRENCY && queue.length) {
-      const { id, file } = queue.shift()!
-      active++
-      void work(id, file).then(async () => {
-        active--
-        if (active > 0 || queue.length > 0) return pump()
-        const batch = { done, failed }
-        done = 0
-        failed = 0
-        if (batch.done) {
-          await finishUploads()
-          toast.success(batch.done === 1 ? "File uploaded" : `${batch.done} files uploaded`)
-        }
-        if (batch.failed && !batch.done) toast.error(batch.failed === 1 ? "The upload failed" : `${batch.failed} uploads failed`)
-      })
-    }
-  }
-
-  return {
-    add(files: FileList | File[]) {
-      const next: Upload[] = []
-      for (const file of Array.from(files)) {
-        const id = crypto.randomUUID()
-        const check = checkUpload(file)
-        if (!check.ok) {
-          next.push({ id, name: file.name, size: file.size, loaded: 0, status: "error", error: check.error })
-          continue
-        }
-        next.push({ id, name: file.name, size: file.size, loaded: 0, status: "queued" })
-        queue.push({ id, file })
+export function uploads(): UploadQueue {
+  if (queue) return queue
+  const q = createUploadQueue({
+    prepare: prepareUpload,
+    put: putWithProgress,
+    confirm: confirmUpload,
+    async settled({ done, failed }) {
+      if (done) {
+        await finishUploads()
+        toast.success(done === 1 ? "File uploaded" : `${done} files uploaded`)
       }
-      setUploads((list) => [...list.filter((u) => u.status !== "done" && u.status !== "error"), ...next])
-      pump()
+      if (failed && !done) toast.error(failed === 1 ? "The upload failed" : `${failed} uploads failed`)
     },
-    clear() {
-      setUploads((list) => list.filter((u) => u.status !== "done" && u.status !== "error"))
-    },
-  }
+  })
+  // Leaving mid-upload (a reload, closing the tab) loses the rest: warn first.
+  const warn = (e: BeforeUnloadEvent) => e.preventDefault()
+  let warning = false
+  q.subscribe(() => {
+    if (q.busy() === warning) return
+    warning = q.busy()
+    if (warning) window.addEventListener("beforeunload", warn)
+    else window.removeEventListener("beforeunload", warn)
+  })
+  queue = q
+  return q
 }
 
-export function useUploader(folderId: string | null) {
-  const [uploads, setUploads] = useState<Upload[]>([])
-  const [queue] = useState(() => createQueue(folderId, setUploads))
-  const { add, clear } = queue
+const NONE: Upload[] = []
+const noop = () => () => {}
 
-  const busy = uploads.some((u) => u.status === "queued" || u.status === "uploading" || u.status === "saving")
-
-  // Leaving mid-upload loses the rest of the queue: warn on a full unload.
-  useEffect(() => {
-    if (!busy) return
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
-    window.addEventListener("beforeunload", warn)
-    return () => window.removeEventListener("beforeunload", warn)
-  }, [busy])
-
-  return { uploads, add, clear, busy }
+function useUploads(): Upload[] {
+  return useSyncExternalStore(
+    typeof window === "undefined" ? noop : (l) => uploads().subscribe(l),
+    () => uploads().snapshot(),
+    () => NONE,
+  )
 }
 
 /** Drop files anywhere on the list; an outline shows where they'll land. */
@@ -172,23 +126,48 @@ export function DropZone({
 
 /**
  * The upload tray: floats above the page (and the tab bar on phones) so
- * progress stays in view while you scroll; collapses to one line.
+ * progress stays in view while you scroll; collapses to one line. It shows
+ * every upload of the tab, whichever folder is open, and says where each file
+ * goes when that isn't the folder on screen. Toasts rise above it while it's
+ * open (--upload-tray-height, globals.css), so they never cover it on a phone.
  */
-export function UploadPanel({ uploads, onClear }: { uploads: Upload[]; onClear: () => void }) {
+export function UploadPanel() {
+  const folderId = useSearchParams().get("folder")
+  const list = useUploads()
   const [collapsed, setCollapsed] = useState(false)
-  if (uploads.length === 0) return null
-  const finished = uploads.every((u) => u.status === "done" || u.status === "error")
-  const done = uploads.filter((u) => u.status === "done").length
-  const failed = uploads.filter((u) => u.status === "error").length
-  // Failed files (too big, refused) never arrive: leave them out of the count and the bar.
-  const going = uploads.filter((u) => u.status !== "error")
-  const total = going.reduce((a, u) => a + u.size, 0)
-  const loaded = going.reduce((a, u) => a + (u.status === "done" ? u.size : u.loaded), 0)
-  const overall = total ? Math.round((loaded / total) * 100) : 100
+  const tray = useRef<HTMLElement>(null)
+  const open = list.length > 0
+
+  useLayoutEffect(() => {
+    const el = tray.current
+    if (!open || !el) return
+    const root = document.documentElement
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty("--upload-tray-height", `${el.offsetHeight}px`)
+      root.toggleAttribute("data-upload-tray", el.offsetHeight > 0)
+    })
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      root.removeAttribute("data-upload-tray")
+      root.style.removeProperty("--upload-tray-height")
+    }
+  }, [open])
+
+  if (!open) return null
+  const q = uploads()
+  const finished = list.every((u) => u.status === "done" || u.status === "error")
+  const done = list.filter((u) => u.status === "done").length
+  const failed = list.filter((u) => u.status === "error").length
+  // Failed files (too big, refused) never arrive: leave them out of the count.
+  const going = list.filter((u) => u.status !== "error")
+  const overall = overallPercent(list)
+  const elsewhere = list.some((u) => u.folderId !== folderId)
   return (
     <section
+      ref={tray}
       aria-label="Uploads"
-      className="glass glass-menu fixed right-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 grid w-[min(22rem,calc(100vw-1.5rem))] animate-in gap-2 rounded-xl p-3 shadow-(--shadow-glass-lg) duration-200 fade-in-0 slide-in-from-bottom-2 md:right-6 md:bottom-6 motion-reduce:animate-none"
+      className="glass glass-menu fixed right-3 bottom-(--upload-tray-bottom) z-40 grid w-[min(22rem,calc(100vw-1.5rem))] animate-in gap-2 rounded-xl p-3 shadow-(--shadow-glass-lg) duration-200 fade-in-0 slide-in-from-bottom-2 md:right-6 motion-reduce:animate-none"
     >
       <header className="flex items-center justify-between gap-2">
         <button
@@ -207,15 +186,17 @@ export function UploadPanel({ uploads, onClear }: { uploads: Upload[]; onClear: 
           </span>
         </button>
         {finished && (
-          <button type="button" onClick={onClear} className="text-caption relative touch-target rounded px-1 text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+          <button type="button" onClick={() => q.clear()} className="text-caption relative touch-target rounded px-1 text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
             Close
           </button>
         )}
       </header>
       {collapsed ? null : (
       <ul className="grid max-h-56 grid-cols-1 gap-2 overflow-y-auto" aria-live="polite">
-        {uploads.map((u) => {
-          const pct = u.size ? Math.round((u.loaded / u.size) * 100) : 100
+        {list.map((u) => {
+          const pct = uploadPercent(u)
+          const canCancel = u.status === "queued" || u.status === "uploading"
+          const canRetry = u.status === "error" && u.retryable
           return (
             <li key={u.id} className="grid min-w-0 grid-cols-1 gap-1">
               <div className="flex items-center gap-2">
@@ -226,7 +207,10 @@ export function UploadPanel({ uploads, onClear }: { uploads: Upload[]; onClear: 
                 ) : (
                   <span className="size-3.5 shrink-0" />
                 )}
-                <span className="text-meta min-w-0 flex-1 truncate">{u.name}</span>
+                <span className="grid min-w-0 flex-1">
+                  <span className="text-meta truncate">{u.name}</span>
+                  {elsewhere && <span className="text-caption truncate text-muted-foreground">to {u.folderName}</span>}
+                </span>
                 <span className="text-caption shrink-0 text-muted-foreground tabular-nums">
                   {u.status === "error"
                     ? "Failed"
@@ -238,6 +222,17 @@ export function UploadPanel({ uploads, onClear }: { uploads: Upload[]; onClear: 
                           ? "Waiting"
                           : `${pct}%`}
                 </span>
+                {(canCancel || canRetry) && (
+                  <button
+                    type="button"
+                    onClick={() => (canRetry ? q.retry(u.id) : q.cancel(u.id))}
+                    aria-label={canRetry ? `Retry ${u.name}` : `Cancel ${u.name}`}
+                    title={canRetry ? "Retry" : "Cancel"}
+                    className="relative grid size-6 shrink-0 touch-target max-md:size-8 place-items-center rounded text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  >
+                    {canRetry ? <RotateCcw className="size-3.5" /> : <X className="size-3.5" />}
+                  </button>
+                )}
               </div>
               {u.status === "error" ? (
                 <p className="text-caption pl-5.5 wrap-anywhere text-destructive">{u.error}</p>

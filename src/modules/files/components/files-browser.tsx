@@ -42,9 +42,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import { cn } from "@/lib/utils"
+import { attachedToSummary } from "../lib/attached-to"
 import { itemHref, rawHref } from "../lib/links"
 import { ACCEPT, formatBytes } from "../lib/validation"
 import type { Folder, Item } from "../schema"
@@ -53,6 +55,7 @@ import {
   deleteDocument,
   deleteFile,
   deleteFolder,
+  fileAttachments,
   moveItem,
   renameDocument,
   renameFolder,
@@ -61,7 +64,7 @@ import {
 import { MoveDialog, NameDialog } from "./dialogs"
 import { ItemIcon } from "./file-type-icon"
 import { previewable, QuickLook } from "./quick-look"
-import { DropZone, UploadPanel, useUploader } from "./uploader"
+import { DropZone, uploads } from "./uploader"
 
 type Row = (Folder & { kind: "folder" }) | Item
 
@@ -69,7 +72,7 @@ type DialogState =
   | { type: "new-folder" }
   | { type: "rename"; row: Row }
   | { type: "move"; rows: Row[] }
-  | { type: "delete-folders"; rows: Row[] }
+  | { type: "delete"; rows: Row[]; attachedTo: string | null }
   | null
 
 /** Items dragged between rows, folders and breadcrumbs (not files from the desktop). */
@@ -81,8 +84,9 @@ const keyOf = (row: { kind: string; id: string }) => `${row.kind}:${row.id}`
  * One folder's contents: subfolders first, then files and documents in the
  * chosen order. Upload by button or by dropping files; drag rows onto a folder
  * (or a breadcrumb) to move them. Swipe, long-press, right-click, the "…"
- * menu and the keyboard all reach the same actions. Deletes offer Undo,
- * except folders, which take their contents with them and ask first.
+ * menu and the keyboard all reach the same actions. Deletes offer Undo;
+ * folders (which take their contents with them) and files attached elsewhere
+ * (a tax paper, a warranty, a trip…) ask first and say where they're used.
  */
 export function FilesBrowser({
   folderId,
@@ -106,11 +110,13 @@ export function FilesBrowser({
   const router = useRouter()
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
-  const { uploads, add, clear } = useUploader(folderId)
+  // The tray (UploadPanel) is the page's, not this folder's: it stays when another folder opens.
+  const add = (files: FileList | File[]) => uploads().add(files, folderId, folderId ? folderName : "Files")
   const [dialog, setDialog] = useState<DialogState>(null)
   const [look, setLook] = useState<number | null>(null)
   const [dropTarget, setDropTarget] = useState<string | null>(null)
   const removed = usePendingRemovals()
+  const checking = useRef(false)
   const close = () => setDialog(null)
   useCloseOnHide(dialog !== null || look !== null, () => {
     setDialog(null)
@@ -133,9 +139,23 @@ export function FilesBrowser({
   const selectedRows = () => [...selection.ids].map((k) => byKey.get(k)).filter((r): r is Row => Boolean(r))
   const targets = (key: string | null): Row[] => (selection.count ? selectedRows() : key && byKey.get(key) ? [byKey.get(key)!] : [])
 
-  function remove(list: Row[]) {
-    if (!list.length) return
-    if (list.some((r) => r.kind === "folder")) return setDialog({ type: "delete-folders", rows: list })
+  /** Asks first when folders go or a file is used elsewhere (it leaves there too); otherwise one tap with Undo. */
+  async function remove(list: Row[]) {
+    if (!list.length || checking.current) return
+    const fileIds = list.filter((r) => r.kind === "file").map((r) => r.id)
+    const folderIds = list.filter((r) => r.kind === "folder").map((r) => r.id)
+    let attachedTo: string | null = null
+    if (fileIds.length || folderIds.length) {
+      checking.current = true
+      const found = await safeAction(() => fileAttachments({ fileIds, folderIds }))
+      checking.current = false
+      if (found.ok) attachedTo = attachedToSummary(found.value.map((a) => a.label))
+    }
+    if (folderIds.length || attachedTo) return setDialog({ type: "delete", rows: list, attachedTo })
+    removeNow(list)
+  }
+
+  function removeNow(list: Row[]) {
     selection.done()
     removeWithUndo({
       message:
@@ -218,7 +238,7 @@ export function FilesBrowser({
         const row = key && byKey.get(key)
         if (row) quickLook(row)
       },
-      delete: (key) => remove(targets(key)),
+      delete: (key) => void remove(targets(key)),
     },
     extra: {
       m: (key) => {
@@ -239,7 +259,7 @@ export function FilesBrowser({
       { id: "rename", label: "Rename", icon: Pencil, onSelect: () => setDialog({ type: "rename", row }), shortcut: "E" },
       { id: "move", label: "Move to…", icon: FolderPlus, tone: "neutral", onSelect: () => setDialog({ type: "move", rows: [row] }), shortcut: "M" },
       { id: "select", label: "Select", icon: CheckSquare, onSelect: () => selection.toggle(keyOf(row)), shortcut: "X" },
-      { id: "delete", label: "Delete", icon: Trash2, tone: "destructive", onSelect: () => remove([row]), shortcut: "⌫" },
+      { id: "delete", label: "Delete", icon: Trash2, tone: "destructive", onSelect: () => void remove([row]), shortcut: "⌫" },
     ]
   }
 
@@ -305,7 +325,6 @@ export function FilesBrowser({
           File storage isn&apos;t configured, so uploads are off. Documents and folders still work.
         </p>
       )}
-      <UploadPanel uploads={uploads} onClear={clear} />
       <DropZone onFiles={add} folderName={folderName}>
         {rows.length === 0 ? (
           <EmptyState
@@ -437,7 +456,7 @@ export function FilesBrowser({
           <FolderPlus />
           <span className="max-sm:sr-only">Move</span>
         </Button>
-        <Button variant="destructive" size="lg" disabled={!selection.count} onClick={() => remove(selectedRows())}>
+        <Button variant="destructive" size="lg" disabled={!selection.count} onClick={() => void remove(selectedRows())}>
           <Trash2 />
           <span className="max-sm:sr-only">Delete</span>
         </Button>
@@ -478,10 +497,14 @@ export function FilesBrowser({
           return { ok: true }
         }}
       />
-      <DeleteFoldersDialog
-        rows={dialog?.type === "delete-folders" ? dialog.rows : null}
+      <DeleteDialog
+        ask={dialog?.type === "delete" ? dialog : null}
         onClose={close}
         onDone={() => selection.done()}
+        onUndoable={(list) => {
+          close()
+          removeNow(list)
+        }}
       />
     </div>
   )
@@ -520,35 +543,61 @@ function RowMenu({ row, actions }: { row: Row; actions: RowAction[] }) {
   )
 }
 
-/** Folders take everything inside with them, so this one asks first. */
-function DeleteFoldersDialog({ rows, onClose, onDone }: { rows: Row[] | null; onClose: () => void; onDone: () => void }) {
+/**
+ * Folders take everything inside with them, so they're asked about and
+ * deleted at once. Files used elsewhere are asked about too (they leave the tax
+ * paper, warranty or trip), then go the usual way, with Undo.
+ */
+function DeleteDialog({
+  ask,
+  onClose,
+  onDone,
+  onUndoable,
+}: {
+  ask: { rows: Row[]; attachedTo: string | null } | null
+  onClose: () => void
+  onDone: () => void
+  onUndoable: (rows: Row[]) => void
+}) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Each question starts without the last one's error (a failed delete, then Keep).
-  const [askedFor, setAskedFor] = useState(rows)
-  if (rows !== askedFor) {
-    setAskedFor(rows)
+  const [askedFor, setAskedFor] = useState(ask)
+  if (ask !== askedFor) {
+    setAskedFor(ask)
     setError(null)
   }
+  const rows = ask?.rows ?? null
   const single = rows?.length === 1 ? rows[0] : null
+  const hasFolders = rows?.some((r) => r.kind === "folder") ?? false
   return (
-    <AlertDialog open={rows !== null} onOpenChange={(o) => !o && onClose()} busy={pending}>
+    <AlertDialog open={ask !== null} onOpenChange={(o) => !o && onClose()} busy={pending}>
       <AlertDialogContent className="glass glass-menu">
         <AlertDialogHeader>
           <AlertDialogTitle className="text-card-title">
             {single ? `Delete “${single.name}”?` : `Delete ${rows?.length ?? 0} items?`}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            Everything inside the folders goes too: subfolders, documents and uploaded files. This can&apos;t be undone.
+            {hasFolders
+              ? "Everything inside the folders goes too: subfolders, documents and uploaded files. This can't be undone."
+              : single
+                ? "It's also taken off everything it's attached to."
+                : "They're also taken off everything they're attached to."}
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {ask?.attachedTo && (
+          <p className="text-meta rounded-lg bg-warning-surface px-2 py-1.5 wrap-anywhere text-warning-text">
+            Attached to: {ask.attachedTo}
+          </p>
+        )}
         {error && <p className="text-caption rounded-lg bg-error-surface px-2 py-1.5 text-destructive">{error}</p>}
         <AlertDialogFooter>
-          <AlertDialogCancel>Keep {single?.kind === "folder" ? "folder" : "them"}</AlertDialogCancel>
+          <AlertDialogCancel>{single ? `Keep ${single.kind}` : "Keep them"}</AlertDialogCancel>
           <AlertDialogConfirm
             busyLabel="Deleting…"
             onClick={async () => {
               if (!rows) return
+              if (!hasFolders) return onUndoable(rows)
               setPending(true)
               const results = await Promise.all(
                 rows.map((r) =>

@@ -6,6 +6,7 @@ import { getViewer } from "@/core/auth"
 import { actions, FilesError } from "./actions"
 import { StorageNotConfiguredError } from "./lib/s3"
 import {
+  attachmentsInput,
   confirmUploadInput,
   createDocumentInput,
   createFolderInput,
@@ -95,6 +96,11 @@ export async function updateFile(input: { id: string; name: string; description:
   const result = await run(updateFileInput, input, (d) => actions.updateFile.handler(d), "Changes weren't saved. Try again.")
   if (result.ok) refreshList()
   return result
+}
+
+/** What the files (and the files inside the folders) are attached to, for the delete question. */
+export async function fileAttachments(input: { fileIds: string[]; folderIds: string[] }) {
+  return run(attachmentsInput, input, (d) => actions.attachments.handler(d), "Couldn't check where the files are used.")
 }
 
 export async function deleteFile(input: { id: string }) {

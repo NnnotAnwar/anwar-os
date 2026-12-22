@@ -98,8 +98,10 @@ test.beforeAll(async () => {
     if (req.url === "/host") {
       hostCalls.push(req.url)
       res.end(JSON.stringify({ host: host(), agent: { version: "e2e" } }))
-    } else if (req.url?.startsWith("/services")) {
+    } else if (req.url === "/services" || req.url?.startsWith("/services?")) {
       res.end(JSON.stringify({ services, agent: { version: "e2e" } }))
+    } else if (/^\/services\/[^/]+\/logs\?/.test(req.url ?? "")) {
+      res.end(JSON.stringify({ lines: [{ ts: new Date().toISOString(), stream: "stdout", text: "listening on :3000" }] }))
     } else {
       res.writeHead(404).end(JSON.stringify({ error: "not_found", message: "no such thing" }))
     }
@@ -190,7 +192,9 @@ test("an open log sheet is closed after Back and Forward", async ({ page }) => {
     await expect(page).toHaveURL(/\/app\/ops$/, { timeout: 2_000 })
   }).toPass()
   await page.getByRole("list", { name: "Services" }).getByRole("button", { name: "Logs" }).first().click()
-  await expect(page.getByRole("dialog", { name: /^Logs · / })).toBeVisible()
+  const sheet = page.getByRole("dialog", { name: /^Logs · / })
+  // The tail has arrived: leave only then, so Back doesn't race the first poll.
+  await expect(sheet.getByRole("log")).toContainText("listening on :3000")
   await page.goBack()
   await expect(page).toHaveURL(/\/app$/)
   await page.goForward()
