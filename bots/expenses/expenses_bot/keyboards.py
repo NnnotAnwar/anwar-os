@@ -132,6 +132,12 @@ def full_id(value: str) -> str | None:
         return None
 
 
+class WarrantyCb(CallbackData, prefix="wy"):
+    """🛡 Add warranty on the card of an expense saved from a receipt photo. id: short_id(expense id)."""
+
+    id: str
+
+
 class PeriodCb(CallbackData, prefix="ov"):
     p: str  # Period.encode()
 
@@ -224,7 +230,10 @@ def _entry(action: str, expense_id: str, origin: str, cat: str = "") -> str:
     return EntryCb(action=action, id=short_id(expense_id), origin=origin, cat=cat).pack()
 
 
-def expense_actions(expense_id: str, origin: str = "s") -> InlineKeyboardMarkup:
+def expense_actions(expense_id: str, origin: str = "s", *, warranty: bool = False, warranty_url: str | None = None) -> InlineKeyboardMarkup:
+    """The saved card's buttons. `warranty`: the expense came from a receipt photo, so 🛡 Add warranty
+    (Warranties in anwar.os); `warranty_url`: it was added, so a link to it instead."""
+
     def btn(text: str, action: str) -> InlineKeyboardButton:
         return InlineKeyboardButton(text=text, callback_data=_entry(action, expense_id, origin))
 
@@ -233,6 +242,10 @@ def expense_actions(expense_id: str, origin: str = "s") -> InlineKeyboardMarkup:
             [btn("↩️ Undo", "u"), btn("✏️ Amount", "a")],
             [btn("🏷 Category", "c"), btn("📝 Note", "n")],
         ]
+        if warranty_url and warranty_url.startswith("https://"):
+            rows.append([InlineKeyboardButton(text="🛡 Warranty ↗", url=warranty_url)])
+        elif warranty:
+            rows.append([InlineKeyboardButton(text="🛡 Add warranty", callback_data=WarrantyCb(id=short_id(expense_id)).pack())])
     else:
         rows = [
             [btn("✏️ Amount", "a"), btn("🏷 Category", "c")],

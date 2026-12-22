@@ -18,6 +18,15 @@ entry names the category when it is one ("food"), else it becomes the note.
 
 The photo is downloaded into memory, sent once and dropped: never written to disk,
 never logged, never stored by the web app either.
+
+    ✅ Saved … [↩️ Undo] [✏️ Amount] [🏷 Category] [📝 Note]
+               [🛡 Add warranty] ─▶ POST warranty ─▶ [🛡 Warranty ↗]
+
+After a receipt is saved, its card offers 🛡 Add warranty: one tap adds the purchase
+to Warranties in anwar.os (name, shop, day and price from the receipt, linked to the
+expense, 24 months) with the photo kept in Files as its receipt. Only that tap keeps
+the photo: the bot remembers the photo's Telegram file id (in memory, like the drafts)
+and downloads it again then. After a restart it's added without the photo.
 """
 
 from __future__ import annotations
@@ -31,10 +40,11 @@ from aiogram.fsm.context import FSMContext
 
 from ..api import ApiError, BudgetApi, Category
 from ..errors import describe
+from ..keyboards import WarrantyCb, expense_actions, full_id
 from ..money import NOTE_MAX_LENGTH, parse_entry
-from ..receipt_api import NotRead, ReceiptDraft, read_receipt
+from ..receipt_api import NotRead, ReceiptDraft, add_warranty, read_receipt
 from ..ui import keep_typing
-from .common import end_flow
+from .common import end_flow, put_receipt, warranty_offer
 from .expense import handle_entry, show_picker
 
 log = logging.getLogger(__name__)
@@ -146,10 +156,19 @@ async def on_photo(message: types.Message, state: FSMContext, api: BudgetApi) ->
         log.info("read receipt: nothing to log", extra={"reason": result.reason})
         await message.answer(f"🤔 {escape(result.message)}\n{TYPE_IT}")
         return
-    await show_draft(message, state, api, result, names, caption)
+    await show_draft(message, state, api, result, names, caption, file_id=chosen[0])
 
 
-async def show_draft(message: types.Message, state: FSMContext, api: BudgetApi, draft: ReceiptDraft, names: list[Category], caption: str) -> None:
+async def show_draft(
+    message: types.Message,
+    state: FSMContext,
+    api: BudgetApi,
+    draft: ReceiptDraft,
+    names: list[Category],
+    caption: str,
+    *,
+    file_id: str | None = None,
+) -> None:
     suggested = next((c for c in names if c.id == draft.category_id), None)
     note: str | None = draft.note or None
     hinted, hinted_note = caption_hint(caption, names)
@@ -158,7 +177,7 @@ async def show_draft(message: types.Message, state: FSMContext, api: BudgetApi, 
     if hinted_note is not None:
         note = hinted_note
     source = "🧾 Read from the receipt" + (" (no date on it, so today)" if draft.date_assumed else "")
-    await show_picker(
+    picker = await show_picker(
         message,
         state,
         api,
@@ -169,4 +188,66 @@ async def show_draft(message: types.Message, state: FSMContext, api: BudgetApi, 
         suggested=suggested,
         source=source,
     )
+    if picker is not None:
+        # For 🛡 Add warranty once it's saved: what was bought, where, the receipt's own price and the photo.
+        receipt = {"f": file_id, "w": draft.summary, "s": draft.merchant, "p": [draft.amount_minor, draft.currency]}
+        await put_receipt(state, picker.message_id, receipt)
+
+
+# --- 🛡 Add warranty ------------------------------------------------------------------------
+
+
+def warranty_toast(added: dict, offer: dict) -> tuple[str, bool]:
+    """(the toast after 🛡 Add warranty, whether it needs an alert): what's covered, and what to do about the photo."""
+    covered = f"Covered until {added.get('endsLabel') or ''}"
+    if not added.get("created", True):
+        return f"🛡 Already in Warranties · {covered}", False
+    if added.get("photoSaved"):
+        return f"🛡 {covered} · receipt kept in Files", False
+    if added.get("photoError"):
+        return f"🛡 {covered}. The photo wasn't kept: {added['photoError']} Add the receipt in the app.", True
+    if offer.get("f"):
+        return f"🛡 {covered}. I couldn't get the photo again: add the receipt in the app.", True
+    return f"🛡 {covered}. I restarted since the photo, so add the receipt in the app.", True
+
+
+@router.callback_query(WarrantyCb.filter())
+async def on_add_warranty(callback: types.CallbackQuery, callback_data: WarrantyCb, state: FSMContext, api: BudgetApi) -> None:
+    expense_id = full_id(callback_data.id)
+    if expense_id is None:
+        await callback.answer("This button is too old.", show_alert=True)
+        return
+    offer = await warranty_offer(state, expense_id) or {}
+    photo: bytes | None = None
+    if offer.get("f") and callback.bot is not None:
+        try:
+            # Into memory again, only for this call.
+            photo = await download(callback.bot, offer["f"])
+        except Exception:
+            # Still worth adding: the receipt can be linked in the app.
+            log.warning("add warranty: could not download the photo again", exc_info=True)
+    price = offer.get("p")
+    try:
+        added = await add_warranty(
+            api,
+            expense_id,
+            name=offer.get("w"),
+            shop=offer.get("s"),
+            price=(int(price[0]), str(price[1])) if price else None,
+            photo=photo,
+        )
+    except Exception as exc:
+        await callback.answer(describe(exc, action="add warranty").toast(), show_alert=True)
+        return
+    finally:
+        photo = None
+
+    edit_markup = getattr(callback.message, "edit_reply_markup", None)
+    if edit_markup is not None:
+        try:
+            await edit_markup(reply_markup=expense_actions(expense_id, warranty_url=added.get("url")))
+        except Exception:
+            log.info("add warranty: could not update the card's buttons", exc_info=True)
+    text, alert = warranty_toast(added, offer)
+    await callback.answer(text[:200], show_alert=alert)
 

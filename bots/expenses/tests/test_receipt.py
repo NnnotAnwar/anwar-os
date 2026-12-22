@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import base64
 import io
+import uuid
 from datetime import timedelta
 from types import SimpleNamespace
 from typing import Any
@@ -20,7 +21,7 @@ import pytest
 from expenses_bot import categories
 from expenses_bot.api import BudgetApi
 from expenses_bot.handlers import expense, receipt
-from expenses_bot.keyboards import NewPickCb, PickCb
+from expenses_bot.keyboards import NewPickCb, PickCb, WarrantyCb, expense_actions
 from expenses_bot.periods import today_local
 
 from .fake_budget import SECRET, FakeBudget, Refused
@@ -336,3 +337,174 @@ async def test_photos_reach_the_receipt_router(rb):
     assert any("Read from the receipt" in t for t in texts)
     assert not any("didn't catch an amount" in t for t in texts)
     assert bot.download.await_args.args[0] == "p"
+
+
+# --- 🛡 Add warranty ---------------------------------------------------------------------------
+
+
+class WarrantyBudget(ReceiptBudget):
+    """ReceiptBudget + POST /warranty, answering like the web app (a second call finds the same purchase)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.warranties: dict[str, dict[str, Any]] = {}
+
+    def route(self, method: str, path: str, query: dict[str, str], body: Any) -> Any:
+        if (method, path) == ("POST", "/warranty"):
+            self.require(body["transactionId"])  # 404 gone once the expense is deleted
+            known = self.warranties.get(body["transactionId"])
+            if known is not None:
+                return {**known, "created": False, "photoSaved": False}
+            saved = "image" in body and base64.b64decode(body["image"]) == PHOTO
+            added = {
+                "id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+                "name": (body.get("name") or "Purchase").capitalize(),
+                "created": True,
+                "endsOn": "2028-12-22",
+                "endsLabel": "22 Dec 2028",
+                "months": 24,
+                "photoSaved": saved,
+                "photoError": None,
+                "url": "https://os.example/app/warranties/dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+            }
+            self.warranties[body["transactionId"]] = added
+            return added
+        return super().route(method, path, query, body)
+
+
+@pytest.fixture
+async def wb():
+    fake = WarrantyBudget()
+    server = await fake.start()
+    api = BudgetApi(str(server.make_url("")).rstrip("/"), SECRET)
+    try:
+        yield SimpleNamespace(fake=fake, api=api)
+    finally:
+        await api.close()
+        await server.close()
+
+
+def warranty_calls(fake: FakeBudget) -> list[dict[str, Any]]:
+    return [c for c in fake.calls if c["path"].endswith("/warranty")]
+
+
+async def save_from_receipt(wb, state, **over: Any):
+    """Photo -> picker -> ✓: the saved card's callback (its message is the card)."""
+    wb.fake.reply = draft(wb.fake, **over)
+    message = await send_photo(wb, state)
+    data = button_data(message.answer.call_args.kwargs["reply_markup"])[0]
+    cb = fake_callback(data, message_id=await picker_id(state))
+    if data.startswith("pk:"):
+        await expense.process_category(cb, PickCb.unpack(data), state, wb.api)
+    else:
+        await expense.process_new_pick(cb, NewPickCb.unpack(data), state, wb.api)
+    return cb
+
+
+def tap_warranty(card_cb, *, bot=None):
+    data = button_data(card_cb.message.edit_text.call_args.kwargs["reply_markup"])[-1]
+    tap = fake_callback(data, message_id=card_cb.message.message_id, bot=bot)
+    tap.message.edit_reply_markup = AsyncMock()
+    return tap, WarrantyCb.unpack(data)
+
+
+def downloading_bot(**kwargs: Any):
+    bot = fake_bot()
+    bot.download = AsyncMock(**(kwargs or {"side_effect": _download}))
+    return bot
+
+
+async def test_a_saved_receipt_offers_a_warranty_and_one_tap_adds_it_with_the_photo(wb):
+    state = new_state()
+    card = await save_from_receipt(wb, state)
+    assert button_texts(card.message.edit_text.call_args.kwargs["reply_markup"])[-1] == ["🛡 Add warranty"]
+    (row,) = wb.fake.expenses()
+
+    bot = downloading_bot()
+    tap, cb_data = tap_warranty(card, bot=bot)
+    await receipt.on_add_warranty(tap, cb_data, state, wb.api)
+
+    # The photo comes from Telegram again (the size that was read), and goes once with what the receipt said.
+    assert bot.download.await_args.args[0] == "large"
+    (call,) = warranty_calls(wb.fake)
+    body = call["body"]
+    assert (body["transactionId"], body["name"], body["shop"], body["price"]) == (row.id, "groceries", "Albert", {"minor": 31250, "currency": "CZK"})
+    assert base64.b64decode(body["image"]) == PHOTO
+    # The button becomes a link to the purchase; the toast says until when.
+    rows = button_texts(tap.message.edit_reply_markup.call_args.kwargs["reply_markup"])
+    assert rows[-1] == ["🛡 Warranty ↗"]
+    assert ["↩️ Undo", "✏️ Amount"] in rows
+    tap.answer.assert_awaited_once_with("🛡 Covered until 22 Dec 2028 · receipt kept in Files", show_alert=False)
+
+    # A second tap finds the same purchase.
+    again, _ = tap_warranty(card, bot=bot)
+    await receipt.on_add_warranty(again, cb_data, state, wb.api)
+    assert len(wb.fake.warranties) == 1
+    assert again.answer.call_args.args[0].startswith("🛡 Already in Warranties")
+
+
+async def test_a_receipt_in_another_currency_keeps_its_own_price(wb):
+    state = new_state()
+    card = await save_from_receipt(wb, state, amountMinor=1200, currency="EUR", summary="kettle", merchant="Datart")
+    tap, cb_data = tap_warranty(card, bot=downloading_bot())
+    await receipt.on_add_warranty(tap, cb_data, state, wb.api)
+    (call,) = warranty_calls(wb.fake)
+    assert (call["body"]["name"], call["body"]["shop"], call["body"]["price"]) == ("kettle", "Datart", {"minor": 1200, "currency": "EUR"})
+
+
+async def test_typed_expenses_get_no_warranty_button(wb):
+    state = new_state()
+    message = fake_message("250 coffee")
+    await expense.quick_entry(message, state, wb.api)
+    data = button_data(message.answer.call_args.kwargs["reply_markup"])[0]
+    cb = fake_callback(data, message_id=await picker_id(state))
+    await expense.process_category(cb, PickCb.unpack(data), state, wb.api)
+    assert "🛡 Add warranty" not in sum(button_texts(cb.message.edit_text.call_args.kwargs["reply_markup"]), [])
+
+
+async def test_after_a_restart_it_is_added_without_the_photo(wb):
+    card = await save_from_receipt(wb, new_state())
+    tap, cb_data = tap_warranty(card, bot=downloading_bot())
+    await receipt.on_add_warranty(tap, cb_data, new_state(), wb.api)  # a fresh memory: the bot restarted
+    (call,) = warranty_calls(wb.fake)
+    assert "image" not in call["body"] and "price" not in call["body"]
+    assert "add the receipt in the app" in tap.answer.call_args.args[0]
+    assert tap.answer.call_args.kwargs["show_alert"] is True
+
+
+async def test_a_photo_telegram_no_longer_gives_still_adds_the_purchase(wb):
+    state = new_state()
+    card = await save_from_receipt(wb, state)
+    tap, cb_data = tap_warranty(card, bot=downloading_bot(side_effect=RuntimeError("file is too old")))
+    await receipt.on_add_warranty(tap, cb_data, state, wb.api)
+    (call,) = warranty_calls(wb.fake)
+    assert "image" not in call["body"]
+    assert "couldn't get the photo again" in tap.answer.call_args.args[0]
+
+
+async def test_a_deleted_expense_is_explained(wb):
+    state = new_state()
+    card = await save_from_receipt(wb, state)
+    tap, cb_data = tap_warranty(card, bot=downloading_bot())
+    (row,) = wb.fake.expenses()
+    await wb.api.delete(row.id)
+    await receipt.on_add_warranty(tap, cb_data, state, wb.api)
+    assert tap.answer.call_args.kwargs["show_alert"] is True
+    assert wb.fake.warranties == {}
+    tap.message.edit_reply_markup.assert_not_awaited()
+
+
+def test_the_toast_says_what_to_do_about_the_photo():
+    added = {"created": True, "endsLabel": "22 Dec 2028", "photoSaved": False, "photoError": "File storage isn't configured."}
+    text, alert = receipt.warranty_toast(added, {"f": "large"})
+    assert text == "🛡 Covered until 22 Dec 2028. The photo wasn't kept: File storage isn't configured. Add the receipt in the app."
+    assert alert is True
+    saved = {**added, "photoSaved": True, "photoError": None}
+    assert receipt.warranty_toast(saved, {"f": "x"}) == ("🛡 Covered until 22 Dec 2028 · receipt kept in Files", False)
+
+
+def test_the_warranty_button_fits_telegram_and_dev_urls_are_left_out():
+    expense_id = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
+    assert len(WarrantyCb(id=uuid.UUID(expense_id).hex).pack().encode()) <= 64
+    # Telegram refuses URL buttons to localhost: without an https link the card just loses the offer.
+    assert button_texts(expense_actions(expense_id, warranty_url="http://localhost:3000/app/warranties/x"))[-1] == ["🏷 Category", "📝 Note"]
