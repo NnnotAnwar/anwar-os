@@ -117,7 +117,7 @@ export function TripForm({ trip, baseCurrency, today }: { trip: TripDetail | nul
 
   return (
     <article className="mx-auto grid w-full max-w-2xl gap-4">
-      <div className="flex min-h-9 items-center">
+      <div className="flex min-h-9 min-w-0 items-center">
         <Link
           href={back}
           transitionTypes={NAV_BACK}

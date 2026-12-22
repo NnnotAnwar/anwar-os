@@ -156,10 +156,10 @@ export function ItemForm({ item, template, today }: { item: ItemDetail | null; t
 
   return (
     <article className="mx-auto grid w-full max-w-2xl gap-4">
-      <div className="flex min-h-9 items-center">
-        <Link href={back} transitionTypes={NAV_BACK} className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "-ml-2.5 text-muted-foreground")}>
+      <div className="flex min-h-9 min-w-0 items-center">
+        <Link href={back} transitionTypes={NAV_BACK} className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "-ml-2.5 max-w-full text-muted-foreground")}>
           <ArrowLeft />
-          {item ? item.title : "Maintenance"}
+          <span className="truncate">{item ? item.title : "Maintenance"}</span>
         </Link>
       </div>
 

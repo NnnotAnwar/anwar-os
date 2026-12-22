@@ -148,10 +148,10 @@ export function PersonForm({ person, knownTags, today }: { person: PersonDetail 
 
   return (
     <article className="mx-auto grid w-full max-w-2xl gap-4">
-      <div className="flex min-h-9 items-center">
-        <Link href={back} transitionTypes={NAV_BACK} className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "-ml-2.5 text-muted-foreground max-sm:h-11")}>
+      <div className="flex min-h-9 min-w-0 items-center">
+        <Link href={back} transitionTypes={NAV_BACK} className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "-ml-2.5 max-w-full text-muted-foreground max-sm:h-11")}>
           <ArrowLeft />
-          {person ? person.name : "People"}
+          <span className="truncate">{person ? person.name : "People"}</span>
         </Link>
       </div>
 

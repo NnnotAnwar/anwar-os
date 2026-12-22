@@ -83,7 +83,7 @@ export function ParcelForm({ parcel, autoCarriers }: { parcel: ParcelDetail | nu
 
   return (
     <article className="mx-auto grid w-full max-w-2xl gap-4">
-      <div className="flex min-h-9 items-center">
+      <div className="flex min-h-9 min-w-0 items-center">
         <Link href={back} transitionTypes={NAV_BACK} className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "-ml-2.5 max-w-full text-muted-foreground")}>
           <ArrowLeft />
           <span className="truncate">{parcel ? parcel.title : "Parcels"}</span>
