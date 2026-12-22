@@ -96,7 +96,7 @@ async function Warranties({ searchParams }: Pick<PageProps<"/app/warranties">, "
                         )}
                       >
                         {label}
-                        <span className="tabular-nums opacity-70">{key === "active" ? active.length : expired.length}</span>
+                        <span className={cn("tabular-nums", tab === key && "opacity-70")}>{key === "active" ? active.length : expired.length}</span>
                       </Link>
                     </li>
                   ))}
@@ -116,7 +116,7 @@ function Section({ id, title, count, children }: { id: string; title: string; co
     <section className="grid grid-cols-1 gap-2" aria-labelledby={id}>
       <h2 id={id} className="text-eyebrow flex items-baseline gap-2 text-muted-foreground">
         {title}
-        {count !== undefined && <span className="tabular-nums opacity-70">{count}</span>}
+        {count !== undefined && <span className="tabular-nums">{count}</span>}
       </h2>
       {children}
     </section>

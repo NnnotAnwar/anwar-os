@@ -83,7 +83,8 @@ function Hours({ w }: { w: WeatherToday }) {
       <h2 id="hours-title" className="text-card-title">
         Rest of today
       </h2>
-      <ol className="relative -mx-1 flex snap-x gap-1 overflow-x-auto px-1 pb-1">
+      {/* Focusable: it scrolls sideways, and arrow keys only reach it with the focus. */}
+      <ol tabIndex={0} aria-labelledby="hours-title" className="relative -mx-1 flex snap-x gap-1 overflow-x-auto rounded-lg px-1 pb-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
         {w.hours.map((h) => {
           const c = condition(h.code, h.isDay)
           const chance = h.chance ?? 0

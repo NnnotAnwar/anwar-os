@@ -124,7 +124,7 @@ export function SearchSheet({ modules }: { modules: SearchModule[] }) {
                   maxLength={100}
                   onChange={(e) => search.setQuery(e.target.value)}
                   // 16px (text-base): iOS zooms the page into any smaller field.
-                  className="h-12 w-full rounded-lg border border-field-border bg-field pr-11 pl-10 text-base outline-none placeholder:text-muted-foreground/80 focus-visible:border-accent-500 focus-visible:ring-3 focus-visible:ring-accent-500/20 [&::-webkit-search-cancel-button]:appearance-none"
+                  className="h-12 w-full rounded-lg border border-field-border bg-field pr-11 pl-10 text-base outline-none placeholder:text-muted-foreground focus-visible:border-accent-500 focus-visible:ring-3 focus-visible:ring-accent-500/20 [&::-webkit-search-cancel-button]:appearance-none"
                 />
                 {search.loading ? (
                   <Loader2Icon className="absolute top-1/2 right-3.5 size-5 -translate-y-1/2 animate-spin text-muted-foreground" aria-label="Searching" />

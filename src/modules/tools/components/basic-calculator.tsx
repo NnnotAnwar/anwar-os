@@ -162,7 +162,7 @@ export function BasicCalculator() {
               inputMode="none"
               aria-invalid={error ? true : undefined}
               aria-describedby="calc-output calc-help"
-              className="h-14 w-full rounded-lg border border-input bg-background pr-11 pl-3 text-right text-2xl tabular outline-none placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20"
+              className="h-14 w-full rounded-lg border border-input bg-background pr-11 pl-3 text-right text-2xl tabular outline-none placeholder:text-muted-foreground/80 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20"
             />
             <button
               type="button"

@@ -138,7 +138,7 @@ function Section({ id, title, count, children, tone }: { id: string; title: stri
     <section className="grid grid-cols-1 gap-2" aria-labelledby={id}>
       <h2 id={id} className={cn("text-eyebrow flex items-baseline gap-2", tone === "danger" ? "text-destructive" : "text-muted-foreground")}>
         {title}
-        {count !== undefined && <span className="tabular-nums opacity-70">{count}</span>}
+        {count !== undefined && <span className="tabular-nums">{count}</span>}
       </h2>
       {children}
     </section>
@@ -183,7 +183,7 @@ function DueView({ items, others }: { items: MaintenanceItem[]; others: OtherSou
       {by.done.length > 0 && (
         <details className="group grid gap-2">
           <summary className="text-eyebrow flex min-h-11 cursor-pointer list-none items-center gap-2 text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-8">
-            Finished one-offs <span className="tabular-nums opacity-70">{by.done.length}</span>
+            Finished one-offs <span className="tabular-nums">{by.done.length}</span>
           </summary>
           <ul className="mt-2 grid gap-2">
             {by.done.map((item) => (

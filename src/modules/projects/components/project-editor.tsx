@@ -124,6 +124,8 @@ export function ProjectEditor({
 
   return (
     <article className="mx-auto grid w-full max-w-5xl gap-4">
+      {/* The title field is the visible heading; screen readers get a page heading too. */}
+      <h1 className="sr-only">Project</h1>
       <div className="flex min-h-9 flex-wrap items-center gap-2">
         <Link
           href="/app/projects"
@@ -188,7 +190,7 @@ export function ProjectEditor({
               maxLength={120}
               autoFocus={!project}
               autoComplete="off"
-              className="w-full bg-transparent font-display text-2xl font-bold tracking-tight outline-none placeholder:text-muted-foreground/60"
+              className="w-full bg-transparent font-display text-2xl font-bold tracking-tight outline-none placeholder:text-muted-foreground/80"
             />
           </div>
           <Field label="Summary" hint="One or two sentences. Shows on cards and the landing page.">

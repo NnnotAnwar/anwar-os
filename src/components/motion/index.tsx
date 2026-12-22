@@ -56,3 +56,8 @@ export function Morph({ name, children }: { name: string; children: ReactNode })
     </ViewTransition>
   )
 }
+
+/** For scrollIntoView / scrollTo: smooth, unless the viewer asked for reduced motion (CSS can't reach these). */
+export function scrollBehavior(): ScrollBehavior {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+}

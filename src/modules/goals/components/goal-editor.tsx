@@ -172,6 +172,8 @@ export function GoalEditor({
 
   return (
     <article className="mx-auto grid w-full max-w-3xl gap-4">
+      {/* The title field is the visible heading; screen readers get a page heading too. */}
+      <h1 className="sr-only">Goal</h1>
       <div className="flex min-h-9 items-center gap-2">
         <Link
           href="/app/goals"
@@ -209,7 +211,7 @@ export function GoalEditor({
           rows={1}
           autoFocus={!goal}
           autoComplete="off"
-          className="field-sizing-content w-full resize-none bg-transparent font-display text-2xl leading-tight font-bold tracking-tight outline-none placeholder:text-muted-foreground/60"
+          className="field-sizing-content w-full resize-none bg-transparent font-display text-2xl leading-tight font-bold tracking-tight outline-none placeholder:text-muted-foreground/80"
         />
         <Field label="Why it matters" hint="One or two sentences. Read it again when it gets hard.">
           {(fid) => (

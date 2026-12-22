@@ -192,9 +192,9 @@ export function TransactionsBoard({
             return (
               <section key={day} aria-labelledby={`day-${day}`} className="grid gap-1.5">
                 <header className="flex items-baseline justify-between px-1">
-                  <h3 id={`day-${day}`} className="text-eyebrow text-muted-foreground">
+                  <h2 id={`day-${day}`} className="text-eyebrow text-muted-foreground">
                     {day === today ? "Today" : formatDay(day, locale, today)}
-                  </h3>
+                  </h2>
                   {net && <DayNetLabel net={net} locale={locale} />}
                 </header>
                 <ul className="glass divide-y divide-hairline overflow-hidden rounded-xl">

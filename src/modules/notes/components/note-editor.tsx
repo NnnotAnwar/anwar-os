@@ -96,7 +96,7 @@ function PlainBody({
       defaultValue={initialBody}
       onChange={(e) => onChange(e.target.value)}
       placeholder="Write anything. Markdown is fine; “- [ ] ” starts a checklist."
-      className="field-sizing-content min-h-[50svh] w-full resize-none bg-transparent text-base leading-7 outline-none placeholder:text-muted-foreground/60"
+      className="field-sizing-content min-h-[50svh] w-full resize-none bg-transparent text-base leading-7 outline-none placeholder:text-muted-foreground"
     />
   )
 }
@@ -386,6 +386,8 @@ export function NoteEditor(props: Props) {
 
   return (
     <article className="mx-auto grid w-full max-w-3xl gap-4">
+      {/* The title field is the visible heading; screen readers get a page heading too. */}
+      <h1 className="sr-only">Note</h1>
       {/* On a phone the save status gets its own line under the buttons, so a long one never pushes them off screen. */}
       <div className="flex min-h-9 flex-wrap items-center gap-x-2 gap-y-1">
         <Link
@@ -539,7 +541,7 @@ export function NoteEditor(props: Props) {
           autoFocus={props.mode === "create"}
           autoComplete="off"
           enterKeyHint="next"
-          className="font-display field-sizing-content w-full resize-none bg-transparent text-2xl leading-tight font-semibold tracking-tight outline-none placeholder:text-muted-foreground/60 md:text-3xl"
+          className="font-display field-sizing-content w-full resize-none bg-transparent text-2xl leading-tight font-semibold tracking-tight outline-none placeholder:text-muted-foreground/80 md:text-3xl"
         />
 
         <div className="relative min-h-[50svh]">

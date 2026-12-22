@@ -88,7 +88,7 @@ async function Loans({ searchParams }: Pick<PageProps<"/app/loans">, "searchPara
                     )}
                   >
                     {viewLabels[key]}
-                    {key !== "returned" && byView[key].length > 0 && <span className="tabular-nums opacity-70">{byView[key].length}</span>}
+                    {key !== "returned" && byView[key].length > 0 && <span className={cn("tabular-nums", view === key && "opacity-70")}>{byView[key].length}</span>}
                   </Link>
                 </li>
               ))}
@@ -107,7 +107,7 @@ function Section({ id, title, count, children, tone }: { id: string; title: stri
     <section className="grid grid-cols-1 gap-2" aria-labelledby={id}>
       <h2 id={id} className={cn("text-eyebrow flex items-baseline gap-2", tone === "danger" ? "text-destructive" : "text-muted-foreground")}>
         {title}
-        {count !== undefined && <span className="tabular-nums opacity-70">{count}</span>}
+        {count !== undefined && <span className="tabular-nums">{count}</span>}
       </h2>
       {children}
     </section>

@@ -60,6 +60,9 @@ export function Toggle({
           checked={checked}
           disabled={disabled}
           onChange={(e) => onChange(e.target.checked)}
+          // Two labels point here (the hit area has no text); name it by the one with words,
+          // since some screen readers (VoiceOver) read only the first.
+          aria-labelledby={`${id}-l`}
           aria-describedby={description ? `${id}-d` : undefined}
           className="peer relative z-1 h-5 w-9 cursor-pointer appearance-none rounded-full max-md:h-7 max-md:w-12 bg-muted-foreground/30 transition-colors outline-none checked:bg-primary focus-visible:ring-3 focus-visible:ring-accent-500/40 disabled:cursor-not-allowed disabled:opacity-50"
         />
@@ -69,7 +72,7 @@ export function Toggle({
         />
       </label>
       <span className="grid gap-0.5 max-md:pt-0.5">
-        <label htmlFor={id} className="cursor-pointer text-body">
+        <label id={`${id}-l`} htmlFor={id} className="cursor-pointer text-body">
           {label}
         </label>
         {description && (

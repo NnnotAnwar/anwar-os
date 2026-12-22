@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useRef, useState, useTransition } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -226,7 +226,7 @@ function MediaCard({
           <span className="text-micro rounded-full bg-track px-2 py-0.5">{kind}</span>
           {item.status === "dropped" && <span>{mediaStatusLabels.dropped}</span>}
           {item.rating !== null && (
-            <span className="text-text-accent" aria-label={`Rated ${item.rating} of 5`}>
+            <span role="img" className="text-text-accent" aria-label={`Rated ${item.rating} of 5`}>
               {stars(item.rating)}
             </span>
           )}
@@ -273,12 +273,18 @@ function MediaCard({
  * Five stars on an unrated done card: rate it from the list. Shows the pick at
  * once and goes back to unrated if the save fails. The editor keeps its own
  * control (and clearing a rating).
+ *
+ * Five buttons, not a radio group: each press saves, so arrow keys mustn't
+ * pick. The stars stay focusable while saving (aria-disabled, not disabled),
+ * and once saved they're gone, so the focus moves on to the card's title.
  */
 function QuickRating({ item, onRated }: { item: MediaItem; onRated: (item: MediaItem) => void }) {
   const [picked, setPicked] = useState<number | null>(null)
   const [pending, startTransition] = useTransition()
+  const group = useRef<HTMLDivElement>(null)
 
   function rate(rating: number) {
+    if (pending) return
     setPicked(rating)
     startTransition(async () => {
       try {
@@ -286,6 +292,9 @@ function QuickRating({ item, onRated }: { item: MediaItem; onRated: (item: Media
         if (!result.ok) {
           setPicked(null)
           return void toast.error(result.error)
+        }
+        if (group.current?.contains(document.activeElement)) {
+          group.current.closest("article")?.querySelector<HTMLElement>("h3 a")?.focus()
         }
         onRated(result.item)
       } catch {
@@ -296,7 +305,7 @@ function QuickRating({ item, onRated }: { item: MediaItem; onRated: (item: Media
   }
 
   return (
-    <div role="radiogroup" aria-label={`Rate ${item.title}`} className="-mb-1.5 -ml-2.5 flex items-center md:-ml-1.5">
+    <div ref={group} role="group" aria-label={`Rate ${item.title}`} className="-mb-1.5 -ml-2.5 flex items-center md:-ml-1.5">
       {Array.from({ length: MEDIA_RATING_MAX }, (_, i) => i + 1).map((n) => {
         const on = picked !== null && n <= picked
         const Icon = on ? StarFill : Star
@@ -304,14 +313,13 @@ function QuickRating({ item, onRated }: { item: MediaItem; onRated: (item: Media
           <button
             key={n}
             type="button"
-            role="radio"
-            aria-checked={picked === n}
             aria-label={`${n} of ${MEDIA_RATING_MAX}`}
-            disabled={pending}
+            aria-pressed={picked === n}
+            aria-disabled={pending || undefined}
             onClick={() => rate(n)}
             className={cn(
-              "flex size-11 items-center justify-center rounded-lg outline-none hover:bg-track hover:text-text-accent focus-visible:ring-3 focus-visible:ring-ring/50 md:size-8",
-              on ? "text-text-accent" : "text-muted-foreground/60",
+              "flex size-11 items-center justify-center rounded-lg outline-none hover:bg-track hover:text-text-accent focus-visible:ring-3 focus-visible:ring-ring/50 aria-disabled:pointer-events-none md:size-8",
+              on ? "text-text-accent" : "text-muted-foreground/80",
             )}
           >
             <Icon className="size-5 md:size-4" />

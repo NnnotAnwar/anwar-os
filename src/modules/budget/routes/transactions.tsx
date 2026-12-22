@@ -1,4 +1,4 @@
-import { Suspense } from "react"
+import { Fragment, Suspense } from "react"
 import { z } from "zod"
 import { Reveal, SkeletonExit } from "@/components/motion"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -83,9 +83,10 @@ async function Body({ searchParams }: Pick<Props, "searchParams">) {
           basePath="/app/budget/transactions"
           params={{ account: accountId, category: categoryParam, q: query }}
         />
-        <dl className="text-meta flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
+        {/* A dl may hold dt/dd pairs wrapped in one div each, not nested deeper. */}
+        <dl className="text-meta flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
           {[...totals.entries()].map(([currency, t]) => (
-            <div key={currency} className="flex gap-3">
+            <Fragment key={currency}>
               <div className="flex gap-1">
                 <dt className="text-muted-foreground">In</dt>
                 <dd>{formatMoney(t.incomeMinor, currency, viewer.locale)}</dd>
@@ -94,7 +95,7 @@ async function Body({ searchParams }: Pick<Props, "searchParams">) {
                 <dt className="text-muted-foreground">Out</dt>
                 <dd>{formatMoney(t.expenseMinor, currency, viewer.locale)}</dd>
               </div>
-            </div>
+            </Fragment>
           ))}
         </dl>
       </div>

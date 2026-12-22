@@ -12,6 +12,7 @@ import {
   Search,
   TriangleAlertIcon,
 } from "@/components/icons"
+import { scrollBehavior } from "@/components/motion"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
@@ -229,7 +230,7 @@ function IcoSection({
       )
       // On phones the result sits below; bring it into view.
       if (window.matchMedia("(max-width: 1023px)").matches) {
-        requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }))
+        requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "nearest" }))
       }
     } catch {
       // Aborted by a newer lookup or by leaving the tab.

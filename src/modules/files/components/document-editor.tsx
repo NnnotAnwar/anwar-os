@@ -157,6 +157,8 @@ export function DocumentEditor(props: Props) {
     <>
       <Breadcrumbs path={props.path} current={shownTitle} />
       <article className="glass grid gap-4 rounded-xl p-4 sm:p-6">
+        {/* The title field is the visible heading; screen readers get a page heading too. */}
+        <h1 className="sr-only">Document</h1>
         <div className="flex min-h-8 flex-wrap items-center gap-2">
           <div className="segmented" role="tablist" aria-label="View">
             {(
@@ -214,7 +216,7 @@ export function DocumentEditor(props: Props) {
           maxLength={200}
           autoFocus={props.mode === "create"}
           autoComplete="off"
-          className="w-full bg-transparent font-display text-xl font-bold tracking-tight outline-none placeholder:text-muted-foreground/60 md:text-2xl"
+          className="w-full bg-transparent font-display text-xl font-bold tracking-tight outline-none placeholder:text-muted-foreground/80 md:text-2xl"
         />
 
         {view === "write" ? (
@@ -228,7 +230,7 @@ export function DocumentEditor(props: Props) {
               onChange={(e) => edit({ body: e.target.value })}
               placeholder={"e.g. ## Checklist\n- [ ] Passport\n- [ ] Tickets"}
               spellCheck
-              className="field-sizing-content min-h-[50svh] w-full resize-none bg-transparent font-mono text-sm leading-6 outline-none placeholder:text-muted-foreground/60 max-md:text-base"
+              className="field-sizing-content min-h-[50svh] w-full resize-none bg-transparent font-mono text-sm leading-6 outline-none placeholder:text-muted-foreground max-md:text-base"
             />
           </>
         ) : body.trim() ? (

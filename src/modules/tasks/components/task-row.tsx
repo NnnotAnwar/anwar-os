@@ -19,6 +19,8 @@ export type TaskRowProps = {
   listName: string | null
   showDue: boolean
   focused: boolean
+  /** The list's one Tab stop while no row is focused (the first row), so Tab reaches the tasks. */
+  tabStop?: boolean
   editing: boolean
   onFocusRow: () => void
   onToggle: () => void
@@ -134,7 +136,7 @@ export function TaskRow(props: TaskRowProps) {
         <div
           ref={rowRef}
           role="listitem"
-          tabIndex={focused ? 0 : -1}
+          tabIndex={focused || props.tabStop ? 0 : -1}
           data-task-row={task.id}
           aria-label={task.title}
           onFocus={(e) => {

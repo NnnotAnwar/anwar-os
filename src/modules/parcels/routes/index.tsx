@@ -86,7 +86,7 @@ async function Parcels({ searchParams }: Pick<PageProps<"/app/parcels">, "search
                     )}
                   >
                     {label}
-                    <span className="tabular-nums opacity-70">{key === "active" ? active.length : archived.length}</span>
+                    <span className={cn("tabular-nums", view === key && "opacity-70")}>{key === "active" ? active.length : archived.length}</span>
                   </Link>
                 </li>
               ))}
@@ -104,7 +104,7 @@ function Section({ id, title, count, children }: { id: string; title: string; co
     <section className="grid grid-cols-1 gap-2" aria-labelledby={id}>
       <h2 id={id} className="text-eyebrow flex items-baseline gap-2 text-muted-foreground">
         {title}
-        <span className="tabular-nums opacity-70">{count}</span>
+        <span className="tabular-nums">{count}</span>
       </h2>
       {children}
     </section>

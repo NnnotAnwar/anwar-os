@@ -7,7 +7,7 @@ import { toast } from "sonner"
 import { Field, fieldClass } from "@/components/editor-fields"
 import { ArrowLeft, ArrowsClockwise, Bell, BellSlash, History, Paperclip, Pencil, Trash2 } from "@/components/icons"
 import { pendingRemovals } from "@/components/list/pending"
-import { NAV_BACK, NAV_FORWARD } from "@/components/motion"
+import { NAV_BACK, NAV_FORWARD, scrollBehavior } from "@/components/motion"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
@@ -164,7 +164,7 @@ function RenewPanel({ document, onDone }: { document: DocumentDetail; onDone: ()
   const dateInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    panel.current?.scrollIntoView({ block: "nearest", behavior: "smooth" })
+    panel.current?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() })
     dateInput.current?.focus({ preventScroll: true })
   }, [])
 
