@@ -235,7 +235,7 @@ function Sections({ report }: { report: MonthlyReport }) {
             {report.site.pages.length > 0 ? (
               <ul className="grid gap-1.5">
                 {report.site.pages.map((p) => (
-                  <li key={p.path} className="text-body flex justify-between gap-3">
+                  <li key={p.path} className="text-body flex min-w-0 justify-between gap-3">
                     <span className="truncate">{p.label}</span>
                     <span className="tabular-nums text-muted-foreground">{p.views.toLocaleString("en")}</span>
                   </li>
@@ -304,7 +304,7 @@ function CategoryList({ report }: { report: MonthlyReport }) {
       </div>
       <ul className="grid gap-2.5" aria-label="Spending by category">
         {s.categories.map((c) => (
-          <li key={c.name} className="grid gap-1">
+          <li key={c.name} className="grid min-w-0 gap-1">
             <div className="text-body flex justify-between gap-3">
               <span className="flex min-w-0 items-center gap-2">
                 <span className="size-2 shrink-0 rounded-full" style={{ background: c.color ?? "var(--color-accent-400)" }} aria-hidden />
