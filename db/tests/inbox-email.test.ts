@@ -263,6 +263,15 @@ describe("what lands in the Inbox", () => {
     const [{ n }] = await admin<{ n: number }[]>`select count(*)::int as n from inbox_items where id = ${first.json.id}`
     expect(n).toBe(1)
   })
+
+  it("still lands once after the item was processed", async () => {
+    const message = email({ to: "inbox+note@anwar-os.example" })
+    const first = await post(message)
+    expect(first.json.filedAs).toBe("note")
+    const again = await post({ ...message, to: "inbox@anwar-os.example" })
+    expect(again.json).toEqual({ id: first.json.id, duplicate: true, attachments: 0, filedAs: null })
+    expect(await itemRow(first.json.id)).toMatchObject({ processed_as: "note" })
+  })
 })
 
 describe("attachments", () => {
