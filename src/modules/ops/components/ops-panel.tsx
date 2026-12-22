@@ -74,7 +74,7 @@ export function OpsPanel({ initial, renderedAt }: { initial: AgentService[]; /**
 
   async function control(s: AgentService, action: "start" | "stop" | "restart", undoOf?: string) {
     setBusy((b) => ({ ...b, [s.name]: action }))
-    const res = await controlService({ service: s.name, action, undoOf })
+    const res = await controlService({ service: s.name, action, undoOf }).catch(unreached)
     setBusy((b) => without(b, s.name))
     if (!res.ok) {
       toast.error(`${s.name}: ${res.error}`)
@@ -101,7 +101,7 @@ export function OpsPanel({ initial, renderedAt }: { initial: AgentService[]; /**
     const id = toast.loading(`Deploying ${shortTag(tag)} to ${s.name}…`, {
       description: "Pulling the image and waiting for the healthcheck.",
     })
-    const res = await deployService({ service: s.name, tag, undoOf })
+    const res = await deployService({ service: s.name, tag, undoOf }).catch(unreached)
     setBusy((b) => without(b, s.name))
     if (!res.ok) {
       toast.error(`${s.name}: deploy failed`, { id, description: res.error, duration: 15000 })
@@ -213,6 +213,15 @@ export function OpsPanel({ initial, renderedAt }: { initial: AgentService[]; /**
       </AlertDialog>
     </>
   )
+}
+
+/**
+ * A request that never got an answer (connection dropped, a stale action after
+ * a deploy) throws instead of returning an error: read it as one, so the card
+ * isn't left busy and the "Deploying…" toast doesn't spin for ever.
+ */
+function unreached() {
+  return { ok: false as const, error: "That didn't reach the server. Check your connection and try again." }
 }
 
 function without(map: Record<string, string>, key: string) {
