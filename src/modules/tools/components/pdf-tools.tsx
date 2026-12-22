@@ -17,6 +17,7 @@ import {
   Upload,
   X,
 } from "@/components/icons"
+import { scrollBehavior } from "@/components/motion"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
@@ -116,7 +117,7 @@ export function PdfTools() {
   useEffect(() => () => outputs.forEach((o) => URL.revokeObjectURL(o.url)), [outputs])
   // New files show in the panel; on a phone that's above the list, out of view after the sticky bar's Merge.
   useEffect(() => {
-    if (outputs.length) outputsRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" })
+    if (outputs.length) outputsRef.current?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() })
   }, [outputs])
 
   const fileNames = new Map(files.map((f) => [f.id, f.name]))

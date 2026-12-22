@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react"
 import { toast } from "sonner"
 import { ChevronDown, Copy, Loader2Icon, Pencil, Plus, X } from "@/components/icons"
+import { scrollBehavior } from "@/components/motion"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
@@ -260,7 +261,7 @@ export function CitationFormatter() {
     setEditingId(null)
     setSource(emptySource(source.type))
     setDoiError(null)
-    formTop.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+    formTop.current?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })
   }
 
   function edit(ref: SavedReference) {
@@ -268,7 +269,7 @@ export function CitationFormatter() {
     setSource(ref.source)
     setMoreOpen(MORE_FIELDS.some((k) => ref.source[k]))
     setDoiError(null)
-    formTop.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+    formTop.current?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })
   }
 
   function remove(ref: SavedReference) {
