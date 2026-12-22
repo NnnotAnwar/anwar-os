@@ -106,6 +106,70 @@ describe("parseIcs", () => {
     expect(skipped).toBe(3)
   })
 
+  it("writes a series with EXDATEs and changed instances out as single events around now", () => {
+    const text = cal(
+      "BEGIN:VEVENT",
+      "UID:standup",
+      "DTSTART;TZID=Europe/Prague:20261221T090000",
+      "DTEND;TZID=Europe/Prague:20261221T091500",
+      "RRULE:FREQ=DAILY;COUNT=6",
+      "EXDATE;TZID=Europe/Prague:20261222T090000,20261223T090000",
+      "SUMMARY:Stand-up",
+      "END:VEVENT",
+      // Thursday moved to 10:00 and renamed…
+      "BEGIN:VEVENT",
+      "UID:standup",
+      "RECURRENCE-ID;TZID=Europe/Prague:20261224T090000",
+      "DTSTART;TZID=Europe/Prague:20261224T100000",
+      "DTEND;TZID=Europe/Prague:20261224T101500",
+      "SUMMARY:Stand-up (late)",
+      "END:VEVENT",
+      // …and Friday cancelled (given in UTC: the same instant).
+      "BEGIN:VEVENT",
+      "UID:standup",
+      "RECURRENCE-ID:20261225T080000Z",
+      "DTSTART:20261225T080000Z",
+      "STATUS:CANCELLED",
+      "END:VEVENT",
+    )
+    const { events, windowed } = parseIcs(text, TZ, 5000, new Date("2026-12-22T12:00:00Z"))
+    expect(windowed).toBe(1)
+    expect(events.map((e) => [e.start.toISOString(), e.title, e.rrule])).toEqual([
+      ["2026-12-21T08:00:00.000Z", "Stand-up", null],
+      ["2026-12-24T09:00:00.000Z", "Stand-up (late)", null],
+      ["2026-12-26T08:00:00.000Z", "Stand-up", null],
+    ])
+    // Stable per instance, so the next sync updates instead of duplicating.
+    expect(events.map((e) => e.uid)).toEqual([
+      "standup/2026-12-21T08:00:00.000Z",
+      "standup/2026-12-24T08:00:00.000Z",
+      "standup/2026-12-26T08:00:00.000Z",
+    ])
+  })
+
+  it("leaves out an all-day EXDATE and keeps a plain series as one recurring event", () => {
+    const text = cal(
+      "BEGIN:VEVENT",
+      "UID:gym",
+      "DTSTART;VALUE=DATE:20261228",
+      "RRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=3",
+      "EXDATE;VALUE=DATE:20270104",
+      "END:VEVENT",
+      "BEGIN:VEVENT",
+      "UID:plain",
+      "DTSTART:20261228T100000Z",
+      "RRULE:FREQ=WEEKLY",
+      "END:VEVENT",
+    )
+    const { events, windowed } = parseIcs(text, TZ, 5000, new Date("2026-12-22T12:00:00Z"))
+    expect(windowed).toBe(1)
+    expect(events.map((e) => [e.uid, e.start.toISOString().slice(0, 10), e.rrule])).toEqual([
+      ["gym/2026-12-28T00:00:00.000Z", "2026-12-28", null],
+      ["gym/2027-01-11T00:00:00.000Z", "2027-01-11", null],
+      ["plain", "2026-12-28", "FREQ=WEEKLY"],
+    ])
+  })
+
   it("stops at the limit", () => {
     const many = Array.from({ length: 5 }, (_, i) => `BEGIN:VEVENT\r\nUID:${i}\r\nDTSTART:2026010${i + 1}T100000Z\r\nEND:VEVENT`)
     expect(parseIcs(cal(...many), TZ, 3).events).toHaveLength(3)

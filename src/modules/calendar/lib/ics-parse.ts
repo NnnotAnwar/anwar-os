@@ -9,9 +9,13 @@
 //     DURATION when there's no DTEND;
 //   - RRULE kept when the calendar's own recurrence subset understands it
 //     (recurrence.ts), otherwise the event is imported as its first instance;
-//   - cancelled events and moved single instances (RECURRENCE-ID) are skipped.
+//   - a series with EXDATEs or changed single instances (RECURRENCE-ID) is
+//     written out as single events around `now` (expandSeries), since the
+//     calendar's own events can't hold exceptions; without `now` (an email
+//     invite) those instances are skipped and the master stands in;
+//   - cancelled events are skipped.
 
-import { formatRRule, parseRRule } from "./recurrence"
+import { expandEvent, formatRRule, parseRRule } from "./recurrence"
 import { isValidTimeZone, zonedToUtc } from "./zoned"
 
 export type ParsedEvent = {
@@ -27,7 +31,13 @@ export type ParsedEvent = {
   rrule: string | null
 }
 
-export type ParsedCalendar = { name: string | null; events: ParsedEvent[]; skipped: number }
+export type ParsedCalendar = {
+  name: string | null
+  events: ParsedEvent[]
+  skipped: number
+  /** Series written out around `now`: the result changes as time goes on, even when the feed doesn't. */
+  windowed: number
+}
 
 type Property = { name: string; params: Record<string, string>; value: string }
 
@@ -100,15 +110,21 @@ export function parseDuration(value: string): number | null {
 
 const clip = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1)}…` : s)
 
+/** A series with exceptions is written out from this long ago… */
+export const SERIES_PAST_DAYS = 90
+/** …to this far ahead (feeds sync every 15 minutes, so the window moves along). */
+export const SERIES_AHEAD_DAYS = 400
+
 /**
  * The events of an ICS document. `ownerZone` reads floating times and is the
- * zone non-TZID recurring events repeat in. At most `limit` events.
+ * zone non-TZID recurring events repeat in. At most `limit` events. With
+ * `now`, a series with EXDATEs or changed instances becomes its instances
+ * around `now`, exceptions applied.
  */
-export function parseIcs(text: string, ownerZone: string, limit = 5000): ParsedCalendar {
+export function parseIcs(text: string, ownerZone: string, limit = 5000, now: Date | null = null): ParsedCalendar {
   const lines = unfold(text)
   let name: string | null = null
-  const events: ParsedEvent[] = []
-  let skipped = 0
+  const components: Property[][] = []
   let current: Property[] | null = null
   let depth = 0 // nested components inside a VEVENT (VALARM)
 
@@ -123,9 +139,7 @@ export function parseIcs(text: string, ownerZone: string, limit = 5000): ParsedC
     if (prop.name === "END") {
       if (current && depth > 0) depth--
       else if (current && prop.value.toUpperCase() === "VEVENT") {
-        const event = toEvent(current, ownerZone)
-        if (event && events.length < limit) events.push(event)
-        else skipped++
+        components.push(current)
         current = null
       }
       continue
@@ -134,7 +148,108 @@ export function parseIcs(text: string, ownerZone: string, limit = 5000): ParsedC
       if (depth === 0) current.push(prop)
     } else if (prop.name === "X-WR-CALNAME" && !name) name = clip(unescapeText(prop.value).trim(), 80) || null
   }
-  return { name, events, skipped }
+
+  // Changed single instances, by their series' UID and the start they replace.
+  const changed = new Map<string, Map<number, Property[]>>()
+  const masters: Property[][] = []
+  let skipped = 0
+  for (const props of components) {
+    const recurrenceId = props.find((p) => p.name === "RECURRENCE-ID")
+    if (!recurrenceId) {
+      masters.push(props)
+      continue
+    }
+    const uid = props.find((p) => p.name === "UID")?.value.trim()
+    const at = parseMoment(recurrenceId, ownerZone)?.at.getTime()
+    if (!now || !uid || at === undefined) {
+      skipped++ // without a window to write the series out in, the master stands in for it
+      continue
+    }
+    if (!changed.has(uid)) changed.set(uid, new Map())
+    changed.get(uid)!.set(at, props)
+  }
+
+  const events: ParsedEvent[] = []
+  let windowed = 0
+  const add = (event: ParsedEvent) => {
+    if (events.length < limit) events.push(event)
+    else skipped++
+  }
+  for (const props of masters) {
+    const event = toEvent(props, ownerZone)
+    if (!event) {
+      skipped++
+      continue
+    }
+    const instances = changed.get(event.uid)
+    changed.delete(event.uid)
+    const excluded = exdates(props, ownerZone)
+    if (now && event.rrule && (excluded.size || instances?.size)) {
+      const series = expandSeries(event, excluded, instances ?? new Map(), ownerZone, now)
+      windowed++
+      series.events.forEach(add)
+      skipped += series.skipped
+    } else {
+      add(event)
+      skipped += instances?.size ?? 0
+    }
+  }
+  // Changed instances whose series isn't in the feed (or doesn't repeat).
+  for (const instances of changed.values()) skipped += instances.size
+  return { name, events, skipped, windowed }
+}
+
+/** Every EXDATE instant (several per line, several lines). */
+function exdates(props: Property[], ownerZone: string): Set<number> {
+  const out = new Set<number>()
+  for (const prop of props) {
+    if (prop.name !== "EXDATE") continue
+    for (const value of prop.value.split(",")) {
+      const at = parseMoment({ ...prop, value }, ownerZone)?.at.getTime()
+      if (at !== undefined) out.add(at)
+    }
+  }
+  return out
+}
+
+/**
+ * A repeating event with exceptions as single events from SERIES_PAST_DAYS
+ * before `now` to SERIES_AHEAD_DAYS after it: EXDATEs left out, changed
+ * instances (RECURRENCE-ID) in their own times and words, cancelled ones gone.
+ * Each keeps a stable UID (the series' and the start it replaces), so a sync
+ * updates rather than duplicates them.
+ */
+function expandSeries(
+  master: ParsedEvent,
+  excluded: Set<number>,
+  instances: Map<number, Property[]>,
+  ownerZone: string,
+  now: Date,
+): { events: ParsedEvent[]; skipped: number } {
+  const from = new Date(now.getTime() - SERIES_PAST_DAYS * DAY_MS)
+  const to = new Date(now.getTime() + SERIES_AHEAD_DAYS * DAY_MS)
+  const uidAt = (at: number) => clip(`${master.uid}/${new Date(at).toISOString()}`, 300)
+  const events: ParsedEvent[] = []
+  let skipped = 0
+  const changedInstance = (at: number, props: Property[]) => {
+    const event = toEvent(props, ownerZone) // null when cancelled (or broken): the instance is gone
+    if (event) events.push({ ...event, uid: uidAt(at), rrule: null })
+  }
+  for (const { start, end } of expandEvent(master, from, to)) {
+    const at = start.getTime()
+    const props = instances.get(at)
+    if (props) {
+      instances.delete(at)
+      changedInstance(at, props)
+    } else if (!excluded.has(at)) events.push({ ...master, uid: uidAt(at), start, end, rrule: null })
+  }
+  // A changed instance whose original start is outside the window (or not on the rule) still counts when it lands inside it.
+  for (const [at, props] of instances) {
+    const event = toEvent(props, ownerZone)
+    if (event && event.end >= from && event.start < to) changedInstance(at, props)
+    else skipped++
+  }
+  return { events, skipped }
 }
 
 function toEvent(props: Property[], ownerZone: string): ParsedEvent | null {
@@ -142,7 +257,6 @@ function toEvent(props: Property[], ownerZone: string): ParsedEvent | null {
   const uid = get("UID")?.value.trim()
   const startProp = get("DTSTART")
   if (!uid || !startProp) return null
-  if (get("RECURRENCE-ID")) return null // a moved instance: the master event stands in for it
   if (get("STATUS")?.value.trim().toUpperCase() === "CANCELLED") return null
   const start = parseMoment(startProp, ownerZone)
   if (!start) return null

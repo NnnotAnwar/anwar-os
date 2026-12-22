@@ -122,6 +122,40 @@ describe("calendar subscriptions", () => {
     expect(await admin`select count(*)::int as n from calendar_events where owner_id = ${alice}`).toEqual([{ n: 0 }])
   })
 
+  it("a series with an EXDATE and a cancelled instance comes in without them, and keeps no ETag", async () => {
+    const now = new Date("2030-12-02T12:00:00Z")
+    feed.etag = '"series"'
+    feed.body = ics(
+      "BEGIN:VEVENT\r\nUID:yoga\r\nDTSTART;TZID=Europe/Prague:20301202T180000\r\nDURATION:PT1H\r\nRRULE:FREQ=WEEKLY;COUNT=4\r\nEXDATE;TZID=Europe/Prague:20301209T180000\r\nSUMMARY:Yoga\r\nEND:VEVENT",
+      "BEGIN:VEVENT\r\nUID:yoga\r\nRECURRENCE-ID;TZID=Europe/Prague:20301216T180000\r\nDTSTART;TZID=Europe/Prague:20301216T180000\r\nSTATUS:CANCELLED\r\nEND:VEVENT",
+    )
+    const sub = await as(alice, () => subs.subscribe({ url: "https://cal.example.com/yoga.ics", category: "personal" }, TZ))
+    const [row] = await admin`select * from calendar_subscriptions where id = ${sub.id}`
+    await as(alice, () => subs.syncSubscription(row as never, TZ, now))
+    const rows = await admin`select start_at, rrule from calendar_events where subscription_id = ${sub.id} order by start_at`
+    expect(rows.map((r) => [(r.start_at as Date).toISOString(), r.rrule])).toEqual([
+      ["2030-12-02T17:00:00.000Z", null],
+      ["2030-12-23T17:00:00.000Z", null],
+    ])
+    // Written out for a window around now: the next sync must read the feed again, not take a 304.
+    expect(await admin`select etag from calendar_subscriptions where id = ${sub.id}`).toEqual([{ etag: null }])
+    await as(alice, () => subs.unsubscribe({ id: sub.id }))
+  })
+
+  it("a feed with years of history still brings in what's coming", async () => {
+    const now = new Date("2030-12-02T12:00:00Z")
+    const old = Array.from({ length: 5200 }, (_, i) => {
+      const day = new Date(Date.UTC(2010, 0, 1) + i * 86_400_000).toISOString().slice(0, 10).replaceAll("-", "")
+      return shift(`old-${i}`, day)
+    })
+    feed.body = ics(...old, shift("next", "20301210"))
+    const sub = await as(alice, () => subs.subscribe({ url: "https://cal.example.com/history.ics", category: "work" }, TZ))
+    const [row] = await admin`select * from calendar_subscriptions where id = ${sub.id}`
+    await as(alice, () => subs.syncSubscription(row as never, TZ, now))
+    expect(await admin`select external_uid from calendar_events where subscription_id = ${sub.id}`).toEqual([{ external_uid: "next" }])
+    await as(alice, () => subs.unsubscribe({ id: sub.id }))
+  })
+
   it("an event can't point at someone else's subscription", async () => {
     feed.body = ics(shift("b1", "20301211"))
     const bobs = await as(bob, () => subs.subscribe({ url: "https://cal.example.com/bob.ics", category: "work" }, TZ))

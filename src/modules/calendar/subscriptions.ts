@@ -22,6 +22,8 @@ export { SubscriptionError }
 export const STALE_MS = 15 * 60_000
 /** Past events older than this aren't copied (the feed's history isn't the point). */
 const KEEP_PAST_DAYS = 90
+/** Events kept per feed (after the old ones are dropped, so a long history doesn't crowd out what's coming). */
+const MAX_EVENTS = 5000
 
 // --- syncing ------------------------------------------------------------------------
 
@@ -29,8 +31,11 @@ type SubscriptionRow = typeof s.$inferSelect
 
 function rowsFor(sub: SubscriptionRow, events: ParsedEvent[], now: Date) {
   const cutoff = now.getTime() - KEEP_PAST_DAYS * 86_400_000
-  return events
-    .filter((ev) => ev.rrule || ev.end.getTime() >= cutoff)
+  const kept = events.filter((ev) => ev.rrule || ev.end.getTime() >= cutoff)
+  // Too many: the series and the soonest ones stay (a feed lists its years in any order).
+  if (kept.length > MAX_EVENTS) kept.sort((a, b) => Number(!a.rrule) - Number(!b.rrule) || a.start.getTime() - b.start.getTime())
+  return kept
+    .slice(0, MAX_EVENTS)
     .map((ev) => ({
       subscriptionId: sub.id,
       externalUid: ev.uid,
@@ -54,7 +59,7 @@ export async function syncSubscription(sub: SubscriptionRow, timezone: string, n
       await asViewer((tx) => tx.update(s).set({ lastSyncedAt: now, lastError: null }).where(eq(s.id, sub.id)))
       return { ok: true, count: sub.eventCount, error: null }
     }
-    const { events } = parseIcs(fetched.text, timezone)
+    const { events, windowed } = parseIcs(fetched.text, timezone, Number.POSITIVE_INFINITY, now)
     const rows = rowsFor(sub, events, now)
     // One UID once (a feed repeating a UID would fail the upsert).
     const unique = [...new Map(rows.map((r) => [r.externalUid, r])).values()]
@@ -83,7 +88,9 @@ export async function syncSubscription(sub: SubscriptionRow, timezone: string, n
       await tx
         .delete(e)
         .where(and(eq(e.subscriptionId, sub.id), uids.length ? notInArray(e.externalUid, uids) : undefined))
-      await tx.update(s).set({ etag: fetched.etag, lastSyncedAt: now, lastError: null, eventCount: unique.length }).where(eq(s.id, sub.id))
+      // A series with exceptions is written out for a window around now: keep no ETag, so a
+      // feed that doesn't change is still read again and the window moves along.
+      await tx.update(s).set({ etag: windowed ? null : fetched.etag, lastSyncedAt: now, lastError: null, eventCount: unique.length }).where(eq(s.id, sub.id))
     })
     return { ok: true, count: unique.length, error: null }
   } catch (error) {
