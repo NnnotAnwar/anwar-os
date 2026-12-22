@@ -8,6 +8,7 @@ import { TransactionFilters } from "../components/filters"
 import { TransactionsBoard } from "../components/transactions-board"
 import { monthOf, todayIn } from "../lib/dates"
 import { formatMoney } from "../lib/money"
+import { netByGroup } from "../lib/net"
 import { BudgetPage, ensureSetup, ListSkeleton, MonthSwitcher, monthParam, one } from "./shell"
 
 type Props = PageProps<"/app/budget/transactions">
@@ -48,7 +49,7 @@ async function Body({ searchParams }: Pick<Props, "searchParams">) {
   const categoryId = uuid(categoryParam)
   const query = one(params.q)?.slice(0, 100) || undefined
 
-  const [transactions, accounts, categories] = await Promise.all([
+  const [transactions, accounts, allCategories] = await Promise.all([
     actions.listTransactions.handler({
       month,
       accountId,
@@ -58,18 +59,19 @@ async function Body({ searchParams }: Pick<Props, "searchParams">) {
       limit: 2000,
     }),
     actions.listAccounts.handler({ includeArchived: true }),
-    actions.listCategories.handler({ includeArchived: false }),
+    // Archived ones too: their transactions still roll up into their parent below.
+    actions.listCategories.handler({ includeArchived: true }),
   ])
+  const categories = allCategories.filter((x) => !x.archived)
 
-  // Month totals per currency, transfers left out.
-  const totals = new Map<string, { in: number; out: number }>()
-  for (const tx of transactions) {
-    if (tx.transferId) continue
-    const t = totals.get(tx.currency) ?? { in: 0, out: 0 }
-    if (tx.amountMinor > 0) t.in += tx.amountMinor
-    else t.out -= tx.amountMinor
-    totals.set(tx.currency, t)
-  }
+  // In and out of the listed rows per currency, transfers left out, counted
+  // like the overview (lib/net.ts): a refund lowers its category's spending.
+  const parentOf = new Map(allCategories.map((x) => [x.id, x.parentId]))
+  const totals = netByGroup(
+    transactions
+      .filter((tx) => !tx.transferId)
+      .map((tx) => ({ group: tx.currency, categoryId: tx.categoryId && (parentOf.get(tx.categoryId) ?? tx.categoryId), amountMinor: tx.amountMinor })),
+  )
 
   return (
     <div className="grid gap-3">
@@ -86,11 +88,11 @@ async function Body({ searchParams }: Pick<Props, "searchParams">) {
             <div key={currency} className="flex gap-3">
               <div className="flex gap-1">
                 <dt className="text-muted-foreground">In</dt>
-                <dd>{formatMoney(t.in, currency, viewer.locale)}</dd>
+                <dd>{formatMoney(t.incomeMinor, currency, viewer.locale)}</dd>
               </div>
               <div className="flex gap-1">
                 <dt className="text-muted-foreground">Out</dt>
-                <dd>{formatMoney(t.out, currency, viewer.locale)}</dd>
+                <dd>{formatMoney(t.expenseMinor, currency, viewer.locale)}</dd>
               </div>
             </div>
           ))}
