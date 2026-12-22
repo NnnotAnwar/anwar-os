@@ -624,6 +624,20 @@
       "when": 1797895114419,
       "tag": "0088_trips_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1797897869964,
+      "tag": "0089_warranties",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1797897873236,
+      "tag": "0090_warranties_rls",
+      "breakpoints": true
     }
   ]
 }
