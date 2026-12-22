@@ -36,6 +36,12 @@ export function AlertSettingsCard({
   locale: string
 }) {
   const [settings, setSettings] = useState(initial)
+  // Coming back to the kept-alive page brings a new snapshot from the server: take it over.
+  const [snapshot, setSnapshot] = useState(initial)
+  if (snapshot !== initial) {
+    setSnapshot(initial)
+    setSettings(initial)
+  }
   const [saving, setSaving] = useState(false)
   const now = new Date(renderedAt)
   const muted = settings.mutedUntil && new Date(settings.mutedUntil) > now ? settings.mutedUntil : null

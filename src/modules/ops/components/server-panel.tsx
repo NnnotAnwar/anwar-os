@@ -53,6 +53,15 @@ export function ServerPanel({
   const [status, setStatus] = useState(initial)
   const [now, setNow] = useState(() => new Date(renderedAt))
 
+  // Coming back to the kept-alive page brings a new snapshot from the server:
+  // take it over rather than showing the one from the last visit until the next poll.
+  const [snapshot, setSnapshot] = useState(initial)
+  if (snapshot !== initial) {
+    setSnapshot(initial)
+    setStatus(initial)
+    setNow(new Date(renderedAt))
+  }
+
   useEffect(() => {
     const id = setInterval(async () => {
       if (document.visibilityState !== "visible") return

@@ -27,11 +27,13 @@ export function ErrorsPanel({ initial, renderedAt, timezone, locale }: { initial
   const [expanded, setExpanded] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
 
-  // A server refresh brings a new snapshot: take it over.
+  // A server refresh (after an action, or coming back to the kept-alive page)
+  // brings a new snapshot: take it over, with the clock it was made at.
   const [snapshot, setSnapshot] = useState(initial)
   if (snapshot !== initial) {
     setSnapshot(initial)
     setView(initial)
+    setNow(new Date(renderedAt))
   }
 
   useEffect(() => {

@@ -38,11 +38,13 @@ export function OpsPanel({ initial, renderedAt }: { initial: AgentService[]; /**
   const [now, setNow] = useState(() => new Date(renderedAt))
   const list = useRef<HTMLUListElement>(null)
 
-  // A server refresh (after an action) brings a new snapshot: take it over.
+  // A server refresh (after an action, or coming back to the kept-alive page)
+  // brings a new snapshot: take it over, with the clock it was made at.
   const [snapshot, setSnapshot] = useState(initial)
   if (snapshot !== initial) {
     setSnapshot(initial)
     setServices(initial)
+    setNow(new Date(renderedAt))
   }
 
   useEffect(() => {
