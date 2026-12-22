@@ -110,7 +110,8 @@ async function Body({ searchParams }: Pick<PageProps<"/app/journal">, "searchPar
             <label className="relative w-full sm:w-64">
               <span className="sr-only">Search the journal</span>
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input type="search" name="q" defaultValue={q} placeholder="Search lines" className="h-11 pl-9 md:h-9" enterKeyHint="search" />
+              {/* Keyed on q: typed text outlives a new defaultValue, so "Show all" kept the old query. */}
+              <Input key={q}type="search" name="q" defaultValue={q} placeholder="Search lines" className="h-11 pl-9 md:h-9" enterKeyHint="search" />
             </label>
           </form>
         </div>
