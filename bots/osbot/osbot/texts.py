@@ -51,6 +51,8 @@ HELP = (
     "/event <i>text</i> · add to the calendar: <code>/event Dentist tue 14-15:30</code>\n"
     "/note, /idea, /link <i>text</i> · save straight there\n"
     "/save <i>text</i> · save to the Inbox\n"
+    "/parcel <i>number label</i> · track a parcel: <code>/parcel Z 123 4567 890 Headphones</code>; "
+    "a forwarded shipping email or SMS offers 📦 Parcel too\n"
     "<i>Any of these without text asks for it.</i>\n\n"
     "<b>Ask</b>\n"
     "/ask <i>question</i> · ask the AI assistant about your tasks, calendar, money and notes, or have it add things; "
@@ -69,7 +71,8 @@ HELP = (
     "/reading · books, films and series in progress; Page…, +1 ep, and ✓ Done with a rating\n"
     "/journal · how was today? A face and one line\n"
     "/closing · the closing checklist (the note «Закрытие смены»)\n"
-    "/people <i>name</i> · someone's birthday, how to reach them and gift ideas; alone: birthdays soon and who to call\n\n"
+    "/people <i>name</i> · someone's birthday, how to reach them and gift ideas; alone: birthdays soon and who to call\n"
+    "/parcels · parcels on the way and waiting for pickup, with ✓ Picked up\n\n"
     "<b>Notifications</b>\n"
     "⏰ Calendar reminders, with snooze\n"
     "✅ Tasks with a time, at that time: Done, Tomorrow or snooze\n"
@@ -86,7 +89,8 @@ HELP = (
     "🎂 Birthdays 3 days ahead and on the day at 10:00, with your gift ideas\n"
     "👋 Time to catch up, Saturdays at 11:00, when someone is past how often you want to talk\n"
     "🔧 Maintenance coming due (STK, boiler service, tax return…), with ✓ Done and ⏰ Snooze\n"
-    "🧳 The evening before a trip: packing, the first thing on the plan and document warnings"
+    "🧳 The evening before a trip: packing, the first thing on the plan and document warnings\n"
+    "📦 A parcel's status changed (on the way, ready for pickup, delivered), with ↗ Track and ✓ Picked up"
 )
 
 UNKNOWN_COMMAND = "<b>I don't know that command.</b>\n/help lists what I can do."
@@ -156,6 +160,7 @@ KIND_EMOJI = {
     "event": "📅",
     "book": "📖",
     "film": "🎬",
+    "parcel": "📦",
     # Inline mode (inline.py): a published note, a public project, a public page (/cv, /now).
     "article": "📰",
     "project": "🗂",
@@ -180,6 +185,7 @@ PROMPTS: dict[str, tuple[str, str, str]] = {
     "idea": ("💡 New idea", "What's the idea?", "Idea"),
     "event": ("📅 New event", "What and when? “Dentist tue 14:00”, “Gym 22.12 18-19:30”.", "Event"),
     "save": ("📥 Save to Inbox", "What should I save?", "Anything"),
+    "parcel": ("📦 New parcel", "Send the tracking number, and what's inside if you like: “Z 123 4567 890 Headphones”.", "Tracking number"),
 }
 
 

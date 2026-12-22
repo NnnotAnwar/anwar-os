@@ -9,8 +9,10 @@ capture prompt replies to).
 from __future__ import annotations
 
 import ipaddress
+import re
 import time
 from collections.abc import Iterable
+from typing import Any
 from urllib.parse import urlsplit
 
 from aiogram.filters.callback_data import CallbackData
@@ -201,14 +203,25 @@ def force_reply(key: str) -> ForceReply:
 # --- capture ----------------------------------------------------------------------
 
 
-def capture_keyboard(targets: Iterable, *, has_url: bool) -> InlineKeyboardMarkup:
-    """One button per destination (a link first when there is a URL), then Cancel."""
-    offered = [t for t in targets if has_url or not t.needs_url]
+def capture_keyboard(targets: Iterable, *, has_url: bool, text: str = "") -> InlineKeyboardMarkup:
+    """One button per destination (a link first when there is a URL), then Cancel. A destination
+    with a `pattern` (📦 Parcel: something like a tracking number) only when `text` matches it."""
+    offered = [t for t in targets if (has_url or not t.needs_url) and _matches(t, text)]
     if has_url:
         # A message with a link most likely is a link: offer that first.
         offered.sort(key=lambda t: not t.needs_url)
     buttons = [_button(f"{kind_emoji(t.kind)} {t.label}", CaptureCb(kind=t.kind)) for t in offered]
     return InlineKeyboardMarkup(inline_keyboard=[*_pairs(buttons), [_button("✕ Cancel", DismissCb())]])
+
+
+def _matches(target: Any, text: str) -> bool:
+    pattern = getattr(target, "pattern", None)
+    if not pattern:
+        return True
+    try:
+        return re.search(pattern, text or "", re.IGNORECASE) is not None
+    except re.error:  # a pattern Python can't read: offer it rather than hide it
+        return True
 
 
 UNDO_WINDOW_SECONDS = 2 * 3600

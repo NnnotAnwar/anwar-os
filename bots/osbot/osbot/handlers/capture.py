@@ -4,7 +4,7 @@ Three ways in, one result card (✅ Task added · ↗ Open · ↩ Undo):
 
   - any message or forward: "Save this to…" with one button per destination,
     sent as a reply; a press reads the original back from reply_to_message;
-  - /task, /note, /idea, /link, /event, /save <text>: saved straight away;
+  - /task, /note, /idea, /link, /event, /parcel, /save <text>: saved straight away;
   - the same commands without text (or ➕ Task in the menu): a ForceReply
     prompt; the owner's answer comes back replying to it, and the prompt's
     first line says what to save it as.
@@ -129,7 +129,7 @@ async def offer_capture(message: types.Message, targets: CaptureTargets) -> None
     if not text.strip() and not url:
         await message.answer(texts.NOTHING_TO_SAVE)
         return
-    keyboard = capture_keyboard(await targets.get(), has_url=url is not None)
+    keyboard = capture_keyboard(await targets.get(), has_url=url is not None, text=text)
     await message.reply(texts.ASK_TARGET, reply_markup=keyboard)
 
 
@@ -206,7 +206,7 @@ async def undo_capture(
     original = card.reply_to_message
     if content is not None and not (getattr(original, "text", None) or "").startswith("/"):
         # Saved from a message or a prompt answer: offer the other destinations.
-        await edit(card, texts.removed_text(offer_again=True), capture_keyboard(await targets.get(), has_url=content[1] is not None))
+        await edit(card, texts.removed_text(offer_again=True), capture_keyboard(await targets.get(), has_url=content[1] is not None, text=content[0]))
     else:
         await edit(card, texts.removed_text(texts.saved_title(card.text)), None)
     await callback.answer("↩ Removed")
@@ -226,7 +226,7 @@ def make_router() -> Router:
     router = Router(name="capture")
     # Messages, in order: commands, the menu's ➕ Task, answers to prompts,
     # unknown commands, then everything else gets the destination buttons.
-    router.message.register(cmd_capture, Command("note", "idea", "task", "link", "save", "event"))
+    router.message.register(cmd_capture, Command("note", "idea", "task", "link", "save", "event", "parcel"))
     router.message.register(menu_task, F.text == texts.MENU_TASK)
     router.message.register(answer_prompt, prompt_reply)
     router.message.register(unknown_command, F.text.startswith("/"))
