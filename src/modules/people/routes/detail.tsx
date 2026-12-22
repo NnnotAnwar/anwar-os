@@ -4,9 +4,11 @@ import { notFound } from "next/navigation"
 import { z } from "zod"
 import { Page } from "@/components/motion"
 import { Skeleton } from "@/components/ui/skeleton"
+import { hasModule, runModuleAction } from "@/core/module-actions"
 import { actions, viewerClock } from "../actions"
 import { PersonForm } from "../components/person-form"
 import { PersonView } from "../components/person-view"
+import type { GiftPriceWatch, PersonDetail } from "../schema"
 
 const getPerson = cache(async (id: string) => (z.uuid().safeParse(id).success ? actions.get.handler({ id }) : null))
 
@@ -31,7 +33,24 @@ export default function PersonPage({ params }: PageProps<"/app/people/[id]">) {
 async function Detail({ params }: Pick<PageProps<"/app/people/[id]">, "params">) {
   const person = await getPerson((await params).id)
   if (!person) notFound()
-  return <PersonView key={person.id} person={person} />
+  return <PersonView key={person.id} person={person} giftWatches={await giftWatches(person)} />
+}
+
+/**
+ * The Price watch module's watches of this person's gift ideas, or null when
+ * that module is off (then there's no "Watch price" toggle). A failure only
+ * hides the toggle; the page still shows.
+ */
+async function giftWatches(person: PersonDetail): Promise<GiftPriceWatch[] | null> {
+  if (!(await hasModule("prices"))) return null
+  const giftIds = person.gifts.filter((g) => g.url).map((g) => g.id)
+  if (!giftIds.length) return []
+  try {
+    return await runModuleAction<GiftPriceWatch[]>("prices", "giftWatches", { giftIds })
+  } catch (error) {
+    console.error("gift price watches failed", error)
+    return null
+  }
 }
 
 export async function generateEditMetadata({ params }: PageProps<"/app/people/[id]/edit">): Promise<Metadata> {

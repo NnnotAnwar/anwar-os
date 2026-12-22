@@ -2,14 +2,17 @@
 
 import { refresh, revalidatePath } from "next/cache"
 import { z } from "zod"
+import { hasModule, runModuleAction } from "@/core/module-actions"
 import { FilesError } from "@/modules/files/actions"
 import { StorageNotConfiguredError } from "@/modules/files/lib/s3"
+import { PricesInputError } from "@/modules/prices/actions"
 import { actions, PeopleInputError } from "./actions"
 import { confirmPhoto, NotPhotoError, preparePhoto } from "./photos"
 import {
   addGiftInput,
   createPersonInput,
   giftIdInput,
+  giftWatchInput,
   interactionIdInput,
   personIdInput,
   talkedInput,
@@ -43,7 +46,7 @@ async function run<S extends z.ZodType, T>(
     }
     return { ok: true, value }
   } catch (error) {
-    if (error instanceof PeopleInputError || error instanceof FilesError || error instanceof StorageNotConfiguredError || error instanceof NotPhotoError) {
+    if (error instanceof PeopleInputError || error instanceof PricesInputError || error instanceof FilesError || error instanceof StorageNotConfiguredError || error instanceof NotPhotoError) {
       return { ok: false, error: error.message }
     }
     console.error("people action failed", error)
@@ -75,6 +78,31 @@ export async function deleteInteraction(input: unknown) {
 
 export async function addGift(input: unknown): Promise<Result<Gift>> {
   return run(addGiftInput, input, (d) => actions.addGift.handler(d), "The gift idea wasn't added. Try again.")
+}
+
+/**
+ * The "Watch price" toggle on a gift idea with a link: hands the link to the
+ * Price watch module (checked right away) or stops its watch.
+ */
+export async function setGiftWatch(input: unknown): Promise<Result<{ watching: boolean; unavailable: boolean }>> {
+  return run(
+    giftWatchInput,
+    input,
+    async ({ id, on }) => {
+      if (!(await hasModule("prices"))) throw new PeopleInputError("Price watch isn't available.")
+      if (!on) {
+        await runModuleAction("prices", "unwatchGift", { giftId: id })
+        return { watching: false, unavailable: false }
+      }
+      // updateGift with no fields reads the gift as it is (and fails if it's gone).
+      const gift = await actions.updateGift.handler({ id })
+      if (!gift.url) throw new PeopleInputError("Add a link to the gift idea first.")
+      const { watch } = await runModuleAction<{ watch: { status: string } }>("prices", "watchGift", { giftId: id, url: gift.url })
+      revalidatePath("/app/prices")
+      return { watching: true, unavailable: watch.status === "unavailable" }
+    },
+    "The price watch wasn't changed. Try again.",
+  )
 }
 
 export async function updateGift(input: unknown): Promise<Result<Gift>> {

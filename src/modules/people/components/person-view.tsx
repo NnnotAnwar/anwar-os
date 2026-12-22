@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { fieldClass } from "@/components/editor-fields"
-import { ArrowLeft, ArrowUpRight, Cake, ChatsCircle, Check, Gift, Pencil, Plus, TextAlignLeft, Trash2, X } from "@/components/icons"
+import { ArrowLeft, ArrowUpRight, Cake, ChatsCircle, Check, Gift, Pencil, Plus, Tag, TextAlignLeft, Trash2, X } from "@/components/icons"
 import { pendingRemovals } from "@/components/list/pending"
 import { NAV_BACK, NAV_FORWARD } from "@/components/motion"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -17,15 +17,15 @@ import { birthdayWhen, formatBirthday } from "../lib/birthdays"
 import { cadenceLabel, dueLabel, isOverdue, lastTalkedLabel } from "../lib/cadence"
 import { formatDay, formatWeekdayDate } from "../lib/dates"
 import { contactEmoji, contactHref, contactKindLabels, isWebLink } from "../lib/reach"
-import { CURRENCIES, type Gift as GiftItem, type PersonDetail } from "../schema"
-import { addGift, deleteGift, deleteInteraction, deletePerson, logTalk, updateGift } from "../server-actions"
+import { CURRENCIES, type Gift as GiftItem, type GiftPriceWatch, type PersonDetail } from "../schema"
+import { addGift, deleteGift, deleteInteraction, deletePerson, logTalk, setGiftWatch, updateGift } from "../server-actions"
 import { Avatar, TagChip } from "./bits"
 
 const selectClass =
   "text-body h-11 min-w-0 rounded-lg border border-field-border bg-field px-2 outline-none focus-visible:border-accent-500 focus-visible:ring-3 focus-visible:ring-accent-500/20 max-md:text-base md:h-9"
 
 /** One person: who they are, Talked today, how to reach them, gift ideas, notes and the timeline. */
-export function PersonView({ person }: { person: PersonDetail }) {
+export function PersonView({ person, giftWatches = null }: { person: PersonDetail; giftWatches?: GiftPriceWatch[] | null }) {
   const router = useRouter()
 
   function remove() {
@@ -68,7 +68,7 @@ export function PersonView({ person }: { person: PersonDetail }) {
 
       <Hero person={person} />
       <ReachCard person={person} />
-      <GiftsCard person={person} />
+      <GiftsCard person={person} watches={giftWatches} />
       {person.notes.trim() && (
         <section aria-labelledby="person-notes" className="glass grid gap-2 rounded-xl p-4 md:p-6">
           <h2 id="person-notes" className="text-card-title flex items-center gap-2">
@@ -245,7 +245,7 @@ function ReachCard({ person }: { person: PersonDetail }) {
   )
 }
 
-function GiftsCard({ person }: { person: PersonDetail }) {
+function GiftsCard({ person, watches }: { person: PersonDetail; watches: GiftPriceWatch[] | null }) {
   const ideas = person.gifts.filter((g) => !g.givenOn)
   const given = person.gifts.filter((g) => g.givenOn)
   const lastCurrency = person.gifts.find((g) => g.price)?.price?.currency ?? "CZK"
@@ -262,7 +262,7 @@ function GiftsCard({ person }: { person: PersonDetail }) {
       {ideas.length > 0 && (
         <ul className="grid gap-1">
           {ideas.map((gift) => (
-            <GiftRow key={gift.id} gift={gift} today={person.today} />
+            <GiftRow key={gift.id} gift={gift} today={person.today} watch={watches ? (watches.find((w) => w.giftId === gift.id) ?? null) : undefined} />
           ))}
         </ul>
       )}
@@ -283,8 +283,23 @@ function GiftsCard({ person }: { person: PersonDetail }) {
   )
 }
 
-function GiftRow({ gift, today }: { gift: GiftItem; today: string }) {
+/**
+ * `watch`: undefined = Price watch is off (no toggle); null = not watched;
+ * else its watch. Only open ideas with a link can be watched.
+ */
+function GiftRow({ gift, today, watch }: { gift: GiftItem; today: string; watch?: GiftPriceWatch | null }) {
   const [pending, start] = useTransition()
+  const watchable = watch !== undefined && !!gift.url && !gift.givenOn
+  const watching = !!watch?.active
+  function toggleWatch() {
+    start(async () => {
+      const result = await setGiftWatch({ id: gift.id, on: !watching })
+      if (!result.ok) return void toast.error(result.error)
+      if (!result.value.watching) toast.success("Stopped watching the price")
+      else if (result.value.unavailable) toast.warning("Watching, but the price is unavailable", { description: "Check it manually from Price watch." })
+      else toast.success("Watching the price", { description: "Its price here follows the shop's." })
+    })
+  }
   const save = (patch: Record<string, unknown>, done?: string) =>
     start(async () => {
       const result = await updateGift({ id: gift.id, ...patch })
@@ -312,6 +327,32 @@ function GiftRow({ gift, today }: { gift: GiftItem; today: string }) {
         </span>
         <span className="text-caption flex flex-wrap items-center gap-x-2 text-muted-foreground tabular-nums">
           {gift.price && <span>{formatMoney(gift.price.minor, gift.price.currency)}</span>}
+          {watchable && watching && watch && (
+            <Link href={watch.href} className={cn("underline-offset-4 hover:underline", watch.status === "unavailable" && "text-warning-text")}>
+              {watch.status === "unavailable"
+                ? "Price unavailable — check manually"
+                : watch.lowestLabel && watch.lowestLabel !== watch.priceLabel
+                  ? `Watching · lowest ${watch.lowestLabel}`
+                  : "Watching"}
+            </Link>
+          )}
+          {watchable && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={watching}
+              disabled={pending}
+              onClick={toggleWatch}
+              className={cn(
+                // 28 px chip; on touch an invisible area reaches past it to a finger-sized target.
+                "relative inline-flex h-7 items-center gap-1 rounded-md px-1.5 font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:before:absolute pointer-coarse:before:-inset-x-1 pointer-coarse:before:-inset-y-2",
+                watching ? "bg-secondary text-text-accent" : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+              )}
+            >
+              <Tag className="size-3.5" />
+              {watching ? "Stop watching" : "Watch price"}
+            </button>
+          )}
           {gift.givenOn && (
             <label className="flex items-center gap-1">
               Given
