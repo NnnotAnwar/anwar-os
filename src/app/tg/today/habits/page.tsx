@@ -17,7 +17,7 @@ export default function TodayHabitsPage() {
 async function Habits() {
   await requireMiniAppViewer("/tg/today/habits")
   const day = await actions.today.handler({})
-  return <HabitButtons habits={day.habits} />
+  return <HabitButtons habits={day.habits} date={day.date} />
 }
 
 function HabitsSkeleton() {

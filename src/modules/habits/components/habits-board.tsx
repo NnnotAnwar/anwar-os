@@ -43,7 +43,8 @@ export function HabitsBoard({
   const { stateOf, toggle } = useHabitToggle(data)
 
   const scheduled = data.habits.filter((h) => h.scheduledToday)
-  const doneToday = scheduled.filter((h) => stateOf({ id: h.id, done: h.doneToday, current: h.current }).done).length
+  // Ticks are for the day shown (data.today), also on a page left open past midnight.
+  const doneToday = scheduled.filter((h) => stateOf({ id: h.id, done: h.doneToday, current: h.current }, data.today).done).length
 
   function close() {
     setEditing(null)
@@ -86,8 +87,8 @@ export function HabitsBoard({
             <HabitRow
               key={habit.id}
               habit={habit}
-              state={stateOf({ id: habit.id, done: habit.doneToday, current: habit.current })}
-              onToggle={() => toggle({ id: habit.id, name: habit.name, done: habit.doneToday, current: habit.current })}
+              state={stateOf({ id: habit.id, done: habit.doneToday, current: habit.current }, data.today)}
+              onToggle={() => toggle({ id: habit.id, name: habit.name, done: habit.doneToday, current: habit.current }, data.today)}
             />
           ))}
         </ul>

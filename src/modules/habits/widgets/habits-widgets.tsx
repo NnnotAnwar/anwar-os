@@ -4,7 +4,7 @@ import { TodayHabitList } from "../components/today-habits"
 
 /** Today: the habits scheduled for today, checkable in place. */
 export async function TodaysHabits() {
-  const { habits } = await actions.today.handler({})
+  const { habits, date } = await actions.today.handler({})
   if (habits.length === 0) {
     const { habits: all } = await actions.overview.handler({ includeArchived: false })
     return (
@@ -16,5 +16,5 @@ export async function TodaysHabits() {
       </p>
     )
   }
-  return <TodayHabitList habits={habits} />
+  return <TodayHabitList habits={habits} date={date} />
 }

@@ -11,14 +11,15 @@ import { Empty } from "./bits"
 /**
  * Today's habits as big tiles: one tap checks a habit off (or undoes it), the
  * streak updates from the server's answer (useHabitToggle, shared with the
- * app's Today widget).
+ * app's Today widget). A tap is for `date`, the day shown: a screen left open
+ * past midnight ticks the evening's habit, not the new day's.
  */
-export function HabitButtons({ habits }: { habits: TodayHabit[] }) {
+export function HabitButtons({ habits, date }: { habits: TodayHabit[]; date: string }) {
   const { stateOf, toggle } = useHabitToggle(habits)
 
   if (habits.length === 0) return <Empty>No habits for today. Add some in the full app.</Empty>
 
-  const done = habits.filter((habit) => stateOf(habit).done).length
+  const done = habits.filter((habit) => stateOf(habit, date).done).length
 
   return (
     <div className="grid gap-3">
@@ -27,7 +28,7 @@ export function HabitButtons({ habits }: { habits: TodayHabit[] }) {
       </p>
       <ul className="grid grid-cols-2 gap-2.5" aria-label="Today's habits">
         {habits.map((habit) => {
-          const state = stateOf(habit)
+          const state = stateOf(habit, date)
           return (
             <li key={habit.id}>
               <button
@@ -37,7 +38,7 @@ export function HabitButtons({ habits }: { habits: TodayHabit[] }) {
                 aria-label={`${habit.name}${state.current ? `, ${streakLabel(state.current)}` : ""}`}
                 onClick={() => {
                   haptic(state.done ? "light" : "success")
-                  toggle(habit)
+                  toggle(habit, date)
                 }}
                 className={cn(
                   "grid min-h-24 w-full content-between gap-2 rounded-xl border p-3 text-left outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 motion-safe:active:scale-[0.98]",
