@@ -128,7 +128,7 @@ async function ApiTokensSection() {
         </p>
       </div>
       <div className="glass rounded-xl p-5">
-        <ApiTokens tokens={tokens} fresh={fresh} siteUrl={process.env.BETTER_AUTH_URL ?? ""} />
+        <ApiTokens tokens={tokens} fresh={fresh} siteUrl={process.env.BETTER_AUTH_URL ?? ""} timeZone={viewer.timezone} />
       </div>
     </section>
   )

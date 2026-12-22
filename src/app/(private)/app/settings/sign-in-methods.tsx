@@ -34,7 +34,8 @@ const LINK_ERRORS: Record<string, string> = {
   account_already_linked_to_different_user: "That Google account is already connected to another user.",
 }
 
-const dateFormat = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" })
+/** "Dec 22, 2026" in the owner's zone: the server renders it too, so the browser's zone would mismatch. */
+const dateFormat = (timeZone: string) => new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric", timeZone })
 
 export function SignInMethods({ methods }: { methods: Methods }) {
   const router = useRouter()
@@ -65,7 +66,7 @@ export function SignInMethods({ methods }: { methods: Methods }) {
         action={methods.hasPassword ? <Badge variant="secondary">On</Badge> : <Badge variant="outline">Not set</Badge>}
       />
       {methods.google.available && <GoogleRow methods={methods} locked={reauthNeeded} settle={settle} onStale={() => setReauthNeeded(true)} />}
-      <PasskeysRow passkeys={methods.passkeys} locked={reauthNeeded} settle={settle} onStale={() => setReauthNeeded(true)} />
+      <PasskeysRow passkeys={methods.passkeys} timeZone={methods.timezone} locked={reauthNeeded} settle={settle} onStale={() => setReauthNeeded(true)} />
       <Row
         icon={<ShieldCheck />}
         title="Two-factor sign-in"
@@ -214,7 +215,7 @@ function GoogleRow({ methods, locked, settle, onStale }: RowProps & { methods: M
   )
 }
 
-function PasskeysRow({ passkeys, locked, settle, onStale }: RowProps & { passkeys: PasskeyItem[] }) {
+function PasskeysRow({ passkeys, timeZone, locked, settle, onStale }: RowProps & { passkeys: PasskeyItem[]; timeZone: string }) {
   const router = useRouter()
   const [adding, startAdding] = useTransition()
 
@@ -260,7 +261,7 @@ function PasskeysRow({ passkeys, locked, settle, onStale }: RowProps & { passkey
       {passkeys.length > 0 && (
         <ul className="grid gap-1" aria-label="Your passkeys">
           {passkeys.map((p) => (
-            <PasskeyRow key={p.id} passkey={p} settle={settle} />
+            <PasskeyRow key={p.id} passkey={p} timeZone={timeZone} settle={settle} />
           ))}
         </ul>
       )}
@@ -268,7 +269,7 @@ function PasskeysRow({ passkeys, locked, settle, onStale }: RowProps & { passkey
   )
 }
 
-function PasskeyRow({ passkey, settle }: { passkey: PasskeyItem; settle: RowProps["settle"] }) {
+function PasskeyRow({ passkey, timeZone, settle }: { passkey: PasskeyItem; timeZone: string; settle: RowProps["settle"] }) {
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(passkey.name)
   const [open, setOpen] = useState(false)
@@ -319,7 +320,7 @@ function PasskeyRow({ passkey, settle }: { passkey: PasskeyItem; settle: RowProp
         <div className="grid min-w-0 flex-1">
           <p className="truncate text-body">{passkey.name}</p>
           <p className="text-caption text-muted-foreground tabular-nums">
-            Added {dateFormat.format(new Date(passkey.createdAt))} · {passkey.synced ? "Synced" : "This device only"}
+            Added {dateFormat(timeZone).format(new Date(passkey.createdAt))} · {passkey.synced ? "Synced" : "This device only"}
           </p>
         </div>
       )}
