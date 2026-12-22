@@ -42,6 +42,7 @@ from .targets import CaptureTargets
 from .task_reminders import TaskReminderMemory, task_reminders_task
 from .trips import trips_task
 from .warranties import warranties_task
+from .weather_alerts import weather_alerts_task
 
 log = logging.getLogger(__name__)
 
@@ -258,6 +259,7 @@ async def _poll_until_stopped(
     loops.append(parcels_task(bot, api, config.owner_chat_id))
     loops.append(warranties_task(bot, api, config.owner_chat_id))
     loops.append(prices_task(bot, api, config.owner_chat_id))
+    loops.append(weather_alerts_task(bot, api, config.owner_chat_id))
     loops.append(closing_task(bot, api, config.owner_chat_id, ClosingMemory()))
     # Shared with the Snooze button. Not `or`: an empty memory is falsy (it has __len__).
     task_memory = dp.get("task_reminders")

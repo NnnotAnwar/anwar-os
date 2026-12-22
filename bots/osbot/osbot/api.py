@@ -540,6 +540,21 @@ class OsbotApi:
         data = await self._request("POST", "/prices/alerts/ack", payload={"keys": keys})
         return int(data["acked"])
 
+    # --- rain and air alerts (weather_alerts.py) ------------------------------------------
+
+    async def weather_alerts_due(self) -> dict[str, Any]:
+        """Alerts due now, not sent yet: {"today", "time", "place", "alerts": [{"key", "kind": "rain" | "air",
+        "emoji", "title", "detail", "note"}], "url"} (url = the Weather page)."""
+        return await self._request("GET", "/weather/alerts/due")
+
+    async def ack_weather_alerts(self, keys: list[str]) -> int:
+        data = await self._request("POST", "/weather/alerts/ack", payload={"keys": keys})
+        return int(data["acked"])
+
+    async def weather_alerts_mute(self) -> dict[str, Any]:
+        """🔕 Mute today: {"mutedOn", "label"}."""
+        return await self._request("POST", "/weather/alerts/mute", payload={})
+
     async def prices_stop(self, watch_id: str) -> dict[str, Any]:
         """⏸ Stop watching: {"id", "title", "active", "url", "appUrl"}."""
         return await self._request("POST", "/prices/stop", payload={"id": watch_id})

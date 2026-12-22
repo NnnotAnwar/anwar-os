@@ -2,20 +2,22 @@ import { Suspense } from "react"
 import { Page } from "@/components/motion"
 import { PageHeader } from "@/components/shell/page-header"
 import { Skeleton } from "@/components/ui/skeleton"
-import { requireViewer } from "@/core/auth"
+import { asViewer, requireViewer } from "@/core/auth"
 import { cn } from "@/lib/utils"
-import { currentWeather } from "../actions"
+import { currentWeather, readAlertSettings } from "../actions"
+import { AlertSettingsCard } from "../components/alert-settings"
 import { AsOf } from "../components/as-of"
 import { ConditionIcon } from "../components/condition-icon"
 import { PlacePicker } from "../components/place-picker"
 import { NextDays, NowBlock, SpellNote } from "../components/weather-parts"
+import { clockAt } from "../lib/alert-settings"
 import { condition, degrees, LIKELY_PERCENT, type WeatherToday } from "../lib/forecast"
 
 export default function WeatherPage() {
   return (
     <Page>
       <div className="mx-auto grid w-full max-w-3xl gap-4">
-        <PageHeader eyebrow="Outside" title="Weather" description="Now, the rest of today hour by hour, and the next few days. Also on Today and in osbot's morning brief." />
+        <PageHeader eyebrow="Outside" title="Weather" description="Now, the rest of today hour by hour, and the next few days. Also on Today, in osbot's morning brief and its rain alerts." />
         <Suspense fallback={<WeatherSkeleton />}>
           <Body />
         </Suspense>
@@ -55,7 +57,22 @@ async function Body() {
         </h2>
         <PlacePicker key={`${place.latitude},${place.longitude}`} place={place} saved={place.saved} />
       </section>
+      {viewer.role === "owner" && <Alerts place={place.name} timezone={viewer.timezone} />}
     </>
+  )
+}
+
+/** osbot's rain and air alerts: only the owner has osbot. */
+async function Alerts({ place, timezone }: { place: string; timezone: string }) {
+  const settings = await asViewer(readAlertSettings)
+  const mutedToday = settings.mutedOn === clockAt(new Date(), timezone).date
+  return (
+    <section id="alerts" aria-labelledby="alerts-title" className="glass grid scroll-mt-20 gap-3 rounded-xl p-4 md:p-5">
+      <h2 id="alerts-title" className="text-card-title">
+        Telegram alerts
+      </h2>
+      <AlertSettingsCard settings={settings} place={place} mutedToday={mutedToday} />
+    </section>
   )
 }
 

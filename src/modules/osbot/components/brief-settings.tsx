@@ -84,6 +84,10 @@ export function BriefSettings({ settings, timezone, aiOn }: { settings: Settings
         <Link href="/app/habits" className="text-text-accent underline-offset-4 hover:underline">
           Habits
         </Link>
+        , rain and air alerts in{" "}
+        <Link href="/app/weather#alerts" className="text-text-accent underline-offset-4 hover:underline">
+          Weather
+        </Link>
         . /brief shows the brief any time.
       </p>
     </div>

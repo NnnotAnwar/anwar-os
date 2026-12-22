@@ -98,7 +98,8 @@ HELP = (
     "🤝 Something lent or borrowed that should be back by now, at 10:00, with ✓ Returned and ⏰ 1 week\n"
     "🧳 The evening before a trip: packing, the first thing on the plan and document warnings\n"
     "📦 A parcel's status changed (on the way, ready for pickup, delivered), with ↗ Track and ✓ Picked up\n"
-    "🏷 A watched price drops, falls below your price or is back in stock, with ⏸ Stop watching"
+    "🏷 A watched price drops, falls below your price or is back in stock, with ⏸ Stop watching\n"
+    "🌧 Rain, snow or a storm about to start (~30 min ahead), and 😷 bad air, in your alert windows (set on the Weather page), with 🔕 Mute today"
 )
 
 UNKNOWN_COMMAND = "<b>I don't know that command.</b>\n/help lists what I can do."
