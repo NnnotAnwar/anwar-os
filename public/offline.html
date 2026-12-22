@@ -138,15 +138,18 @@
       <p class="eyebrow">No connection</p>
       <h1>You're offline</h1>
       <p>
-        This page isn't saved on this device yet. Pages you've opened before work offline, and anything you
-        capture there waits on this device until you're back online.
+        This page needs a connection. Today, Inbox, Tasks, Notes, Budget and Capture open offline, and anything
+        you capture there waits on this device until you're back online.
       </p>
-      <a href="/app">Try again</a>
+      <!-- An empty href is this page's own address: the page that couldn't load. -->
+      <a href="">Try again</a>
       <nav aria-label="Saved pages">
+        <a href="/app">Today</a>
         <a href="/app/inbox">Inbox</a>
         <a href="/app/tasks">Tasks</a>
         <a href="/app/notes">Notes</a>
         <a href="/app/budget">Budget</a>
+        <a href="/app/capture">Capture</a>
       </nav>
     </main>
   </body>

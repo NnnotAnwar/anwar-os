@@ -35,7 +35,7 @@
  * the precache list changes, PAGES_VERSION when saved pages must be dropped
  * (e.g. their markup can't run with new assets), STATIC_VERSION likewise.
  */
-const VERSION = "2"
+const VERSION = "3"
 const PAGES_VERSION = "1"
 const STATIC_VERSION = "1"
 const SHELL_CACHE = `anwar-os-shell-v${VERSION}`

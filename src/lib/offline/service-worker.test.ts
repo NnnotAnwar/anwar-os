@@ -180,12 +180,12 @@ describe("service worker", () => {
 
   it("updates cleanly: a new version deletes the old version's caches and keeps others", async () => {
     const storage = new FakeCacheStorage()
-    for (const name of ["anwar-os-shell-v1", "anwar-os-static", "anwar-os-pages-v0", "someone-elses-cache"]) await storage.open(name)
+    for (const name of ["anwar-os-shell-v2", "anwar-os-static", "anwar-os-pages-v0", "someone-elses-cache"]) await storage.open(name)
     const sw = loadWorker(storage)
     await sw.lifecycle("install")
     await sw.lifecycle("activate")
-    expect((await storage.keys()).sort()).toEqual(["anwar-os-shell-v2", "someone-elses-cache"])
-    expect(await (await storage.open("anwar-os-shell-v2")).match("/offline.html")).toBeTruthy()
+    expect((await storage.keys()).sort()).toEqual(["anwar-os-shell-v3", "someone-elses-cache"])
+    expect(await (await storage.open("anwar-os-shell-v3")).match("/offline.html")).toBeTruthy()
   })
 
   it("saves a visited app page and serves it, CSP and all, when the network is gone", async () => {
