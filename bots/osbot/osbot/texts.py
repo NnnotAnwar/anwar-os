@@ -69,7 +69,8 @@ HELP = (
     "/reading · books, films and series in progress; Page…, +1 ep, and ✓ Done with a rating\n"
     "/journal · how was today? A face and one line\n"
     "/closing · the closing checklist (the note «Закрытие смены»)\n"
-    "/people <i>name</i> · someone's birthday, how to reach them and gift ideas; alone: birthdays soon and who to call\n\n"
+    "/people <i>name</i> · someone's birthday, how to reach them and gift ideas; alone: birthdays soon and who to call\n"
+    "/warranty <i>name</i> · a purchase's warranty: until when, and its receipt; alone: what's covered, ending soonest first\n\n"
     "<b>Notifications</b>\n"
     "⏰ Calendar reminders, with snooze\n"
     "✅ Tasks with a time, at that time: Done, Tomorrow or snooze\n"
@@ -86,6 +87,7 @@ HELP = (
     "🎂 Birthdays 3 days ahead and on the day at 10:00, with your gift ideas\n"
     "👋 Time to catch up, Saturdays at 11:00, when someone is past how often you want to talk\n"
     "🔧 Maintenance coming due (STK, boiler service, tax return…), with ✓ Done and ⏰ Snooze\n"
+    "🛡 Warranties ending in 30 and 7 days, at 10:00, with the receipt\n"
     "🧳 The evening before a trip: packing, the first thing on the plan and document warnings"
 )
 
