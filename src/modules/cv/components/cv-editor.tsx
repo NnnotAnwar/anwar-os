@@ -586,6 +586,8 @@ function EntryRow({
   ctx: Ctx
 }) {
   const idRef = useRef(item.id)
+  /** Removed while its first save was on the way: the row it creates goes too. */
+  const removed = useRef(false)
   const { value, update, status, flush, discard } = useAutosave<Values>({
     initial: item.initial,
     initialSavedAt: item.updatedAt,
@@ -595,7 +597,9 @@ function EntryRow({
       if (!result.ok) return result
       if (!idRef.current) {
         idRef.current = result.id
-        onCreated(result.id)
+        // Otherwise the entry vanished here but stayed in the CV, and on /cv.
+        if (removed.current) void deleteCvEntry({ kind, id: result.id })
+        else onCreated(result.id)
       }
       return { ok: true, updatedAt: result.updatedAt }
     },
@@ -650,6 +654,7 @@ function EntryRow({
         size="icon-sm"
         onClick={() => {
           discard()
+          removed.current = true
           onRemove()
         }}
         aria-label={`Remove ${label}`}
