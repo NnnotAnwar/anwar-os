@@ -219,11 +219,11 @@ export async function removePasskey(id: string): Promise<MethodResult> {
   }
 }
 
-export async function turnOffTwoFactor(rawPassword: string): Promise<{ ok: boolean; error?: string }> {
+export async function turnOffTwoFactor(rawPassword: string): Promise<{ ok: boolean; error?: string; reauth?: boolean }> {
   const parsed = password.safeParse(rawPassword)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]!.message }
   // A stolen session plus the password must not be enough to drop 2FA.
-  if (!(await isSessionFresh())) return { ok: false, error: REAUTH_MESSAGE }
+  if (!(await isSessionFresh())) return reauthError
   try {
     await auth.api.disableTwoFactor({ body: { password: parsed.data }, headers: await headers() })
     return { ok: true }

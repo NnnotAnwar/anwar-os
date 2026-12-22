@@ -16,7 +16,12 @@ type Step =
   | { kind: "scan"; qrSvg: string; secret: string; backupCodes: string[] }
   | { kind: "on" }
 
-export function MfaSettings({ enabled }: { enabled: boolean }) {
+/**
+ * `locked`: the session isn't recent enough to turn two-factor off (setting it
+ * up needs only the password); the Sign-in methods notice says how to confirm
+ * it's you. `onStale`: the server refused as stale.
+ */
+export function MfaSettings({ enabled, locked, onStale }: { enabled: boolean; locked: boolean; onStale: () => void }) {
   const router = useRouter()
   // null means "at rest": derived from `enabled`, so a refresh after turning
   // two-factor on or off shows the right state.
@@ -55,6 +60,11 @@ export function MfaSettings({ enabled }: { enabled: boolean }) {
         reset({ kind: "scan", qrSvg: result.qrSvg, secret: result.secret, backupCodes: result.backupCodes })
       } else {
         const result = await safeAction(() => turnOffTwoFactor(password))
+        if (!result.ok && "reauth" in result && result.reauth) {
+          reset(null)
+          onStale()
+          return void toast.error(result.error)
+        }
         if (!result.ok) return setError(result.error)
         reset({ kind: "off" })
         toast.success("Two-factor sign-in is off.")
@@ -91,7 +101,7 @@ export function MfaSettings({ enabled }: { enabled: boolean }) {
             <span className="font-medium text-foreground">On.</span>{" "}
             <span className="text-muted-foreground">A code is required at every sign-in.</span>
           </p>
-          <Button variant="destructive" onClick={() => reset({ kind: "password", intent: "disable" })}>
+          <Button variant="destructive" onClick={() => reset({ kind: "password", intent: "disable" })} disabled={locked}>
             Turn off
           </Button>
         </div>

@@ -73,7 +73,7 @@ export function SignInMethods({ methods }: { methods: Methods }) {
         title="Two-factor sign-in"
         meta="A 6-digit code from an authenticator app after your password or Google. Passkeys don't need it."
       >
-        <MfaSettings enabled={methods.twoFactorEnabled} />
+        <MfaSettings enabled={methods.twoFactorEnabled} locked={reauthNeeded} onStale={() => setReauthNeeded(true)} />
       </Row>
     </div>
   )
@@ -105,7 +105,7 @@ function ReauthNotice() {
     <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg bg-muted/60 p-3">
       <Lock className="size-4 shrink-0 text-muted-foreground" />
       <p className="min-w-0 flex-1 text-meta text-muted-foreground">
-        To add a passkey or change Google, confirm it&apos;s you first.
+        To add or remove a passkey, change Google or turn off two-factor, confirm it&apos;s you first.
       </p>
       <Button size="lg" className="h-11 md:h-9" onClick={() => startTransition(async () => void reportFailure(await safeAction(confirmIdentity)))} disabled={pending}>
         Confirm it&apos;s you
@@ -264,7 +264,7 @@ function PasskeysRow({ passkeys, timeZone, locked, settle, onStale }: RowProps &
       {passkeys.length > 0 && (
         <ul className="grid gap-1" aria-label="Your passkeys">
           {passkeys.map((p) => (
-            <PasskeyRow key={p.id} passkey={p} timeZone={timeZone} settle={settle} />
+            <PasskeyRow key={p.id} passkey={p} timeZone={timeZone} locked={locked} settle={settle} />
           ))}
         </ul>
       )}
@@ -272,7 +272,7 @@ function PasskeysRow({ passkeys, timeZone, locked, settle, onStale }: RowProps &
   )
 }
 
-function PasskeyRow({ passkey, timeZone, settle }: { passkey: PasskeyItem; timeZone: string; settle: RowProps["settle"] }) {
+function PasskeyRow({ passkey, timeZone, locked, settle }: { passkey: PasskeyItem; timeZone: string } & Pick<RowProps, "locked" | "settle">) {
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(passkey.name)
   const [open, setOpen] = useState(false)
@@ -287,7 +287,9 @@ function PasskeyRow({ passkey, timeZone, settle }: { passkey: PasskeyItem; timeZ
 
   function remove() {
     startTransition(async () => {
-      if (settle(await safeAction(() => removePasskey(passkey.id)), "Passkey removed.")) setOpen(false)
+      const result = await safeAction(() => removePasskey(passkey.id))
+      // Refused as stale: Remove locks like Add, and the notice above says how to confirm it's you.
+      if (settle(result, "Passkey removed.") || ("reauth" in result && result.reauth)) setOpen(false)
     })
   }
 
@@ -334,7 +336,7 @@ function PasskeyRow({ passkey, timeZone, settle }: { passkey: PasskeyItem; timeZ
       )}
       <AlertDialog open={open} onOpenChange={setOpen} busy={open && pending}>
         <AlertDialogTrigger
-          render={<Button variant="ghost" size="icon" className="size-11 md:size-8" aria-label={`Remove ${passkey.name}`} />}
+          render={<Button variant="ghost" size="icon" className="size-11 md:size-8" aria-label={`Remove ${passkey.name}`} disabled={locked} />}
         >
           <Trash2 />
         </AlertDialogTrigger>
