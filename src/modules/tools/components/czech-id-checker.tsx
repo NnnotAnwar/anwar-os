@@ -525,8 +525,8 @@ function BirthSection({ value, setValue }: { value: string; setValue: (v: string
                 )}
                 {check.checksumException && (
                   <li>
-                    The first 9 digits leave remainder 10 when divided by 11, so the check digit is 0. A rare but valid
-                    exception.
+                    The first 9 digits leave remainder 10 when divided by 11, so the check digit is 0. A rare exception,
+                    valid for numbers issued until 1985.
                   </li>
                 )}
               </ul>
@@ -549,7 +549,7 @@ function BirthSection({ value, setValue }: { value: string; setValue: (v: string
         <li>Women’s month has +50: 51 is January, 62 is December.</li>
         <li>Since 2004, when a day’s numbers run out, the month gets +20 (or +70 for women).</li>
         <li>Before 1954 numbers had 9 digits and no check digit.</li>
-        <li>If the first 9 digits leave remainder 10 when divided by 11, the check digit is 0.</li>
+        <li>Until 1985, if the first 9 digits left remainder 10 when divided by 11, the check digit was 0.</li>
       </Notes>
     </div>
   )
