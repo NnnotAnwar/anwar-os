@@ -5,6 +5,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { formatMoney } from "@/modules/budget/lib/money"
 import { rawHref } from "@/modules/files/lib/links"
+import { formatDate } from "../lib/dates"
 import type { WarrantyItem } from "../schema"
 import { StatusChip, WarrantyIcon } from "./bits"
 
@@ -25,8 +26,15 @@ export function ItemRow({ item, receiptLabel = false }: { item: WarrantyItem; re
         <span className="grid min-w-0 flex-1 gap-0.5">
           <span className="text-body-strong truncate">{item.name}</span>
           <span className="text-caption flex min-w-0 items-center gap-1.5 text-muted-foreground">
-            <StatusChip status={item.status} className="h-5 px-1.5 sm:hidden" />
-            <span className="truncate tabular-nums sm:hidden">{meta || item.status.detail}</span>
+            {/* Phones: a plain "Until …" while all is well, the chip when something needs a look. */}
+            {item.status.tone !== "active" && <StatusChip status={item.status} className="h-5 px-1.5 sm:hidden" />}
+            <span className="truncate tabular-nums sm:hidden">
+              {item.status.tone === "active"
+                ? [`Until ${formatDate(item.endsOn)}`, item.shop].filter(Boolean).join(" · ")
+                : item.status.tone === "expired"
+                  ? [formatDate(item.endsOn), item.shop].filter(Boolean).join(" · ")
+                  : meta || item.status.detail}
+            </span>
             <span className="truncate tabular-nums max-sm:hidden">
               {item.status.detail}
               {meta && ` · ${meta}`}

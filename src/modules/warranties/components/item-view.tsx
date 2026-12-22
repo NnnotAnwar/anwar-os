@@ -28,7 +28,6 @@ import {
   updateWarrantyClaim,
 } from "../server-actions"
 import { StatusChip, WarrantyIcon } from "./bits"
-import { expenseLine } from "./expense-picker"
 import { FilesEditor } from "./files-editor"
 
 /** One purchase: its dates and status, the receipt in one tap, files, the claim log and reminders. */
@@ -122,7 +121,7 @@ export function ItemView({ item }: { item: WarrantyDetail }) {
           )}
           {item.budgetHref && (
             <Link href={item.budgetHref} className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "h-11 max-w-full md:h-9")}>
-              <span className="truncate">{item.transaction ? `In Budget · ${expenseLine(item.transaction)}` : "In Budget"}</span>
+              <span className="truncate tabular-nums">{item.transaction ? `In Budget · ${formatMoney(item.transaction.amountMinor, item.transaction.currency)} · ${item.transaction.accountName}` : "In Budget"}</span>
             </Link>
           )}
         </div>

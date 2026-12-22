@@ -50,8 +50,8 @@ export function WarrantySearch({ initialQuery, autoFocus }: { initialQuery: stri
         value={value}
         onChange={(e) => update(e.target.value)}
         onKeyDown={(e) => e.key === "Escape" && update("")}
-        placeholder="Where's the receipt? Search name, shop, serial"
-        aria-label="Search purchases"
+        placeholder="Where's the receipt? Search…"
+        aria-label="Search purchases by name, shop or serial number"
         enterKeyHint="search"
         className="h-11 w-full rounded-lg border border-field-border bg-field pr-11 pl-9 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9 md:pr-9 md:text-sm [&::-webkit-search-cancel-button]:hidden"
       />
