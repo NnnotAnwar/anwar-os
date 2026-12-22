@@ -521,10 +521,11 @@ export function NoteEditor(props: Props) {
         <label htmlFor="note-title" className="sr-only">
           Title
         </label>
-        <input
+        {/* A textarea so a long title wraps instead of running out of sight on a phone. */}
+        <textarea
           id="note-title"
           value={title}
-          onChange={(e) => edit({ title: e.target.value })}
+          onChange={(e) => edit({ title: e.target.value.replace(/\n/g, " ") })}
           onKeyDown={(e) => {
             // Enter in the title moves on to the body, like every notes app.
             if (e.key === "Enter" && !e.nativeEvent.isComposing) {
@@ -534,10 +535,11 @@ export function NoteEditor(props: Props) {
           }}
           placeholder="Title"
           maxLength={200}
+          rows={1}
           autoFocus={props.mode === "create"}
           autoComplete="off"
           enterKeyHint="next"
-          className="font-display w-full bg-transparent text-2xl font-semibold tracking-tight outline-none placeholder:text-muted-foreground/60 md:text-3xl"
+          className="font-display field-sizing-content w-full resize-none bg-transparent text-2xl leading-tight font-semibold tracking-tight outline-none placeholder:text-muted-foreground/60 md:text-3xl"
         />
 
         <div className="relative min-h-[50svh]">
