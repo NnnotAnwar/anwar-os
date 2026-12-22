@@ -666,6 +666,20 @@
       "when": 1797900119314,
       "tag": "0094_transport_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1797900333894,
+      "tag": "0095_parcels",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1797900338708,
+      "tag": "0096_parcels_rls",
+      "breakpoints": true
     }
   ]
 }

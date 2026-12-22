@@ -22,6 +22,8 @@ class Target:
     label: str
     button: str
     needs_url: bool = False
+    # Offered only for messages this finds something in (case-insensitive), e.g. a tracking number.
+    pattern: str | None = None
 
 
 # Used until GET capture/targets answers once; keep it in step with
@@ -53,7 +55,13 @@ class CaptureTargets:
             try:
                 data = await self._api.capture_targets()
                 targets = tuple(
-                    Target(t["kind"], t["label"], t.get("button") or f"Save as {t['label'].lower()}", bool(t.get("needsUrl")))
+                    Target(
+                        t["kind"],
+                        t["label"],
+                        t.get("button") or f"Save as {t['label'].lower()}",
+                        bool(t.get("needsUrl")),
+                        t.get("pattern") or None,
+                    )
                     for t in data["targets"]
                 )
                 if targets:

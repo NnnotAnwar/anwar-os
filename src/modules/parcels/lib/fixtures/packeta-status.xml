@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>ok</status>
+  <result>
+    <dateTime>2026-12-21T08:05:31</dateTime>
+    <statusCode>5</statusCode>
+    <codeText>ready for pickup</codeText>
+    <statusText>The parcel is ready for pickup at Z-BOX Praha 5, Anděl &amp; co.</statusText>
+    <branchId>202</branchId>
+    <destinationBranchId>0</destinationBranchId>
+    <externalTrackingCode></externalTrackingCode>
+    <isReturning>false</isReturning>
+    <storedUntil>2026-12-28</storedUntil>
+    <carrierId></carrierId>
+    <carrierName></carrierName>
+  </result>
+</response>

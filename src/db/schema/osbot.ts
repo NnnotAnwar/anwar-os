@@ -89,6 +89,7 @@ export const osbotDeliveryKinds = [
   "maintenance",
   "trip",
   "loan",
+  "parcel",
 ] as const
 export type OsbotDeliveryKind = (typeof osbotDeliveryKinds)[number]
 
@@ -110,6 +111,7 @@ export type OsbotDeliveryKind = (typeof osbotDeliveryKinds)[number]
  * "maintenance" = a maintenance reminder (key `<item id>:<due on>:<window|due|snooze-<date>>`).
  * "trip" = the evening before a trip leaves (key `<trip id>:<starts on>`).
  * "loan" = a Lent & borrowed reminder (key `<loan id>:<remind on>`).
+ * "parcel" = a parcel's status changed (key `<parcel id>:<status>`): once per status.
  * Pruned after 60 days ("document" rows after 800, longer than any reminder offset; "maintenance" after 400).
  */
 export const osbotDeliveries = pgTable(

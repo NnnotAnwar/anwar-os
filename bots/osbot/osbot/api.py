@@ -28,6 +28,8 @@ ASSISTANT_TIMEOUT = aiohttp.ClientTimeout(total=180, connect=5)
 VOICE_TIMEOUT = aiohttp.ClientTimeout(total=120, connect=5)
 # Inline mode: Telegram drops an answer that comes too late, and the owner is typing.
 INLINE_TIMEOUT = aiohttp.ClientTimeout(total=8, connect=3)
+# One parcel round: a few carriers asked one after another, 8 s each at most.
+PARCELS_REFRESH_TIMEOUT = aiohttp.ClientTimeout(total=60, connect=5)
 
 
 class ApiError(Exception):
@@ -474,6 +476,29 @@ class OsbotApi:
     async def loan_snooze(self, loan_id: str) -> dict[str, Any]:
         """⏰ 1 week: {"id", "title", "until", "label", "time"}."""
         return await self._request("POST", "/loans/snooze", payload={"id": loan_id})
+
+    # --- parcels (parcels.py) -------------------------------------------------------------
+
+    async def parcels_refresh(self) -> dict[str, Any]:
+        """Checks the parcels whose next check has come, with their carriers: {"due", "checked", "changed"}."""
+        return await self._request("POST", "/parcels/refresh", payload={}, timeout=PARCELS_REFRESH_TIMEOUT)
+
+    async def parcels_due(self) -> dict[str, Any]:
+        """Status changes not announced yet: {"items": [{"id", "key", "title", "carrierLabel", "numberLabel",
+        "status", "statusLabel", "line", "detail", "trackUrl", "url", "open"}]}"""
+        return await self._request("GET", "/parcels/updates/due")
+
+    async def ack_parcels(self, keys: list[str]) -> int:
+        data = await self._request("POST", "/parcels/updates/ack", payload={"keys": keys})
+        return int(data["acked"])
+
+    async def parcel_picked_up(self, parcel_id: str) -> dict[str, Any]:
+        """✓ Picked up: the parcel, now delivered and archived."""
+        return await self._request("POST", "/parcels/picked-up", payload={"id": parcel_id})
+
+    async def parcels(self) -> dict[str, Any]:
+        """/parcels: {"items": [parcel as in parcels_due, without "key"], "url"}, ready for pickup first."""
+        return await self._request("GET", "/parcels")
 
     # --- trips (trips.py) -----------------------------------------------------------------
 

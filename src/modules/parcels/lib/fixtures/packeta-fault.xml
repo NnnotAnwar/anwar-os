@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>fault</status>
+  <fault>PacketIdFault</fault>
+  <string>Packet id is not valid.</string>
+</response>

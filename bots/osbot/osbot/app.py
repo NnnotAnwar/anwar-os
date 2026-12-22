@@ -34,6 +34,7 @@ from .media import MediaPrompts
 from .middleware import OwnerOnlyMiddleware
 from .monthly import MonthlyMemory, monthly_task
 from .ops_alerts import ops_alerts_task
+from .parcels import parcels_task
 from .people import people_tasks
 from .snooze import ReminderMemory
 from .targets import CaptureTargets
@@ -59,12 +60,14 @@ COMMANDS = [
     BotCommand(command="journal", description="How was today? A face and one line"),
     BotCommand(command="people", description="Someone's birthday, contacts and gift ideas"),
     BotCommand(command="bus", description="Next trams and buses from your stops (or /bus Anděl)"),
+    BotCommand(command="parcels", description="Parcels on the way and ready for pickup"),
     BotCommand(command="closing", description="The closing checklist for the shift"),
     BotCommand(command="task", description="Add a task"),
     BotCommand(command="event", description="Add a calendar event"),
     BotCommand(command="note", description="Save a note"),
     BotCommand(command="link", description="Save a link"),
     BotCommand(command="idea", description="Save an idea"),
+    BotCommand(command="parcel", description="Track a parcel: number and label"),
     BotCommand(command="save", description="Save to the Inbox"),
     BotCommand(command="lent", description="Note something you lent: /lent Petr drill"),
     BotCommand(command="borrowed", description="Note something you borrowed: /borrowed Anna 500 czk"),
@@ -248,6 +251,7 @@ async def _poll_until_stopped(
     loops.append(maintenance_task(bot, api, config.owner_chat_id, config.app_url))
     loops.append(loans_task(bot, api, config.owner_chat_id))
     loops.append(trips_task(bot, api, config.owner_chat_id, config.app_url))
+    loops.append(parcels_task(bot, api, config.owner_chat_id))
     loops.append(closing_task(bot, api, config.owner_chat_id, ClosingMemory()))
     # Shared with the Snooze button. Not `or`: an empty memory is falsy (it has __len__).
     task_memory = dp.get("task_reminders")

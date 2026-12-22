@@ -1391,3 +1391,45 @@ For development without a key, `GOLEMIO_FIXTURE=1` in the shell running `next de
 made-up stops (Malostranská, Anděl, Bílá Hora, two Nádraží) and moving departures from
 `src/modules/transport/lib/fixture.ts`. It is ignored when `NODE_ENV=production`.
 Migrations `transport` and `transport_rls` add `transport_stops` (owner-only RLS).
+
+## 25. Parcel tracking
+
+Parcels (`/app/parcels`, owner only) asks the carriers for a parcel's status where an
+official API allows it; every other carrier works by hand (its tracking link, plus
+Arrived and Picked up in the app or in Telegram). Nothing here is required: with no keys,
+Česká pošta is still automatic and the rest are manual.
+
+| Carrier | How | Needs |
+|---|---|---|
+| Česká pošta (and Balíkovna) | its public B2C tracking service (`b2c.cpost.cz`, JSON, no key) | nothing |
+| Zásilkovna / Packeta | the official Packeta API (`packetTracking`, `packetStatus`) | `PACKETA_API_PASSWORD` |
+| DHL | DHL's Shipment Tracking – Unified API (free plan: 250 calls a day, 1 every 5 s) | `DHL_API_KEY` |
+| PPL, DPD, GLS, other | manual: their tracking APIs are for business customers with a contract | — |
+
+How it runs: osbot calls `POST /api/internal/osbot/parcels/refresh` once a minute; web
+checks the parcels whose next check has come (every 30 min while one is moving, hourly
+then every 3 h as it goes quiet, at least an hour apart for DHL, backing off after
+failures; never after it's delivered or 30 days old), at most one per carrier and five a
+round, 8 s timeout each. Keys live on web only; osbot needs nothing new. A changed status
+goes to Telegram once (`osbot_deliveries` kind `parcel`). Migrations `0089_parcels` and
+`0090_parcels_rls` (the numbers may differ after a merge) add the tables and the kind.
+
+1. **Packeta (optional).** Sign in at [client.packeta.com](https://client.packeta.com) with
+   a Packeta sender (client) account and copy the **API password** from the client
+   section's settings (the API key and password are shown together there). Packeta's documentation doesn't say whether a sender's key sees packets
+   sent by others (e-shops); if it doesn't, Packeta answers "unknown packet" and the parcel
+   page says so: keep using the tracking link and the manual buttons for those.
+2. **DHL (optional).** At [developer.dhl.com](https://developer.dhl.com) create an app with
+   the **Shipment Tracking – Unified** API and copy its **API key** (the free plan is
+   enough for a person's parcels).
+3. On the server:
+   ```sh
+   nano /opt/anwar-os/repo/infra/.env
+   # optional: PACKETA_API_PASSWORD=...
+   # optional: DHL_API_KEY=...
+   dc up -d web
+   ```
+4. Check: **Track a parcel** with a real number. A tracked carrier shows "From <source> ·
+   checked just now" under the buttons; a manual one says why ("Automatic tracking needs
+   PACKETA_API_PASSWORD on the server."). In Telegram `/parcels` lists them, and sending
+   osbot a tracking number offers **📦 Parcel**.

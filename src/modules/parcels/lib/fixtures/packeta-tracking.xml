@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<response>
+  <status>ok</status>
+  <result>
+    <record>
+      <dateTime>2026-12-19T09:12:44</dateTime>
+      <statusCode>1</statusCode>
+      <codeText>received data</codeText>
+      <statusText>We know about the parcel and are waiting for the sender to hand it over.</statusText>
+      <branchId>0</branchId>
+      <destinationBranchId>0</destinationBranchId>
+      <externalTrackingCode></externalTrackingCode>
+    </record>
+    <record>
+      <dateTime>2026-12-20T16:40:02</dateTime>
+      <statusCode>4</statusCode>
+      <codeText>departed</codeText>
+      <statusText>The parcel is on its way to the pickup point.</statusText>
+      <branchId>101</branchId>
+      <destinationBranchId>202</destinationBranchId>
+      <externalTrackingCode></externalTrackingCode>
+    </record>
+    <record>
+      <dateTime>2026-12-21T08:05:31</dateTime>
+      <statusCode>5</statusCode>
+      <codeText>ready for pickup</codeText>
+      <statusText>The parcel is ready for pickup at Z-BOX Praha 5, Anděl &amp; co.</statusText>
+      <branchId>202</branchId>
+      <destinationBranchId>0</destinationBranchId>
+      <externalTrackingCode></externalTrackingCode>
+    </record>
+  </result>
+</response>

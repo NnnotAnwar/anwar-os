@@ -1,0 +1,36 @@
+{
+  "shipments": [
+    {
+      "id": "JJD000390007827353531",
+      "service": "parcel-de",
+      "status": {
+        "timestamp": "2026-12-21T10:15:00+01:00",
+        "location": { "address": { "addressLocality": "Praha" } },
+        "statusCode": "transit",
+        "status": "transit",
+        "description": "The shipment is out for delivery."
+      },
+      "estimatedTimeOfDelivery": "2026-12-21T18:00:00+01:00",
+      "events": [
+        {
+          "timestamp": "2026-12-19T18:02:00+01:00",
+          "location": { "address": { "addressLocality": "Leipzig" } },
+          "statusCode": "pre-transit",
+          "description": "The shipment has been posted by the sender."
+        },
+        {
+          "timestamp": "2026-12-21T10:15:00+01:00",
+          "location": { "address": { "addressLocality": "Praha" } },
+          "statusCode": "transit",
+          "description": "The shipment is out for delivery."
+        },
+        {
+          "timestamp": "2026-12-20T07:30:00+01:00",
+          "location": { "address": { "addressLocality": "Praha" } },
+          "statusCode": "transit",
+          "description": "The shipment has arrived at the delivery depot."
+        }
+      ]
+    }
+  ]
+}

@@ -52,6 +52,8 @@ HELP = (
     "/note, /idea, /link <i>text</i> · save straight there\n"
     "/save <i>text</i> · save to the Inbox\n"
     "/lent, /borrowed <i>who what</i> · note something lent or borrowed: <code>/lent Petr drill</code>, <code>/borrowed Anna 500 czk</code>\n"
+    "/parcel <i>number label</i> · track a parcel: <code>/parcel Z 123 4567 890 Headphones</code>; "
+    "a forwarded shipping email or SMS offers 📦 Parcel too\n"
     "<i>Any of these without text asks for it.</i>\n\n"
     "<b>Ask</b>\n"
     "/ask <i>question</i> · ask the AI assistant about your tasks, calendar, money and notes, or have it add things; "
@@ -71,7 +73,8 @@ HELP = (
     "/journal · how was today? A face and one line\n"
     "/closing · the closing checklist (the note «Закрытие смены»)\n"
     "/people <i>name</i> · someone's birthday, how to reach them and gift ideas; alone: birthdays soon and who to call\n"
-    "/bus · next trams, buses and metro from your saved Prague stops, with 🔄 Refresh; <code>/bus Anděl</code> looks up any stop (also /tram)\n\n"
+    "/bus · next trams, buses and metro from your saved Prague stops, with 🔄 Refresh; <code>/bus Anděl</code> looks up any stop (also /tram)\n"
+    "/parcels · parcels on the way and waiting for pickup, with ✓ Picked up\n\n"
     "<b>Notifications</b>\n"
     "⏰ Calendar reminders, with snooze\n"
     "✅ Tasks with a time, at that time: Done, Tomorrow or snooze\n"
@@ -89,7 +92,8 @@ HELP = (
     "👋 Time to catch up, Saturdays at 11:00, when someone is past how often you want to talk\n"
     "🔧 Maintenance coming due (STK, boiler service, tax return…), with ✓ Done and ⏰ Snooze\n"
     "🤝 Something lent or borrowed that should be back by now, at 10:00, with ✓ Returned and ⏰ 1 week\n"
-    "🧳 The evening before a trip: packing, the first thing on the plan and document warnings"
+    "🧳 The evening before a trip: packing, the first thing on the plan and document warnings\n"
+    "📦 A parcel's status changed (on the way, ready for pickup, delivered), with ↗ Track and ✓ Picked up"
 )
 
 UNKNOWN_COMMAND = "<b>I don't know that command.</b>\n/help lists what I can do."
@@ -162,6 +166,7 @@ KIND_EMOJI = {
     # Lent & borrowed (loans.py): the capture buttons read "🤝 Lent" and "↩ Borrowed".
     "lent": "🤝",
     "borrowed": "↩",
+    "parcel": "📦",
     # Inline mode (inline.py): a published note, a public project, a public page (/cv, /now).
     "article": "📰",
     "project": "🗂",
@@ -188,6 +193,7 @@ PROMPTS: dict[str, tuple[str, str, str]] = {
     "save": ("📥 Save to Inbox", "What should I save?", "Anything"),
     "lent": ("🤝 Lent", "To whom, and what? “Petr drill”, “Anna 500 czk”.", "Petr drill"),
     "borrowed": ("↩ Borrowed", "From whom, and what? “Anna 500 czk”, “Petr ladder”.", "Anna 500 czk"),
+    "parcel": ("📦 New parcel", "Send the tracking number, and what's inside if you like: “Z 123 4567 890 Headphones”.", "Tracking number"),
 }
 
 

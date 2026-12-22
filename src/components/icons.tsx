@@ -279,3 +279,7 @@ export const Tram = bold(P.Tram)
 export const Bus = bold(P.Bus)
 export const Wheelchair = bold(P.Wheelchair)
 export const Snowflake = bold(P.Snowflake)
+// parcels
+export const Package = bold(P.Package)
+export const Truck = bold(P.Truck)
+export const Storefront = bold(P.Storefront)

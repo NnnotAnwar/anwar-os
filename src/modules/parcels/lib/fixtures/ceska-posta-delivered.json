@@ -1,0 +1,13 @@
+[
+  {
+    "id": "RR123456785CZ",
+    "attributes": { "ulozeniDo": "2026-12-10" },
+    "states": {
+      "state": [
+        { "id": "21", "date": "2026-12-01", "text": "Posting of the item.", "postoffice": "Sample Town 2" },
+        { "id": "81", "date": "2026-12-03", "text": "The item is ready for collection at the post office.", "postoffice": "Praha 1" },
+        { "id": "91", "date": "2026-12-04", "text": "Delivery of the item.", "postoffice": "Praha 1" }
+      ]
+    }
+  }
+]
