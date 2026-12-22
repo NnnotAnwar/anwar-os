@@ -249,7 +249,7 @@ describe("ops alerts API", () => {
     process.env.OPS_AGENT_URL = "http://127.0.0.1:9" // discard port: refused
     const { json } = await check()
     expect(events(json)).toEqual(["firing agent", "resolved container:bot-osbot", "resolved disk"])
-    expect(json.notifications[0]).toMatchObject({ kind: "agent", title: "ops-agent is unreachable" })
+    expect(json.notifications[0]).toMatchObject({ kind: "agent", title: "Can't reach the control panel agent" })
   })
 
   it("validates acks", async () => {

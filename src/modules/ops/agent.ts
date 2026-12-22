@@ -1,5 +1,5 @@
 import "server-only"
-import type { Offline } from "./schema"
+import { AGENT_UNREACHABLE, type Offline } from "./schema"
 import { signedHeaders } from "./lib/sign"
 
 // The one place web talks to ops-agent (services/ops-agent). Every request is
@@ -45,7 +45,7 @@ export async function agentRequest<T>(
     })
   } catch (e) {
     const timedOut = e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError")
-    return { ok: false, reason: "unreachable", message: timedOut ? "The agent didn't answer in time." : "Can't reach the agent." }
+    return { ok: false, reason: "unreachable", message: timedOut ? "The control panel agent didn't answer in time." : AGENT_UNREACHABLE }
   }
   if (res.status === 401) return { ok: false, status: 401, reason: "unauthorized" }
   let data: unknown

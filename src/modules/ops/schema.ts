@@ -40,6 +40,9 @@ export type DeployOutcome = {
   service?: AgentService
 }
 
+/** The one wording for an agent that doesn't answer, wherever Ops or Today says so. */
+export const AGENT_UNREACHABLE = "Can't reach the control panel agent."
+
 /** Why the panel can't show live data. */
 export type Offline =
   | { reason: "not_configured" }

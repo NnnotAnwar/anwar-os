@@ -1,5 +1,5 @@
 import { Plugs } from "@/components/icons"
-import type { Offline } from "../schema"
+import { AGENT_UNREACHABLE, type Offline } from "../schema"
 
 /** Shown instead of the cards when the agent isn't configured or can't be reached. */
 export function NotConnected({ offline }: { offline: Offline }) {
@@ -12,7 +12,7 @@ export function NotConnected({ offline }: { offline: Offline }) {
         </span>
         <div className="grid min-w-0 gap-1">
           <h2 id="not-connected-title" className="text-card-title">
-            {configured ? "Can't reach the control panel agent" : "Control panel not connected"}
+            {configured ? AGENT_UNREACHABLE.replace(/\.$/, "") : "Control panel not connected"}
           </h2>
           <p className="text-meta text-muted-foreground">
             {offline.reason === "not_configured" &&
@@ -20,7 +20,8 @@ export function NotConnected({ offline }: { offline: Offline }) {
             {offline.reason === "unauthorized" &&
               "The agent refused the request signature. OPS_AGENT_SECRET must be the same for web and ops-agent."}
             {(offline.reason === "unreachable" || offline.reason === "error") &&
-              `${offline.message} Is the ops-agent container running?`}
+              // The heading already says it can't reach the agent: don't say it twice.
+              `${offline.message === AGENT_UNREACHABLE ? "" : `${offline.message} `}Is the ops-agent container running?`}
           </p>
         </div>
       </div>

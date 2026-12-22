@@ -206,11 +206,11 @@ describe("evaluateAlerts", () => {
 
   it("reports an unreachable agent once instead of guessing about the server", () => {
     const alerts = evaluateAlerts(
-      { host: null, offline: { reason: "unreachable", message: "Can't reach the agent." }, certs: [cert()], services: null },
+      { host: null, offline: { reason: "unreachable", message: "Can't reach the control panel agent." }, certs: [cert()], services: null },
       NOW,
     )
     expect(alerts).toEqual([
-      { key: "agent", kind: "agent", title: "ops-agent is unreachable", detail: "Can't reach the agent. Server checks are paused until it answers." },
+      { key: "agent", kind: "agent", title: "Can't reach the control panel agent", detail: "Server checks are paused until it answers." },
     ])
   })
 
