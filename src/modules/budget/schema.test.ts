@@ -41,6 +41,22 @@ describe("goal pace", () => {
     expect(monthlyNeeded({ targetMinor: 4_500_000, progressMinor: 0, deadline: "2027-06-30" }, "2026-11-17")).toBe(642_900)
     expect(monthlyNeeded({ targetMinor: 100, progressMinor: 0, deadline: null }, "2026-11-17")).toBeNull()
   })
+
+  it("counts only the months that end by the deadline", () => {
+    const goal = (deadline: string) => ({ targetMinor: 120_000, progressMinor: 0, deadline })
+    // "By 1 January": December is the one whole month left, not December and January.
+    expect(monthlyNeeded(goal("2027-01-01"), "2026-11-17")).toBe(120_000)
+    expect(monthlyNeeded(goal("2026-12-31"), "2026-11-17")).toBe(120_000)
+    expect(monthlyNeeded(goal("2027-01-31"), "2026-11-17")).toBe(60_000)
+    // Mid-month: that month isn't whole.
+    expect(monthlyNeeded(goal("2027-06-15"), "2026-11-17")).toBe(20_000)
+    // February's last day, in a leap year too.
+    expect(monthlyNeeded(goal("2027-02-28"), "2026-11-30")).toBe(40_000)
+    expect(monthlyNeeded(goal("2028-02-29"), "2027-11-01")).toBe(40_000)
+    // Today on a month's last day, and a deadline this month or next: at least one month.
+    expect(monthlyNeeded(goal("2026-12-01"), "2026-11-30")).toBe(120_000)
+    expect(monthlyNeeded(goal("2026-11-30"), "2026-11-30")).toBe(120_000)
+  })
 })
 
 describe("category pickers", () => {
