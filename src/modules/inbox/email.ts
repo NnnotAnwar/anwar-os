@@ -8,6 +8,8 @@ import { runModuleAction } from "@/core/module-actions"
 import { filesFiles, filesFolders, inboxFiles, inboxItems } from "@/db/schema"
 import { buildStorageKey } from "@/modules/files/lib/keys"
 import { putObject, removeObjects, storageConfigured } from "@/modules/files/lib/s3"
+import { addTextRow } from "@/modules/files/text-actions"
+import { queueFileText } from "@/modules/files/text-index"
 import {
   checkAttachment,
   cleanSubject,
@@ -190,6 +192,8 @@ export async function receiveEmail(owner: Viewer, email: InboundEmail): Promise<
             description: subject ? `Attached to the email “${subject}”.` : "Attached to an email.",
           })
           .returning({ id: filesFiles.id })
+        // Read in the background like an upload's, so search finds it by its text.
+        await addTextRow(tx, file!.id, f.mime)
         await tx.insert(inboxFiles).values({ itemId: id, fileId: file!.id })
       }
       return true
@@ -203,6 +207,9 @@ export async function receiveEmail(owner: Viewer, email: InboundEmail): Promise<
     if (stored.length) await removeObjects(stored.map((f) => f.key)).catch(() => undefined)
     return { id, duplicate: true, attachments: 0, filedAs: null }
   }
+
+  // After the commit, so the indexer sees the new rows.
+  if (stored.length) queueFileText()
 
   let filedAs = plusTag(email.to)
   if (filedAs) {

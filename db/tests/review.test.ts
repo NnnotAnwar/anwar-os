@@ -199,6 +199,9 @@ describe.skipIf(!storageConfigured())("review: saving to Files (S3)", () => {
     expect(rows[0]).toMatchObject({ mime: "application/pdf", folder: "Reports", parent_id: null })
     const [{ n }] = await admin`select count(*)::int as n from files_folders where owner_id = ${owner} and name = 'Reports' and parent_id is null`
     expect(n).toBe(1)
+    // Queued for reading like an upload, so search finds the month by its text.
+    const text = await admin`select status from files_text where file_id = ${first.fileId!}`
+    expect(text).toHaveLength(1)
 
     const url = await as(owner, () => files.downloadUrl.handler({ id: first.fileId!, inline: false }))
     const bytes = new Uint8Array(await (await fetch(url!)).arrayBuffer())

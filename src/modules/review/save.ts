@@ -5,6 +5,7 @@ import { asViewer, requireViewer } from "@/core/auth"
 import { filesFiles, filesFolders } from "@/db/schema"
 import { buildStorageKey } from "@/modules/files/lib/keys"
 import { putObject, removeObjects, storageConfigured } from "@/modules/files/lib/s3"
+import { textActions } from "@/modules/files/text-actions"
 import { renderReportPdf } from "./lib/pdf"
 import { REPORTS_FOLDER, reportFileName, type MonthlyReport, type SavedReport } from "./schema"
 
@@ -73,5 +74,7 @@ export async function saveReportPdf(report: MonthlyReport, now = new Date()): Pr
       throw error
     }
   }
+  // New or replaced contents: read its text (again), so search by contents finds this month.
+  await textActions.rerunFileText.handler({ id: id! })
   return { saved: true, fileId: id!, name, url: `${baseUrl()}/app/files/file/${id}` }
 }
