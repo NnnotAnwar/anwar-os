@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
-import { Markdown, safeHref } from "@/lib/markdown"
+import { Markdown } from "@/lib/markdown"
 import { cn } from "@/lib/utils"
+import { contactHref } from "../lib/contacts"
 import { formatPeriod, type Cv, type Education, type Experience } from "../schema"
 
 /**
@@ -38,7 +39,7 @@ export function CvSheet({ cv, actions, className }: { cv: Cv; actions?: ReactNod
           <ul className="text-meta flex flex-wrap items-center gap-x-4 gap-y-0 text-muted-foreground sm:gap-y-1">
             {profile.location && <li className="flex min-h-11 items-center sm:min-h-0 print:min-h-0">{profile.location}</li>}
             {profile.contacts.map((c, i) => {
-              const href = c.url ? safeHref(c.url) : null
+              const href = contactHref(c.url)
               return (
                 <li key={`${c.label}-${c.value}-${i}`} className="flex min-h-11 items-center sm:min-h-0 print:min-h-0">
                   {c.label && <span className="sr-only">{c.label}: </span>}

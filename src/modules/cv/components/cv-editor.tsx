@@ -459,7 +459,8 @@ function EntrySection({ kind, entries, ctx }: { kind: EntryKind; entries: Entry[
     return { transform: "translateY(0)" }
   }
 
-  function remove(item: Item) {
+  /** `latest`: what the row held, so Undo brings back the saved edits rather than the values the page loaded with. */
+  function remove(item: Item, latest: Values) {
     const index = items.indexOf(item)
     setItems((prev) => prev.filter((i) => i.key !== item.key))
     if (!item.id) return
@@ -474,7 +475,7 @@ function EntrySection({ kind, entries, ctx }: { kind: EntryKind; entries: Entry[
           undone = true
           setItems((prev) => {
             const next = [...prev]
-            next.splice(Math.min(index, next.length), 0, item)
+            next.splice(Math.min(index, next.length), 0, { ...item, initial: latest })
             return next
           })
         },
@@ -524,7 +525,7 @@ function EntrySection({ kind, entries, ctx }: { kind: EntryKind; entries: Entry[
                   }
                 },
               })}
-              onRemove={() => remove(item)}
+              onRemove={(latest) => remove(item, latest)}
               onCreated={(id) => created(item.key, id)}
               onAddNext={index === items.length - 1 ? add : undefined}
               ctx={ctx}
@@ -579,13 +580,15 @@ function EntryRow({
   dragging: boolean
   animating: boolean
   grip: (label: string) => GripProps
-  onRemove: () => void
+  onRemove: (latest: Values) => void
   onCreated: (id: string) => void
   /** Set on the last row: Enter in its last short field adds the next one. */
   onAddNext?: () => void
   ctx: Ctx
 }) {
   const idRef = useRef(item.id)
+  /** Removed while its first save was on the way: the row it creates goes too. */
+  const removed = useRef(false)
   const { value, update, status, flush, discard } = useAutosave<Values>({
     initial: item.initial,
     initialSavedAt: item.updatedAt,
@@ -595,7 +598,9 @@ function EntryRow({
       if (!result.ok) return result
       if (!idRef.current) {
         idRef.current = result.id
-        onCreated(result.id)
+        // Otherwise the entry vanished here but stayed in the CV, and on /cv.
+        if (removed.current) void deleteCvEntry({ kind, id: result.id })
+        else onCreated(result.id)
       }
       return { ok: true, updatedAt: result.updatedAt }
     },
@@ -650,7 +655,8 @@ function EntryRow({
         size="icon-sm"
         onClick={() => {
           discard()
-          onRemove()
+          removed.current = true
+          onRemove(value)
         }}
         aria-label={`Remove ${label}`}
         className="text-muted-foreground"

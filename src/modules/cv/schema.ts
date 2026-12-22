@@ -1,5 +1,6 @@
 import { z } from "zod"
 import type { CvContact } from "@/db/schema/cv"
+import { contactUrl } from "./lib/contacts"
 
 export type { CvContact }
 
@@ -25,6 +26,7 @@ const contact = z.object({
     .string()
     .trim()
     .max(500)
+    .transform(contactUrl)
     .refine((v) => !v || /^(https?:\/\/|mailto:|tel:)/.test(v), "Contact links start with https://, mailto: or tel:.")
     .optional()
     .transform((v) => v || undefined),

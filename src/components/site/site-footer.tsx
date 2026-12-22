@@ -2,7 +2,7 @@ import { Suspense } from "react"
 import { headers } from "next/headers"
 import Link from "next/link"
 import { connection } from "next/server"
-import { safeHref } from "@/lib/markdown"
+import { contactHref } from "@/modules/cv/lib/contacts"
 import { getPublicCv } from "@/modules/cv/public"
 import { footerContacts } from "./footer-contacts"
 import { footerLinks } from "./site-links"
@@ -71,7 +71,7 @@ async function Contacts() {
   return (
     <ul className="text-meta grid gap-x-4 sm:flex sm:flex-wrap sm:gap-y-1">
       {contacts.map((c) => {
-        const href = c.url ? safeHref(c.url) : null
+        const href = contactHref(c.url ?? undefined)
         return (
           <li key={`${c.label}-${c.value}`} className="flex min-h-11 min-w-0 items-center gap-1.5 sm:min-h-0">
             {c.label && <span className="shrink-0 text-muted-foreground">{c.label}</span>}

@@ -315,6 +315,16 @@ I \mysterymacro build \fancything{shiny} things\footnote{mostly} with \customthi
     expect(parseLatexResume("Hello world").warnings).toEqual(["Nothing in this text looks like a résumé: no name, no sections with entries."])
     expect(parseLatexResume("").entries).toEqual([])
   })
+
+  it.each([
+    ["stray braces", "{".repeat(20_000)],
+    ["nested groups", `\\begin{document}${"{".repeat(5000)}x${"}".repeat(5000)}\\end{document}`],
+    ["nested lists", `\\begin{document}\\section{Experience}${"\\begin{itemize}\\item ".repeat(3000)}\\end{document}`],
+  ])("doesn't throw on absurd nesting (%s)", (_, source) => {
+    const cv = parseLatexResume(source)
+    expect(cv.entries).toEqual([])
+    expect(cv.warnings).toEqual([expect.stringContaining("nest far too deep")])
+  })
 })
 
 describe("pieces", () => {

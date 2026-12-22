@@ -454,6 +454,21 @@ const telOf = (value: string) => `tel:${value.replace(/[^\d+]/g, "")}`
 
 /** Parses a LaTeX résumé into profile, entries and warnings. Never throws. */
 export function parseLatexResume(source: string): ParsedResume {
+  try {
+    return parseResume(source)
+  } catch {
+    // The parser recurses per brace group and environment: thousands of them
+    // nested (a stray "{" pasted many times) overflow the stack. No résumé nests
+    // like that, so say so instead of failing the preview as a connection error.
+    return {
+      profile: { fullName: "", headline: "", location: "", summary: "", contacts: [] },
+      entries: [],
+      warnings: ["This text couldn’t be read: its braces or environments nest far too deep. Check for unclosed { or \\begin."],
+    }
+  }
+}
+
+function parseResume(source: string): ParsedResume {
   const warnings: string[] = []
   const profile: ParsedProfile = { fullName: "", headline: "", location: "", summary: "", contacts: [] }
   const entries: ParsedEntry[] = []
