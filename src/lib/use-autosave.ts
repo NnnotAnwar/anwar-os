@@ -30,6 +30,32 @@ type Options<T> = {
   delay?: number
   /** Bind ⌘S / Ctrl+S to save now. Use for single-editor pages only. */
   shortcut?: boolean
+  /**
+   * Take over a newer server copy (a later `initialSavedAt` that this editor
+   * didn't save) while nothing here is unsaved. For kept-alive pages whose
+   * data can change elsewhere (MCP, a bot), so the next save doesn't quietly
+   * put the old values back.
+   */
+  followServer?: boolean
+}
+
+/**
+ * Whether a server copy saved at `serverAt` should replace the editor's value:
+ * only when it is newer than the last copy the editor knows (its own saves
+ * included, so its own revalidations never interrupt typing) and nothing local
+ * is unsaved or on its way.
+ */
+export function shouldFollowServer({
+  serverAt,
+  knownAt,
+  unsaved,
+}: {
+  serverAt: string | null
+  knownAt: string | null
+  unsaved: boolean
+}) {
+  if (!serverAt || unsaved) return false
+  return !knownAt || Date.parse(serverAt) > Date.parse(knownAt)
 }
 
 /**
@@ -37,7 +63,15 @@ type Options<T> = {
  * serialized, a full unload warns while something is unsaved, and in-app
  * navigation flushes on unmount.
  */
-export function useAutosave<T>({ initial, initialSavedAt, save, validate, delay = 800, shortcut }: Options<T>) {
+export function useAutosave<T>({
+  initial,
+  initialSavedAt,
+  save,
+  validate,
+  delay = 800,
+  shortcut,
+  followServer,
+}: Options<T>) {
   const [value, setValue] = useState(initial)
   const [status, setStatus] = useState<AutosaveStatus>(
     initialSavedAt ? { kind: "saved", at: initialSavedAt } : { kind: "idle" },
@@ -53,10 +87,26 @@ export function useAutosave<T>({ initial, initialSavedAt, save, validate, delay 
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const saveRef = useRef(save)
   const validateRef = useRef(validate)
+  /** The newest server copy this editor knows: the one it opened with or its own last save. */
+  const knownAt = useRef(initialSavedAt)
+  const initialRef = useRef(initial)
   useEffect(() => {
     saveRef.current = save
     validateRef.current = validate
+    initialRef.current = initial
   })
+
+  useEffect(() => {
+    if (!followServer || gone.current || inFlight.current) return
+    const unsaved =
+      saved.current === null ? touched.current : JSON.stringify(latest.current) !== JSON.stringify(saved.current)
+    if (!shouldFollowServer({ serverAt: initialSavedAt, knownAt: knownAt.current, unsaved })) return
+    knownAt.current = initialSavedAt
+    latest.current = initialRef.current
+    saved.current = initialRef.current
+    setValue(initialRef.current)
+    setStatus({ kind: "saved", at: initialSavedAt! })
+  }, [followServer, initialSavedAt])
 
   /** Saves now. Says whether the current value is saved, or why it isn't (invalid, or the save failed). */
   const flush = useCallback(async (): Promise<FlushResult> => {
@@ -85,6 +135,9 @@ export function useAutosave<T>({ initial, initialSavedAt, save, validate, delay 
           return { ok: false, error: result.error }
         }
         saved.current = snapshot
+        if (!knownAt.current || Date.parse(result.updatedAt) > Date.parse(knownAt.current)) {
+          knownAt.current = result.updatedAt
+        }
         setStatus(latest.current === snapshot ? { kind: "saved", at: result.updatedAt } : { kind: "dirty" })
         return { ok: true }
       } catch {
