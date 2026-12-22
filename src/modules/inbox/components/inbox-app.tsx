@@ -210,7 +210,13 @@ function Processor({
         onClick: () => {
           setHide(item.id, false)
           setCurrentId(item.id)
-          void unprocessInboxItem({ id: item.id }).then((r) => !r.ok && toast.error(r.error))
+          void unprocessInboxItem({ id: item.id }).then((r) => {
+            if (r.ok) return
+            // Still processed: it leaves the queue again instead of waiting there as if sorted out.
+            setHide(item.id, true)
+            setCurrentId(next?.id ?? null)
+            toast.error(r.error)
+          })
         },
       },
     })

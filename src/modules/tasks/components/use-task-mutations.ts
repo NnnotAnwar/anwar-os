@@ -11,6 +11,10 @@ import type { RowState } from "./task-row"
 import type { TaskPatch } from "./task-editor"
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+/** An Undo that didn't go through says so (the row already looks undone). */
+const reportUndo = (result: { ok: boolean; error?: string }) => {
+  if (!result.ok) toast.error(result.error ?? "Undo didn't go through. Try again.")
+}
 const reducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
@@ -116,7 +120,7 @@ export function useTaskMutations({ today, locale, tasks }: { today: string; loca
           label: "Undo",
           onClick: () => {
             reset(task.id)
-            void track(task.id, () => completeTask({ id: task.id }))
+            void track(task.id, () => completeTask({ id: task.id })).then(reportUndo)
           },
         },
       })
@@ -135,7 +139,7 @@ export function useTaskMutations({ today, locale, tasks }: { today: string; loca
         label: "Undo",
         onClick: () => {
           reset(task.id)
-          void track(task.id, () => reopenTask({ id: task.id }))
+          void track(task.id, () => reopenTask({ id: task.id })).then(reportUndo)
         },
       },
     })
@@ -177,7 +181,7 @@ export function useTaskMutations({ today, locale, tasks }: { today: string; loca
 
   function undo(id: string, previous: TaskPatch) {
     patch(id, previous)
-    void track(id, () => updateTask({ id, ...previous }))
+    void track(id, () => updateTask({ id, ...previous })).then(reportUndo)
   }
 
   function remove(task: Task) {
