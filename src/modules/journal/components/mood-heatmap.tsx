@@ -140,7 +140,9 @@ export function MoodHeatmap({ map, today, selected, dayHref }: { map: HeatMap; t
       {/* Phones: the cells are too small to aim at, so a past day can also be picked by date. */}
       <label className="grid gap-1.5 md:hidden">
         <span className="text-meta text-muted-foreground">Open a day</span>
+        {/* Keyed on the open day: closing the sheet left the old date in the field, so picking it again changed nothing. */}
         <Input
+          key={selected ?? ""}
           type="date"
           min={first}
           max={lastPast}
