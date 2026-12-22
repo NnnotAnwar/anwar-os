@@ -4,6 +4,7 @@ import { useCallback, useState } from "react"
 import { toast } from "sonner"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { dueLabel } from "../lib/format"
+import { keepBusy, keepBusyIds } from "../lib/overlay"
 import type { Task } from "../schema"
 import { completeTask, deleteTask, reopenTask, scheduleTask, updateTask } from "../server-actions"
 import type { RowState } from "./task-row"
@@ -16,12 +17,42 @@ const reducedMotion = () =>
 /**
  * Optimistic task changes shared by the tasks page and Today's widget. A
  * completed task shows its tick, then folds away, then the write happens and a
- * toast offers Undo. The server refresh that follows replaces local state.
+ * toast offers Undo. Once a write is done, the next server data (`tasks`)
+ * replaces its local state.
  */
-export function useTaskMutations({ today, locale }: { today: string; locale: string }) {
+export function useTaskMutations({ today, locale, tasks }: { today: string; locale: string; tasks: Task[] }) {
   const [rowStates, setRowStates] = useState<Record<string, RowState>>({})
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
   const [patches, setPatches] = useState<Record<string, Partial<Task>>>({})
+  /** Tasks with a write still under way (count per id): their local state outlives a refresh. */
+  const [busy, setBusy] = useState<Record<string, number>>({})
+
+  // New server data: drop what finished writes left behind (src/modules/tasks/lib/overlay.ts).
+  const [source, setSource] = useState(tasks)
+  if (source !== tasks) {
+    setSource(tasks)
+    const ids = new Set(Object.keys(busy))
+    setRowStates((prev) => keepBusy(prev, ids))
+    setHidden((prev) => keepBusyIds(prev, ids))
+    setPatches((prev) => keepBusy(prev, ids))
+  }
+
+  const begin = (id: string) => setBusy((prev) => ({ ...prev, [id]: (prev[id] ?? 0) + 1 }))
+  const end = (id: string) =>
+    setBusy((prev) => {
+      const next = { ...prev }
+      if ((next[id] ?? 0) > 1) next[id]! -= 1
+      else delete next[id]
+      return next
+    })
+  async function track<T>(id: string, run: () => Promise<T>): Promise<T> {
+    begin(id)
+    try {
+      return await run()
+    } finally {
+      end(id)
+    }
+  }
 
   const setRow = (id: string, state: RowState | null) =>
     setRowStates((prev) => {
@@ -60,6 +91,10 @@ export function useTaskMutations({ today, locale }: { today: string; locale: str
   /** Complete an open task, or restore a done one; either way it leaves the current view. */
   async function toggle(task: Task) {
     if (rowStates[task.id]) return
+    await track(task.id, () => runToggle(task))
+  }
+
+  async function runToggle(task: Task) {
     const reopening = task.doneAt !== null
     const quick = reducedMotion()
     if (reopening) patch(task.id, { doneAt: null })
@@ -81,7 +116,7 @@ export function useTaskMutations({ today, locale }: { today: string; locale: str
           label: "Undo",
           onClick: () => {
             reset(task.id)
-            void completeTask({ id: task.id })
+            void track(task.id, () => completeTask({ id: task.id }))
           },
         },
       })
@@ -100,7 +135,7 @@ export function useTaskMutations({ today, locale }: { today: string; locale: str
         label: "Undo",
         onClick: () => {
           reset(task.id)
-          void reopenTask({ id: task.id })
+          void track(task.id, () => reopenTask({ id: task.id }))
         },
       },
     })
@@ -109,7 +144,7 @@ export function useTaskMutations({ today, locale }: { today: string; locale: str
   async function save(task: Task, change: TaskPatch, message?: string) {
     const previous = Object.fromEntries(Object.keys(change).map((k) => [k, task[k as keyof Task]])) as TaskPatch
     patch(task.id, change)
-    const result = await updateTask({ id: task.id, ...change })
+    const result = await track(task.id, () => updateTask({ id: task.id, ...change }))
     if (!result.ok) {
       patch(task.id, previous)
       toast.error(result.error)
@@ -117,7 +152,7 @@ export function useTaskMutations({ today, locale }: { today: string; locale: str
     }
     if (message) {
       toast.success(message, {
-        action: { label: "Undo", onClick: () => void updateTask({ id: task.id, ...previous }).then(() => patch(task.id, previous)) },
+        action: { label: "Undo", onClick: () => undo(task.id, previous) },
       })
     }
   }
@@ -126,7 +161,7 @@ export function useTaskMutations({ today, locale }: { today: string; locale: str
     if (dueDate === task.dueDate) return
     const previous = { dueDate: task.dueDate, dueTime: task.dueTime, rrule: task.rrule }
     patch(task.id, dueDate ? { dueDate } : { dueDate: null, dueTime: null, rrule: null })
-    const result = await scheduleTask({ id: task.id, dueDate })
+    const result = await track(task.id, () => scheduleTask({ id: task.id, dueDate }))
     if (!result.ok) {
       patch(task.id, previous)
       toast.error(result.error)
@@ -135,20 +170,32 @@ export function useTaskMutations({ today, locale }: { today: string; locale: str
     toast.success(dueDate ? `Scheduled for ${dueLabel(dueDate, today, locale).text.toLowerCase()}` : "Date removed", {
       action: {
         label: "Undo",
-        onClick: () => {
-          patch(task.id, previous)
-          void updateTask({ id: task.id, ...previous })
-        },
+        onClick: () => undo(task.id, previous),
       },
     })
   }
 
+  function undo(id: string, previous: TaskPatch) {
+    patch(id, previous)
+    void track(id, () => updateTask({ id, ...previous }))
+  }
+
   function remove(task: Task) {
+    let committed = false
     removeWithUndo({
       message: "Task deleted",
-      hide: () => hide(task.id, true),
-      restore: () => hide(task.id, false),
-      commit: () => deleteTask({ id: task.id }),
+      hide: () => {
+        begin(task.id)
+        hide(task.id, true)
+      },
+      restore: () => {
+        hide(task.id, false)
+        if (!committed) end(task.id)
+      },
+      commit: () => {
+        committed = true
+        return deleteTask({ id: task.id }).finally(() => end(task.id))
+      },
     })
   }
 

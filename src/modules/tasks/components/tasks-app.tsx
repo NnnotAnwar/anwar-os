@@ -104,7 +104,7 @@ export function TasksApp({
 }) {
   const router = useRouter()
   const { view, today } = data
-  const m = useTaskMutations({ today, locale })
+  const m = useTaskMutations({ today, locale, tasks: data.tasks })
   const quickRef = useRef<HTMLInputElement>(null)
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [renamingId, setRenamingId] = useState<string | null>(null)
