@@ -1,6 +1,6 @@
 "use client"
 
-import { useActionState, useEffect, useRef, useSyncExternalStore } from "react"
+import { useEffect, useRef, useSyncExternalStore } from "react"
 import Link from "next/link"
 import {
   Briefcase,
@@ -17,11 +17,13 @@ import { NAV_BACK } from "@/components/motion"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { useFormActionState } from "@/lib/form-action"
 import { cn } from "@/lib/utils"
 import { formatWait, preview } from "../../schema"
 import {
   CONTACT,
   contactTopics,
+  contactUnreachable,
   emptyValues,
   topicLabels,
   type ContactField,
@@ -55,7 +57,7 @@ const noSubscribe = () => () => {}
  * rendered into the page per request.
  */
 export function ContactForm({ token: initialToken, notice }: { token: string; notice?: string }) {
-  const [state, action, pending] = useActionState(sendContact, initial)
+  const [state, action, pending] = useFormActionState(sendContact, initial, contactUnreachable)
   // "1" once hydrated: tells the server this browser runs scripts, so it answers with state instead of a redirect.
   const js = useSyncExternalStore(noSubscribe, () => "1", () => "")
   const errorRef = useRef<HTMLDivElement>(null)

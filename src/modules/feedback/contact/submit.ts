@@ -10,11 +10,11 @@ import { clientIp, deriveKey, hashIp } from "../pow"
 import { preview } from "../schema"
 import {
   contactFormInput,
+  readContactValues,
   topicLabels,
   type ContactField,
   type ContactFormState,
   type ContactTopic,
-  type ContactValues,
 } from "./schema"
 import { createToken, tokenKey, verifyToken } from "./token"
 
@@ -65,13 +65,7 @@ function noScript(outcome: "sent" | "invalid" | "expired" | "fast" | "burst" | "
 
 /** useActionState handler; also the target of the form's plain POST without JavaScript. */
 export async function sendContact(_previous: ContactFormState, form: FormData): Promise<ContactFormState> {
-  const values: ContactValues = {
-    topic: text(form, "topic"),
-    name: text(form, "name"),
-    email: text(form, "email"),
-    company: text(form, "company"),
-    message: text(form, "message"),
-  }
+  const values = readContactValues(form)
   const submittedToken = text(form, "token")
   const js = text(form, "js") === "1"
 

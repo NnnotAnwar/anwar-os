@@ -1,14 +1,14 @@
 "use client"
 
-import { useActionState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { signIn, type AuthFormState } from "@/core/auth-actions"
+import { signInUnreachable, useFormActionState } from "@/lib/form-action"
 
 /** Email + password. `secondary` when a passkey is the better way in on this device. */
 export function LoginForm({ next, secondary = false }: { next?: string; secondary?: boolean }) {
-  const [state, action, pending] = useActionState<AuthFormState, FormData>(signIn, {})
+  const [state, action, pending] = useFormActionState<AuthFormState>(signIn, {}, signInUnreachable)
   // The error is about the pair (wrong email or password), so both fields point at it.
   const invalid = state.error ? true : undefined
   const describedBy = state.error ? "login-error" : undefined

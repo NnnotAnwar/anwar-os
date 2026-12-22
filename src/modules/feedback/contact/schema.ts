@@ -63,6 +63,22 @@ export type ContactValues = { topic: string; name: string; email: string; compan
 
 export const emptyValues: ContactValues = { topic: "", name: "", email: "", company: "", message: "" }
 
+function formText(form: FormData, key: string) {
+  const value = form.get(key)
+  return typeof value === "string" ? value : ""
+}
+
+/** The typed fields of a submitted form. */
+export function readContactValues(form: FormData): ContactValues {
+  return {
+    topic: formText(form, "topic"),
+    name: formText(form, "name"),
+    email: formText(form, "email"),
+    company: formText(form, "company"),
+    message: formText(form, "message"),
+  }
+}
+
 export type ContactFormState =
   | { status: "idle"; values: ContactValues; token?: string }
   /** The form's token had expired (open for hours): the server issued a fresh one; one more press sends. */
@@ -77,6 +93,19 @@ export type ContactFormState =
       retryAfter?: number
     }
   | { status: "sent"; topic: ContactTopic; name: string; email: string; message: string }
+
+/**
+ * The form after the send itself failed (offline, a dropped connection, a
+ * stale page after a deploy), with JavaScript: what was typed stays.
+ */
+export function contactUnreachable(_state: ContactFormState, form: FormData): ContactFormState {
+  return {
+    status: "error",
+    values: readContactValues(form),
+    token: formText(form, "token") || undefined,
+    error: "Couldn't reach the server. Check your connection and send again — your text is still here.",
+  }
+}
 
 /**
  * What /contact?error=<code> says to someone who sent the form without

@@ -1,14 +1,14 @@
 "use client"
 
-import { useActionState } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { verifyMfa, type AuthFormState } from "@/core/auth-actions"
+import { mfaUnreachable, useFormActionState } from "@/lib/form-action"
 
 export function MfaForm({ next }: { next?: string }) {
-  const [state, action, pending] = useActionState<AuthFormState, FormData>(verifyMfa, {})
+  const [state, action, pending] = useFormActionState<AuthFormState>(verifyMfa, {}, mfaUnreachable)
 
   return (
     <form action={action} className="grid gap-4">
