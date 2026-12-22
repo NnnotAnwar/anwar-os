@@ -20,6 +20,7 @@ export function DailyBars({
   axis = true,
   noun = ["view", "views"],
   zone = "UTC",
+  average = false,
   className,
 }: {
   daily: DailyViews[]
@@ -29,6 +30,8 @@ export function DailyBars({
   noun?: readonly [string, string]
   /** The time zone the days are in, shown under the chart. */
   zone?: string
+  /** Weekly bars show the average day, not the sum: for counts that don't add up across days. */
+  average?: boolean
   className?: string
 }) {
   const total = daily.reduce((sum, d) => sum + d.views, 0)
@@ -37,7 +40,7 @@ export function DailyBars({
   return (
     <figure className={cn("grid gap-1.5", className)}>
       <Bars bars={dailyBars(daily)} height={height} axis={axis} start={start} noun={noun} zone={zone} className={cn(weekly && "max-md:hidden")} />
-      {weekly && <Bars bars={weeklyBars(daily)} height={height} axis={axis} start={start} noun={noun} zone={zone} className="md:hidden" />}
+      {weekly && <Bars bars={weeklyBars(daily, average)} height={height} axis={axis} start={start} noun={noun} zone={zone} className="md:hidden" />}
       <table className="sr-only">
         <caption>
           {noun[1].charAt(0).toUpperCase() + noun[1].slice(1)} per day, {total} in total
@@ -123,6 +126,7 @@ function Bars({
           {shown ? (
             <span className="min-w-0 truncate text-foreground">
               {shown.label}: {shown.views.toLocaleString("en")} {shown.views === 1 ? noun[0] : noun[1]}
+              {shown.per}
             </span>
           ) : (
             <span>{start}</span>
