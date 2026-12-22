@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState, useTransition, type FormEvent } from "react"
+import { useEffect, useRef, useState, useTransition, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Loader2Icon, Plus } from "@/components/icons"
@@ -19,6 +19,15 @@ export function AddWatchForm({ autoFocus, full }: { autoFocus?: boolean; full: b
   const [target, setTarget] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
+  // Focus per visit (bfcacheId), not per mount: the page stays alive, so
+  // "Watch a price" from the + menu (?add=1) the second time, or while the
+  // page was already showing, left the field unfocused.
+  const visit = `${router.bfcacheId}|${autoFocus}`
+  useEffect(() => {
+    if (autoFocus) input.current?.focus()
+    // Run when the visit changes, not on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visit])
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -55,7 +64,6 @@ export function AddWatchForm({ autoFocus, full }: { autoFocus?: boolean; full: b
           type="url"
           inputMode="url"
           autoComplete="off"
-          autoFocus={autoFocus}
           value={url}
           onChange={(e) => {
             setUrl(e.target.value)
