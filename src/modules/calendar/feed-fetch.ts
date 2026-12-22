@@ -11,6 +11,8 @@ import { isPublicAddress, normalizeFeedUrl } from "./lib/net"
 
 const MAX_BYTES = 3 * 1024 * 1024
 const TIMEOUT_MS = 10_000
+/** A whole request, however slowly the server trickles: the socket timeout alone resets on every byte. */
+const DEADLINE_MS = 20_000
 const MAX_REDIRECTS = 3
 
 /** A message the owner can act on (a bad link, a feed that isn't a calendar). */
@@ -31,7 +33,7 @@ export function publicLookup(hostname: string, options: { all?: boolean; family?
 
 type Fetched = { status: 304 } | { status: 200; text: string; etag: string | null }
 
-function request(url: string, etag: string | null): Promise<{ status: number; location: string | null; etag: string | null; text: string }> {
+function request(url: string, etag: string | null, deadlineMs: number): Promise<{ status: number; location: string | null; etag: string | null; text: string }> {
   return new Promise((resolve, reject) => {
     const req = https.request(
       url,
@@ -67,19 +69,25 @@ function request(url: string, etag: string | null): Promise<{ status: number; lo
         res.on("error", reject)
       },
     )
-    req.on("timeout", () => req.destroy(new SubscriptionError("The calendar server didn't answer in time.")))
-    req.on("error", reject)
+    const tooSlow = () => req.destroy(new SubscriptionError("The calendar server didn't answer in time."))
+    const deadline = setTimeout(tooSlow, deadlineMs)
+    req.on("timeout", tooSlow)
+    req.on("error", (error) => {
+      clearTimeout(deadline)
+      reject(error)
+    })
+    req.on("close", () => clearTimeout(deadline))
     req.end()
   })
 }
 
 /** GET the feed (following a few https redirects, each one checked again). */
-export async function fetchFeed(url: string, etag: string | null): Promise<Fetched> {
+export async function fetchFeed(url: string, etag: string | null, deadlineMs = DEADLINE_MS): Promise<Fetched> {
   let current = url
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     let res
     try {
-      res = await request(current, etag)
+      res = await request(current, etag, deadlineMs)
     } catch (error) {
       if (error instanceof SubscriptionError) throw error
       const code = (error as { code?: string }).code
