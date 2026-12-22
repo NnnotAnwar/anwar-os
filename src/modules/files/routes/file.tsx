@@ -10,6 +10,7 @@ import { Breadcrumbs } from "../components/breadcrumbs"
 import { FileDetails } from "../components/file-details"
 import { FileTextStatus } from "../components/file-text-status"
 import { ItemIcon } from "../components/file-type-icon"
+import { ImagePreview } from "../components/image-preview"
 import { rawHref } from "../lib/links"
 import { storageConfigured } from "../lib/s3"
 import { textKind } from "../lib/text-search"
@@ -60,9 +61,13 @@ async function FileLoader({ params }: Pick<PageProps<"/app/files/file/[id]">, "p
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <section aria-label="Preview" className="glass grid min-h-64 place-items-center overflow-hidden rounded-xl p-2">
           {kind === "image" ? (
-            // A presigned redirect; next/image can't optimise private, short-lived URLs.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={rawHref(file.id, "inline")} alt={file.description || file.name} className="max-h-[70svh] w-auto rounded-lg object-contain" />
+            <ImagePreview
+              key={file.id}
+              src={rawHref(file.id, "inline")}
+              alt={file.description || file.name}
+              mime={file.mime}
+              className="max-h-[70svh] w-auto rounded-lg object-contain"
+            />
           ) : kind === "pdf" ? (
             <iframe src={rawHref(file.id, "inline")} title={`Preview of ${file.name}`} className="h-[70svh] w-full rounded-lg bg-white" />
           ) : (

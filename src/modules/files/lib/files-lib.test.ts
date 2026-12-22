@@ -5,6 +5,7 @@ import {
   checkUpload,
   cleanFileName,
   formatBytes,
+  isHeic,
   MAX_UPLOAD_BYTES,
   normalizeTags,
   previewKind,
@@ -89,6 +90,13 @@ describe("upload validation", () => {
     expect(previewKind("application/pdf")).toBe("pdf")
     expect(previewKind("image/svg+xml")).toBeNull()
     expect(previewKind("application/zip")).toBeNull()
+  })
+
+  it("tries HEIC and HEIF photos inline (Safari shows them; elsewhere the preview falls back)", () => {
+    expect(previewKind("image/heic")).toBe("image")
+    expect(previewKind("image/heif")).toBe("image")
+    expect(isHeic("image/heic")).toBe(true)
+    expect(isHeic("image/jpeg")).toBe(false)
   })
 
   it("formats sizes", () => {

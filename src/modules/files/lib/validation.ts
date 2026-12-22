@@ -110,10 +110,19 @@ export function normalizeTags(input: string | string[]) {
 
 export type PreviewKind = "image" | "pdf" | null
 
-/** What the browser may show inline. SVG is excluded (it can carry script). */
+/** HEIC and HEIF photos (iPhone camera): Safari shows them, Chrome and Firefox can't. */
+export function isHeic(mime: string) {
+  return mime === "image/heic" || mime === "image/heif"
+}
+
+/**
+ * What the browser may show inline. SVG is excluded (it can carry script).
+ * HEIC is tried too: where the browser can't decode it, the preview says so
+ * (ImagePreview) instead of showing a broken image.
+ */
 export function previewKind(mime: string): PreviewKind {
   if (mime === "application/pdf") return "pdf"
-  if (["image/png", "image/jpeg", "image/gif", "image/webp", "image/avif"].includes(mime)) return "image"
+  if (["image/png", "image/jpeg", "image/gif", "image/webp", "image/avif"].includes(mime) || isHeic(mime)) return "image"
   return null
 }
 

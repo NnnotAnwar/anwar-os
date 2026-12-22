@@ -2,7 +2,7 @@
 
 import { useEffect } from "react"
 import Link from "next/link"
-import { ChevronLeft, ChevronRight, Download, ExternalLink } from "@/components/icons"
+import { ArrowUpRight, ChevronLeft, ChevronRight, Download, ExternalLink } from "@/components/icons"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Kbd } from "@/components/ui/kbd"
@@ -11,6 +11,7 @@ import { itemHref, rawHref } from "../lib/links"
 import { formatBytes, previewKind } from "../lib/validation"
 import type { FileItem } from "../schema"
 import { ItemIcon } from "./file-type-icon"
+import { ImagePreview } from "./image-preview"
 
 /** Files Quick Look can show, in list order. */
 export function previewable<T extends { kind: string }>(rows: T[]): (T & FileItem)[] {
@@ -71,12 +72,11 @@ export function QuickLook({
             </div>
             <div className="relative grid min-h-64 place-items-center overflow-hidden rounded-lg bg-muted">
               {previewKind(file.mime) === "image" ? (
-                // A presigned redirect; next/image can't optimise private, short-lived URLs.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <ImagePreview
                   key={file.id}
                   src={rawHref(file.id, "inline")}
                   alt={file.description || file.name}
+                  mime={file.mime}
                   className="max-h-[65svh] w-auto animate-in object-contain duration-200 fade-in-0 motion-reduce:animate-none"
                 />
               ) : (
@@ -112,6 +112,11 @@ export function QuickLook({
                 <Kbd>←</Kbd>
                 <Kbd>→</Kbd> browse · <Kbd>Space</Kbd> close
               </p>
+              {/* A tab of its own: iOS shows every page of a PDF there, not only the first. */}
+              <a href={rawHref(file.id, "inline")} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "outline", size: "lg" }))}>
+                <ArrowUpRight />
+                Open
+              </a>
               <a href={rawHref(file.id, "download")} className={cn(buttonVariants({ variant: "outline", size: "lg" }))}>
                 <Download />
                 Download
