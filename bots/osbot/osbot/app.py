@@ -36,6 +36,7 @@ from .monthly import MonthlyMemory, monthly_task
 from .ops_alerts import ops_alerts_task
 from .parcels import parcels_task
 from .people import people_tasks
+from .prices import prices_task
 from .snooze import ReminderMemory
 from .targets import CaptureTargets
 from .task_reminders import TaskReminderMemory, task_reminders_task
@@ -73,6 +74,7 @@ COMMANDS = [
     BotCommand(command="save", description="Save to the Inbox"),
     BotCommand(command="lent", description="Note something you lent: /lent Petr drill"),
     BotCommand(command="borrowed", description="Note something you borrowed: /borrowed Anna 500 czk"),
+    BotCommand(command="watch", description="Watch a product's price: /watch link [price]"),
     BotCommand(command="new", description="Start a new conversation with the assistant"),
     BotCommand(command="help", description="What I can do"),
 ]
@@ -255,6 +257,7 @@ async def _poll_until_stopped(
     loops.append(trips_task(bot, api, config.owner_chat_id, config.app_url))
     loops.append(parcels_task(bot, api, config.owner_chat_id))
     loops.append(warranties_task(bot, api, config.owner_chat_id))
+    loops.append(prices_task(bot, api, config.owner_chat_id))
     loops.append(closing_task(bot, api, config.owner_chat_id, ClosingMemory()))
     # Shared with the Snooze button. Not `or`: an empty memory is falsy (it has __len__).
     task_memory = dp.get("task_reminders")

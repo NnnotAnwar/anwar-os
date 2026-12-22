@@ -54,6 +54,8 @@ HELP = (
     "/lent, /borrowed <i>who what</i> · note something lent or borrowed: <code>/lent Petr drill</code>, <code>/borrowed Anna 500 czk</code>\n"
     "/parcel <i>number label</i> · track a parcel: <code>/parcel Z 123 4567 890 Headphones</code>; "
     "a forwarded shipping email or SMS offers 📦 Parcel too\n"
+    "/watch <i>link</i> [<i>price</i>] · watch a product's price; with a price, only alert at or below it: "
+    "<code>/watch https://www.alza.cz/… 7500</code>\n"
     "<i>Any of these without text asks for it.</i>\n\n"
     "<b>Ask</b>\n"
     "/ask <i>question</i> · ask the AI assistant about your tasks, calendar, money and notes, or have it add things; "
@@ -95,7 +97,8 @@ HELP = (
     "🛡 Warranties ending in 30 and 7 days, at 10:00, with the receipt\n"
     "🤝 Something lent or borrowed that should be back by now, at 10:00, with ✓ Returned and ⏰ 1 week\n"
     "🧳 The evening before a trip: packing, the first thing on the plan and document warnings\n"
-    "📦 A parcel's status changed (on the way, ready for pickup, delivered), with ↗ Track and ✓ Picked up"
+    "📦 A parcel's status changed (on the way, ready for pickup, delivered), with ↗ Track and ✓ Picked up\n"
+    "🏷 A watched price drops, falls below your price or is back in stock, with ⏸ Stop watching"
 )
 
 UNKNOWN_COMMAND = "<b>I don't know that command.</b>\n/help lists what I can do."
@@ -169,6 +172,7 @@ KIND_EMOJI = {
     "lent": "🤝",
     "borrowed": "↩",
     "parcel": "📦",
+    "price": "🏷",
     # Inline mode (inline.py): a published note, a public project, a public page (/cv, /now).
     "article": "📰",
     "project": "🗂",
@@ -196,6 +200,7 @@ PROMPTS: dict[str, tuple[str, str, str]] = {
     "lent": ("🤝 Lent", "To whom, and what? “Petr drill”, “Anna 500 czk”.", "Petr drill"),
     "borrowed": ("↩ Borrowed", "From whom, and what? “Anna 500 czk”, “Petr ladder”.", "Anna 500 czk"),
     "parcel": ("📦 New parcel", "Send the tracking number, and what's inside if you like: “Z 123 4567 890 Headphones”.", "Tracking number"),
+    "watch": ("🏷 Watch a price", "Send the product's link, with your target price after it if you like: “https://www.alza.cz/… 7500”.", "https://…"),
 }
 
 
@@ -214,17 +219,22 @@ def prompt_key(text: str | None) -> str | None:
 
 
 def saved_text(result: dict[str, Any], label: str | None = None) -> str:
-    """✅ Task added / 📝 Note saved / 📥 Saved to Inbox, then the title.
+    """✅ Task added / 📝 Note saved / 📥 Saved to Inbox, then the title (and a price watch's price and shop).
     An event is one line: 📅 <b>Dentist</b> · Tue 22 Dec · 14:00–15:00."""
     kind = str(result.get("kind") or "item")
     title = esc(truncate(str(result.get("title") or ""), 200))
     if kind == "event" and result.get("when") and title:
         return f"{kind_emoji(kind)} <b>{title}</b> · {esc(str(result['when']))}"
-    if result.get("duplicate"):
+    if kind == "price":
+        head = "Already watching" if result.get("duplicate") else "Watching the price"
+    elif result.get("duplicate"):
         head = "Already saved"
     else:
         head = {"inbox": "Saved to Inbox", "task": "Task added", "lent": "Lent out", "borrowed": "Borrowed"}.get(kind) or f"{label or kind.capitalize()} saved"
-    return f"{kind_emoji(kind)} <b>{head}</b>\n{title}" if title else f"{kind_emoji(kind)} <b>{head}</b>"
+    text = f"{kind_emoji(kind)} <b>{head}</b>\n{title}" if title else f"{kind_emoji(kind)} <b>{head}</b>"
+    # A price watch: "7 990 Kč · Alza" or "Price unavailable — check manually · IKEA".
+    detail = str(result.get("detail") or "").strip()
+    return f"{text}\n<i>{esc(truncate(detail, 200))}</i>" if detail and title else text
 
 
 def removed_text(title: str | None = None, *, offer_again: bool = False) -> str:

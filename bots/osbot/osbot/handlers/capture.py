@@ -5,6 +5,7 @@ Three ways in, one result card (✅ Task added · ↗ Open · ↩ Undo):
   - any message or forward: "Save this to…" with one button per destination,
     sent as a reply; a press reads the original back from reply_to_message;
   - /task, /note, /idea, /link, /event, /parcel, /save <text>: saved straight away;
+    /watch <link> [price] watches a product's price (destination "price");
     /lent and /borrowed <text> too ("Petr drill", "Anna 500 czk": the web app
     matches the first words against People, the rest is what);
   - the same commands without text (or ➕ Task in the menu): a ForceReply
@@ -51,12 +52,18 @@ log = logging.getLogger(__name__)
 NOT_A_LINK = "<b>✋ That's not a link</b>\nSend a full web address, e.g. <code>https://react.dev/learn</code>"
 
 
+# Commands (and their prompts) named differently from the destination they save to.
+COMMAND_KINDS = {"watch": "price"}
+# Commands that need a link: it is sent apart from the text.
+LINK_COMMANDS = ("link", "watch")
+
+
 async def _kind_for(key: str, targets: CaptureTargets) -> str:
     """Command or prompt key → destination ("save" = the default one)."""
     if key == "save":
         await targets.get()  # refreshes the default if it's stale
         return targets.default
-    return key
+    return COMMAND_KINDS.get(key, key)
 
 
 def _label(targets: CaptureTargets, kind: str | None) -> str | None:
@@ -68,7 +75,7 @@ async def save_reply(
     message: types.Message, api: OsbotApi, targets: CaptureTargets, key: str, text: str, url: str | None, app_url: str | None = None
 ) -> None:
     """Saves and answers with the result card, as a reply to `message` (so Try again can find it)."""
-    if key == "link" and not url:
+    if key in LINK_COMMANDS and not url:
         await message.reply(NOT_A_LINK)
         return
     kind = await _kind_for(key, targets)
@@ -93,7 +100,7 @@ async def cmd_capture(message: types.Message, command: CommandObject, api: Osbot
         await message.answer(texts.prompt_text(key), reply_markup=force_reply(key))
         return
     match = URL_RE.search(text)
-    await save_reply(message, api, targets, key, text, match.group(0) if key == "link" and match else None, app_url)
+    await save_reply(message, api, targets, key, text, match.group(0) if key in LINK_COMMANDS and match else None, app_url)
 
 
 async def menu_task(message: types.Message) -> None:
@@ -115,8 +122,8 @@ async def answer_prompt(message: types.Message, prompt: str, api: OsbotApi, targ
     if not text.strip() and not url:
         await message.answer(texts.NOTHING_TO_SAVE)
         return
-    target = targets.find(prompt)
-    await save_reply(message, api, targets, prompt, text, url if prompt == "link" or (target and target.needs_url) else None, app_url)
+    target = targets.find(COMMAND_KINDS.get(prompt, prompt))
+    await save_reply(message, api, targets, prompt, text, url if prompt in LINK_COMMANDS or (target and target.needs_url) else None, app_url)
 
 
 async def unknown_command(message: types.Message) -> None:
@@ -228,7 +235,7 @@ def make_router() -> Router:
     router = Router(name="capture")
     # Messages, in order: commands, the menu's ➕ Task, answers to prompts,
     # unknown commands, then everything else gets the destination buttons.
-    router.message.register(cmd_capture, Command("note", "idea", "task", "link", "save", "event", "parcel", "lent", "borrowed"))
+    router.message.register(cmd_capture, Command("note", "idea", "task", "link", "save", "event", "watch", "parcel", "lent", "borrowed"))
     router.message.register(menu_task, F.text == texts.MENU_TASK)
     router.message.register(answer_prompt, prompt_reply)
     router.message.register(unknown_command, F.text.startswith("/"))

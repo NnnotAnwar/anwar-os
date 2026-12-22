@@ -184,6 +184,7 @@ describe("osbot API: capture", () => {
       { kind: "film", label: "Film", button: "Save as film", needsUrl: false },
       { kind: "lent", label: "Lent", button: "🤝 Lent", needsUrl: false },
       { kind: "borrowed", label: "Borrowed", button: "↩ Borrowed", needsUrl: false },
+      { kind: "price", label: "Price watch", button: "🏷 Watch price", needsUrl: true },
     ])
   })
 

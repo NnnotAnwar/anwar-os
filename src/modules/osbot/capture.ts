@@ -10,6 +10,9 @@ import { LoanInputError } from "@/modules/loans/errors"
 import type { LoanDetail } from "@/modules/loans/schema"
 import { ParcelInputError } from "@/modules/parcels/errors"
 import { TRACKING_HINT } from "@/modules/parcels/lib/extract"
+import { PricesInputError } from "@/modules/prices/actions"
+import { targetFromText } from "@/modules/prices/lib/watch"
+import type { AddResult } from "@/modules/prices/schema"
 import { TaskInputError } from "@/modules/tasks/actions"
 import { eventInput, eventWhen } from "./lib/event"
 
@@ -30,6 +33,8 @@ export type CaptureResult = {
   duplicate: boolean
   /** Events only: when it is ("Tue 22 Dec · 14:00–15:00"); the bot's card shows it after the title. */
   when?: string
+  /** One more line under the title: a price watch's "7 990 Kč · Alza" or why there's no price. */
+  detail?: string
 }
 
 export type CaptureTarget = {
@@ -80,7 +85,7 @@ async function run<T>(moduleId: string, name: string, input: unknown): Promise<T
     return await runModuleAction<T>(moduleId, name, input)
   } catch (error) {
     if (error instanceof z.ZodError) throw new CaptureError(error.issues[0]?.message ?? "That couldn't be saved.")
-    if (error instanceof InboxInputError || error instanceof TaskInputError || error instanceof EventInputError || error instanceof ParcelInputError || error instanceof LoanInputError) {
+    if (error instanceof InboxInputError || error instanceof TaskInputError || error instanceof EventInputError || error instanceof PricesInputError || error instanceof ParcelInputError || error instanceof LoanInputError) {
       throw new CaptureError(error.message)
     }
     throw error
@@ -226,7 +231,42 @@ export const captureTargets: CaptureTarget[] = [
   { kind: "film", module: "media", label: "Film", save: ({ text, url }) => saveMedia("film", text, url) },
   { kind: "lent", module: "loans", label: "Lent", button: "🤝 Lent", save: ({ text }) => saveLoan("lent", text) },
   { kind: "borrowed", module: "loans", label: "Borrowed", button: "↩ Borrowed", save: ({ text }) => saveLoan("borrowed", text) },
+  {
+    kind: "price",
+    module: "prices",
+    label: "Price watch",
+    button: "🏷 Watch price",
+    needsUrl: true,
+    save: ({ text, url }) => saveWatch(text, url),
+  },
 ]
+
+/**
+ * "🏷 Watch price" and /watch <link> [target price]: watches the link's price
+ * (checked right away, then a few times a day). An amount after the link is
+ * the target: alerts come only at or below it; without one, on any drop.
+ */
+async function saveWatch(text: string, given?: string): Promise<CaptureResult> {
+  const url = given || URL_IN_TEXT.exec(text)?.[0]
+  if (!url) throw new CaptureError("No link found. Send the product's page, e.g. /watch https://www.alza.cz/… 7500")
+  const targetMinor = targetFromText(text.replace(url, " "))
+  const { watch, duplicate } = await run<AddResult>("prices", "create", { url, alertMode: targetMinor ? "target" : "drop", targetMinor })
+  const price =
+    watch.status === "unavailable"
+      ? "Price unavailable — check manually"
+      : watch.priceLabel
+        ? `${watch.priceLabel}${watch.availability === "out_of_stock" ? " (out of stock)" : ""}`
+        : "No price yet"
+  const target = watch.alertMode === "target" && watch.targetLabel ? ` · alert at ${watch.targetLabel}` : ""
+  return {
+    kind: "price",
+    id: watch.id,
+    title: watch.title,
+    url: `${baseUrl()}/app/prices/${watch.id}`,
+    duplicate,
+    detail: `${price} · ${watch.shop}${target}`,
+  }
+}
 
 /** Targets whose module the owner can use (all of them, for the owner). */
 async function available(targets: CaptureTarget[]) {

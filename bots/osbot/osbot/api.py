@@ -30,6 +30,8 @@ VOICE_TIMEOUT = aiohttp.ClientTimeout(total=120, connect=5)
 INLINE_TIMEOUT = aiohttp.ClientTimeout(total=8, connect=3)
 # One parcel round: a few carriers asked one after another, 8 s each at most.
 PARCELS_REFRESH_TIMEOUT = aiohttp.ClientTimeout(total=60, connect=5)
+# The price watch run: the app stops starting pages after 30 s, and one page takes at most ~13 s.
+PRICES_CHECK_TIMEOUT = aiohttp.ClientTimeout(total=60, connect=5)
 
 
 class ApiError(Exception):
@@ -521,6 +523,30 @@ class OsbotApi:
         """One purchase's /warranty card: {"kind": "item", "item": {"id", "name", "shop", "purchaseLabel", "endsLabel",
         "periodLabel", "tone", "statusLabel", "statusDetail", "serialNumber", "receiptUrl", "otherFiles", "url"}}."""
         return await self._request("GET", "/warranties/card", params={"id": item_id})
+
+    # --- price watch (prices.py) ----------------------------------------------------------
+
+    async def prices_check(self) -> dict[str, Any]:
+        """The background run: checks a few due product pages (one per shop, at most ~30 s of
+        work on the app's side): {"checked", "due"}."""
+        return await self._request("POST", "/prices/check", payload={}, timeout=PRICES_CHECK_TIMEOUT)
+
+    async def prices_alerts_due(self) -> dict[str, Any]:
+        """Alert cards not sent yet: {"items": [{"id", "key", "reason": "drop" | "target" | "stock", "title",
+        "shop", "priceLabel", "deltaLabel", "lowest", "targetLabel", "url", "appUrl"}]}"""
+        return await self._request("GET", "/prices/alerts/due")
+
+    async def ack_prices(self, keys: list[str]) -> int:
+        data = await self._request("POST", "/prices/alerts/ack", payload={"keys": keys})
+        return int(data["acked"])
+
+    async def prices_stop(self, watch_id: str) -> dict[str, Any]:
+        """⏸ Stop watching: {"id", "title", "active", "url", "appUrl"}."""
+        return await self._request("POST", "/prices/stop", payload={"id": watch_id})
+
+    async def prices_resume(self, watch_id: str) -> dict[str, Any]:
+        """▶ Resume: {"id", "title", "active", "url", "appUrl"}."""
+        return await self._request("POST", "/prices/resume", payload={"id": watch_id})
 
     # --- trips (trips.py) -----------------------------------------------------------------
 

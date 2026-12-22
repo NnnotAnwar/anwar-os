@@ -2,7 +2,7 @@ import { createServer, type Server } from "node:http"
 import type { AddressInfo } from "node:net"
 import { createGzip, gzipSync } from "node:zlib"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { fetchPageMetadata, type FetchOptions } from "./fetch-metadata"
+import { fetchDocument, fetchPageMetadata, MetadataFetchError, type FetchOptions } from "./fetch-metadata"
 import { isPublicAddress, type GuardPolicy, type LookupAll } from "./url-guard"
 
 // A local server stands in for the internet. The default policy would (rightly)
@@ -203,5 +203,30 @@ describe("fetchPageMetadata", () => {
     expect(meta.title).toBe("Bomb")
     // …and it hung up rather than leaving the connection to drain.
     await bombClosed
+  })
+})
+
+describe("fetchDocument", () => {
+  it("reads the whole page, past </head>, with the caller's User-Agent", async () => {
+    const seen: string[] = []
+    server.prependOnceListener("request", (req) => seen.push(String(req.headers["user-agent"])))
+    const page = await fetchDocument(`${base}/ok`, { ...opts(), userAgent: "TestBot/1.0 (+https://example.org)" })
+    expect(page.body).toContain("x".repeat(100))
+    expect(page.finalUrl).toBe(`${base}/ok`)
+    expect(page.contentType).toContain("text/html")
+    expect(seen).toEqual(["TestBot/1.0 (+https://example.org)"])
+  })
+
+  it("takes other content types when asked, and reports the status of a refusal", async () => {
+    const json = await fetchDocument(`${base}/json`, { ...opts(), contentTypes: /^application\/json/ })
+    expect(json.body).toBe("{}")
+    const refused = await fetchDocument(`${base}/missing`, opts()).catch((e: unknown) => e)
+    expect(refused).toBeInstanceOf(MetadataFetchError)
+    expect((refused as MetadataFetchError).status).toBe(404)
+  })
+
+  it("keeps the same guards", async () => {
+    await expect(fetchDocument(`http://evil.example.com:${port}/ok`, opts())).rejects.toThrow("private address")
+    await expect(fetchDocument(`${base}/redirect?n=3`, opts())).rejects.toThrow("too many redirects")
   })
 })

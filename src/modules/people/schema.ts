@@ -140,6 +140,23 @@ export const updateGiftInput = z.object({
 
 export const giftIdInput = z.object({ id: z.uuid() })
 
+export const giftWatchInput = z.object({ id: z.uuid(), on: z.boolean() })
+
+/**
+ * A gift idea's price watch, from the Price watch module (its giftWatches
+ * action) when that module is on: the gift's price then follows the watch.
+ */
+export type GiftPriceWatch = {
+  giftId: string
+  watchId: string
+  active: boolean
+  status: "pending" | "ok" | "unavailable"
+  priceLabel: string | null
+  lowestLabel: string | null
+  reasonLabel: string | null
+  href: string
+}
+
 export type Gift = {
   id: string
   idea: string

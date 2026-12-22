@@ -9,6 +9,17 @@ vi.mock("server-only", () => ({}))
 vi.mock("@/core/auth", () => ({ requireViewer: vi.fn(async () => ({ timezone: "Europe/Prague" })) }))
 vi.mock("@/modules/inbox/actions", () => ({ InboxInputError: class extends Error {} }))
 vi.mock("@/modules/tasks/actions", () => ({ TaskInputError: class extends Error {} }))
+vi.mock("@/modules/prices/actions", () => ({ PricesInputError: class extends Error {} }))
+const watch = vi.hoisted(() => ({
+  id: "22222222-2222-4222-8222-222222222222",
+  title: "Sony WH-1000XM6",
+  shop: "Alza",
+  status: "ok",
+  priceLabel: "7 990 Kč",
+  availability: "in_stock",
+  alertMode: "drop",
+  targetLabel: null as string | null,
+}))
 vi.mock("@/core/module-actions", () => ({
   hasModule: vi.fn(async () => true),
   runModuleAction: vi.fn(async (module: string, name: string, input: unknown) => {
@@ -17,6 +28,10 @@ vi.mock("@/core/module-actions", () => ({
     if (name === "addFromText") {
       const parcel = { id: "22222222-2222-4222-8222-222222222222", title: "Headphones", carrierLabel: "Zásilkovna", statusLabel: "On the way" }
       return { parcel, duplicate: false }
+    }
+    if (module === "prices") {
+      const { alertMode, targetMinor } = input as { alertMode: string; targetMinor: number | null }
+      return { watch: { ...watch, alertMode, targetLabel: targetMinor ? "7 500 Kč" : null }, duplicate: false }
     }
     return name === "create" ? { id: "11111111-1111-4111-8111-111111111111" } : undefined
   }),
@@ -174,5 +189,43 @@ describe("parcel capture", () => {
   it("is undone through the parcels module's delete", async () => {
     await undoCapture({ kind: "parcel", id: "22222222-2222-4222-8222-222222222222" })
     expect(calls).toEqual([{ module: "parcels", name: "delete", input: { id: "22222222-2222-4222-8222-222222222222" } }])
+  })
+})
+
+describe("price watch capture (🏷 Watch price, /watch)", () => {
+  it("is offered for messages with a link", async () => {
+    const { targets } = await listCaptureTargets()
+    expect(targets.find((t) => t.kind === "price")).toEqual({ kind: "price", label: "Price watch", button: "🏷 Watch price", needsUrl: true })
+  })
+
+  it("watches the link, alerting on any drop, and says the price and the shop", async () => {
+    const result = await capture({ kind: "price", text: "https://www.alza.cz/sony-wh-1000xm6-d123.htm", url: "https://www.alza.cz/sony-wh-1000xm6-d123.htm" })
+    expect(calls).toEqual([
+      { module: "prices", name: "create", input: { url: "https://www.alza.cz/sony-wh-1000xm6-d123.htm", alertMode: "drop", targetMinor: null } },
+    ])
+    expect(result).toEqual({
+      kind: "price",
+      id: watch.id,
+      title: "Sony WH-1000XM6",
+      url: `https://os.example/app/prices/${watch.id}`,
+      duplicate: false,
+      detail: "7 990 Kč · Alza",
+    })
+  })
+
+  it("takes an amount after the link as the target price", async () => {
+    const result = await capture({ kind: "price", text: "https://www.alza.cz/sony-d123.htm 7 500 Kč" })
+    expect(calls[0]!.input).toEqual({ url: "https://www.alza.cz/sony-d123.htm", alertMode: "target", targetMinor: 750000 })
+    expect(result.detail).toBe("7 990 Kč · Alza · alert at 7 500 Kč")
+  })
+
+  it("needs a link", async () => {
+    await expect(capture({ kind: "price", text: "Sony headphones" })).rejects.toBeInstanceOf(CaptureError)
+    expect(calls).toEqual([])
+  })
+
+  it("is undone through the prices module's delete", async () => {
+    await undoCapture({ kind: "price", id: watch.id })
+    expect(calls).toEqual([{ module: "prices", name: "delete", input: { id: watch.id } }])
   })
 })
