@@ -1,12 +1,12 @@
 import "server-only"
-import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import { runModuleAction } from "@/core/module-actions"
 import type { Tx } from "@/db"
 import { filesFiles, inboxFiles, inboxItems as i } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import { parseQuickAdd } from "@/modules/calendar/lib/quick-add"
 import { formatIsoDate, formatTime, parseTime, wallClock } from "@/modules/calendar/lib/zoned"
 import { linkIn, splitCapture, titleAndBody } from "./lib/extract"
@@ -191,7 +191,7 @@ export const actions = {
         const rows = await tx
           .select(columns)
           .from(i)
-          .where(and(open, or(ilike(i.text, pattern), ilike(i.url, pattern))))
+          .where(and(open, or(foldedLike(i.text, pattern), foldedLike(i.url, pattern))))
           .orderBy(desc(i.createdAt))
           .limit(limit)
         return itemsWithFiles(tx, rows)

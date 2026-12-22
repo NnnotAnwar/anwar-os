@@ -1,13 +1,13 @@
 import "server-only"
 import { droppingPublicCache } from "@/core/public-cache"
 import { NOW_PUBLIC_TAG } from "@/modules/now/schema"
-import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import type { Tx } from "@/db"
 import { goalsGoals as g, goalsLinks as l } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import { calendarDate } from "@/lib/time"
 import { goalProgress } from "./lib/progress"
 import {
@@ -112,7 +112,7 @@ export const actions = droppingPublicCache([NOW_PUBLIC_TAG], {
           and(
             eq(g.year, forYear),
             status?.length ? inArray(g.status, status) : undefined,
-            pattern ? or(ilike(g.title, pattern), ilike(g.why, pattern)) : undefined,
+            pattern ? or(foldedLike(g.title, pattern), foldedLike(g.why, pattern)) : undefined,
           ),
           limit,
         ),
@@ -126,7 +126,7 @@ export const actions = droppingPublicCache([NOW_PUBLIC_TAG], {
     handler: ({ query, limit }): Promise<Goal[]> =>
       asViewer((tx) => {
         const pattern = likeContains(query)
-        return selectGoals(tx, or(ilike(g.title, pattern), ilike(g.why, pattern)), limit)
+        return selectGoals(tx, or(foldedLike(g.title, pattern), foldedLike(g.why, pattern)), limit)
       }),
   }),
   years: defineAction({

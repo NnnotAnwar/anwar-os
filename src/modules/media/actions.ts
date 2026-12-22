@@ -1,12 +1,12 @@
 import "server-only"
-import { and, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm"
+import { and, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import { droppingPublicCache } from "@/core/public-cache"
 import type { Tx } from "@/db"
 import { mediaItems as m } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import { todayIn } from "@/modules/budget/lib/dates"
 import { NOW_PUBLIC_TAG } from "@/modules/now/schema"
 import { datesFor, notesKeepingFinish } from "./lib/dates"
@@ -81,10 +81,10 @@ async function selectItems(tx: Tx, where: SQL | undefined, limit = 100) {
 function matching(query: string) {
   const pattern = likeContains(query)
   return or(
-    ilike(m.title, pattern),
-    ilike(m.creator, pattern),
-    ilike(m.notes, pattern),
-    sql`array_to_string(${m.tags}, ' ') ilike ${pattern}`,
+    foldedLike(m.title, pattern),
+    foldedLike(m.creator, pattern),
+    foldedLike(m.notes, pattern),
+    sql`app.search_fold(array_to_string(${m.tags}, ' ')) like app.search_fold(${pattern})`,
   )
 }
 

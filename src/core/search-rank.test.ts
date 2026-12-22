@@ -22,6 +22,13 @@ describe("scoreHit", () => {
     expect(scoreHit("  TEA ", hit("tea"))).toBe(100)
   })
 
+  it("ignores accents: Czech typed without diacritics scores like the real spelling", () => {
+    expect(scoreHit("najemni smlouva", hit("Nájemní smlouva"))).toBe(100)
+    expect(scoreHit("ridicsky", hit("Řidičský průkaz"))).toBe(80)
+    expect(scoreHit("prukaz", hit("Řidičský průkaz"))).toBe(65)
+    expect(scoreHit("Účtenka", hit("uctenka"))).toBe(100)
+  })
+
   it("counts a title holding every word of the query", () => {
     expect(scoreHit("dentist monday", hit("Monday: dentist"))).toBeGreaterThan(scoreHit("dentist monday", hit("Monday")))
   })

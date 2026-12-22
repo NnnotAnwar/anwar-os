@@ -1,12 +1,13 @@
 import "server-only"
-import { and, asc, desc, eq, ilike, inArray, max, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, max, or, sql } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import { hasModule, runModuleAction } from "@/core/module-actions"
 import type { Tx } from "@/db"
 import { filesFiles, taxItemFiles as f, taxItems as it, taxYears as y } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldAccents } from "@/lib/search-text"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import type { Overview, Transaction } from "@/modules/budget/schema"
 import { formatIsoDate, wallClock } from "@/modules/calendar/lib/zoned"
 import type { ItemsList } from "@/modules/maintenance/schema"
@@ -522,14 +523,14 @@ export const actions = {
 
 /** Papers whose title, or library paper's Czech name, contains `query` (global search). */
 export async function searchItems(query: string, limit: number) {
-  const q = query.toLowerCase()
-  const kinds = papers.filter((p) => p.czech.toLowerCase().includes(q)).map((p) => p.id)
+  const q = foldAccents(query).toLowerCase()
+  const kinds = papers.filter((p) => foldAccents(p.czech).toLowerCase().includes(q)).map((p) => p.id)
   return asViewer((tx) =>
     tx
       .select({ id: it.id, title: it.title, kind: it.kind, status: it.status, year: y.year })
       .from(it)
       .innerJoin(y, eq(y.id, it.yearId))
-      .where(or(ilike(it.title, likeContains(query)), kinds.length ? inArray(it.kind, kinds) : undefined))
+      .where(or(foldedLike(it.title, likeContains(query)), kinds.length ? inArray(it.kind, kinds) : undefined))
       .orderBy(desc(y.year), asc(it.position))
       .limit(limit),
   )

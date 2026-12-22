@@ -1,6 +1,6 @@
 import "server-only"
 import { z } from "zod"
-import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import type { Tx } from "@/db"
@@ -19,7 +19,7 @@ import {
   tripsPackingTemplates,
   tripsTrips as tr,
 } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import { convertOn } from "@/modules/budget/fx/convert"
 import { rateBookFor, rateDay } from "@/modules/budget/fx/rates"
 import { toEventRow } from "@/modules/calendar/schema"
@@ -532,7 +532,7 @@ export const actions = {
         const where: SQL[] = []
         if (query) {
           const pattern = likeContains(query)
-          where.push(or(ilike(tr.name, pattern), ilike(tr.notes, pattern), sql`${tr.destinations}::text ilike ${pattern}`)!)
+          where.push(or(foldedLike(tr.name, pattern), foldedLike(tr.notes, pattern), sql`app.search_fold(${tr.destinations}::text) like app.search_fold(${pattern})`)!)
         }
         const rows = await tx
           .select(columns)

@@ -1,11 +1,11 @@
 import "server-only"
-import { and, asc, desc, eq, ilike, inArray, isNotNull, or, sql, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNotNull, or, sql, type SQL } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import type { Tx } from "@/db"
 import { filesFiles, peopleGifts as g, peopleInteractions as i, peoplePeople as p, type ContactMethod } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import { ageOn, birthdaysBetween, upcomingBirthday, type Birthday } from "./lib/birthdays"
 import { contactStatus, isOverdue } from "./lib/cadence"
 import { ownerClock } from "./lib/dates"
@@ -106,10 +106,10 @@ export function toItem(row: PersonRow, today: string, timezone: string): PersonI
 function matching(query: string) {
   const like = likeContains(query)
   return or(
-    ilike(p.name, like),
-    ilike(p.notes, like),
-    sql`array_to_string(${p.tags}, ' ') ilike ${like}`,
-    sql`exists (select 1 from jsonb_array_elements(${p.contacts}) c where c->>'value' ilike ${like} or c->>'label' ilike ${like})`,
+    foldedLike(p.name, like),
+    foldedLike(p.notes, like),
+    sql`app.search_fold(array_to_string(${p.tags}, ' ')) like app.search_fold(${like})`,
+    sql`exists (select 1 from jsonb_array_elements(${p.contacts}) c where app.search_fold(c->>'value') like app.search_fold(${like}) or app.search_fold(c->>'label') like app.search_fold(${like}))`,
   )!
 }
 

@@ -1,12 +1,13 @@
 import "server-only"
-import { and, asc, desc, eq, gt, ilike, inArray, isNull, max, or, sql, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, gt, inArray, isNull, max, or, sql, type SQL } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import { hasModule, runModuleAction } from "@/core/module-actions"
 import type { Tx } from "@/db"
 import { filesFiles, maintenanceItems as m, maintenanceLog as l } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldAccents } from "@/lib/search-text"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import type { Account, UpcomingPayment } from "@/modules/budget/schema"
 import type { DocumentsList } from "@/modules/documents/schema"
 import { formatMoney } from "@/modules/budget/lib/money"
@@ -261,8 +262,8 @@ async function guarded<T>(fn: () => Promise<T>): Promise<T> {
 
 /** Categories whose label contains the text ("car" finds the Car category). */
 function categoriesMatching(query: string) {
-  const q = query.toLowerCase()
-  return maintenanceCategories.filter((c) => categoryLabels[c].toLowerCase().includes(q))
+  const q = foldAccents(query).toLowerCase()
+  return maintenanceCategories.filter((c) => foldAccents(categoryLabels[c]).toLowerCase().includes(q))
 }
 
 /** The first due date of a new item when none was given. */
@@ -378,7 +379,7 @@ export const actions = {
         const where: SQL[] = []
         if (query) {
           const cats = categoriesMatching(query)
-          where.push(or(ilike(m.title, likeContains(query)), cats.length ? inArray(m.category, cats) : undefined)!)
+          where.push(or(foldedLike(m.title, likeContains(query)), cats.length ? inArray(m.category, cats) : undefined)!)
         }
         if (category) where.push(eq(m.category, category))
         if (!includeDone) where.push(isNull(m.completedOn))

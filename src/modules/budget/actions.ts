@@ -1,5 +1,5 @@
 import "server-only"
-import { and, asc, desc, eq, gte, ilike, inArray, isNull, lt, lte, ne, or, sql, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, ne, or, sql, type SQL } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
@@ -14,7 +14,7 @@ import {
   budgetSettings as s,
   budgetTransactions as t,
 } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import { convertMinor, convertOn, FxTally, pickRate, unitRate, type RateBook } from "./fx/convert"
 import { rateBookFor, rateDay, type FxNeed } from "./fx/rates"
 import { amountQuery } from "./lib/amount-search"
@@ -208,9 +208,9 @@ async function loadTransactions(tx: Tx, input: z.infer<typeof listTransactionsIn
         input.uncategorized ? isNull(t.categoryId) : undefined,
         pattern
           ? or(
-              ilike(t.note, pattern),
-              ilike(c.name, pattern),
-              sql`exists (select 1 from unnest(${t.tags}) tag where tag ilike ${pattern})`,
+              foldedLike(t.note, pattern),
+              foldedLike(c.name, pattern),
+              sql`exists (select 1 from unnest(${t.tags}) tag where app.search_fold(tag) like app.search_fold(${pattern}))`,
               amount
                 ? and(
                     sql`abs(${t.amountMinor}) between ${amount.min} and ${amount.max}`,

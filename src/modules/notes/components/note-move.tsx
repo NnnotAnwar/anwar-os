@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { foldAccents } from "@/lib/search-text"
 import { cn } from "@/lib/utils"
 import { pageTree, withDescendants, type PageNode } from "../schema"
 import { listPages, moveNote } from "../server-actions"
@@ -41,8 +42,9 @@ export function NoteMove({
     if (!pages) return []
     // Not into itself, nor into a page inside it.
     const blocked = withDescendants(noteId, pageTree(pages).children)
-    const q = filter.trim().toLowerCase()
-    return pages.filter((p) => !blocked.has(p.id) && (!q || p.title.toLowerCase().includes(q)))
+    const fold = (text: string) => foldAccents(text).toLowerCase()
+    const q = fold(filter.trim())
+    return pages.filter((p) => !blocked.has(p.id) && (!q || fold(p.title).includes(q)))
   }, [pages, noteId, filter])
 
   async function move(to: string | null) {

@@ -1,12 +1,12 @@
 import "server-only"
-import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import { hasModule, runModuleAction } from "@/core/module-actions"
 import type { Tx } from "@/db"
 import { budgetTransactions, filesFiles, warrantiesClaims as c, warrantiesFiles as wf, warrantiesItems as w } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import type { Transaction } from "@/modules/budget/schema"
 import { formatDate, ownerClock } from "./lib/dates"
 import { endsOnFor, periodLabel } from "./lib/period"
@@ -269,7 +269,7 @@ async function linkFiles(tx: Tx, itemId: string, links: { fileId: string; kind: 
 
 function matching(query: string): SQL {
   const q = likeContains(query)
-  return or(ilike(w.name, q), ilike(w.shop, q), ilike(w.serialNumber, q), ilike(w.notes, q))!
+  return or(foldedLike(w.name, q), foldedLike(w.shop, q), foldedLike(w.serialNumber, q), foldedLike(w.notes, q))!
 }
 
 /** Creates a purchase; shared by the app, MCP and the expense bot's "🛡 Add warranty". */

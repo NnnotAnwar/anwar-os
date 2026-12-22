@@ -1,12 +1,12 @@
 import "server-only"
-import { and, asc, eq, ilike, inArray, ne, or, type SQL } from "drizzle-orm"
+import { and, asc, eq, inArray, ne, or, type SQL } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import { hasModule, runModuleAction } from "@/core/module-actions"
 import type { Tx } from "@/db"
 import { budgetTransactions, filesFiles, loansLoans as l, peoplePeople } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import type { Account } from "@/modules/budget/schema"
 import { LoanInputError } from "./errors"
 import { addDaysIso, ownerClock } from "./lib/dates"
@@ -142,7 +142,7 @@ function sorted(items: LoanItem[]) {
 /** What, who (as typed or the linked person) and the note contain the text. */
 function matching(query: string) {
   const like = likeContains(query)
-  return or(ilike(l.what, like), ilike(l.name, like), ilike(peoplePeople.name, like), ilike(l.note, like))!
+  return or(foldedLike(l.what, like), foldedLike(l.name, like), foldedLike(peoplePeople.name, like), foldedLike(l.note, like))!
 }
 
 /**

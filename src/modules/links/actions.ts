@@ -1,10 +1,10 @@
 import "server-only"
-import { and, arrayContains, desc, eq, ilike, or, sql } from "drizzle-orm"
+import { and, arrayContains, desc, eq, or, sql } from "drizzle-orm"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import { droppingPublicCache } from "@/core/public-cache"
 import { linksLinks } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import { fetchPageMetadata } from "./fetch-metadata"
 import type { PageMetadata } from "./html-meta"
 import {
@@ -99,10 +99,10 @@ export const actions = droppingPublicCache([], {
               mine,
               pattern
                 ? or(
-                    ilike(linksLinks.title, pattern),
-                    ilike(linksLinks.url, pattern),
-                    ilike(linksLinks.description, pattern),
-                    ilike(linksLinks.note, pattern),
+                    foldedLike(linksLinks.title, pattern),
+                    foldedLike(linksLinks.url, pattern),
+                    foldedLike(linksLinks.description, pattern),
+                    foldedLike(linksLinks.note, pattern),
                   )
                 : undefined,
               tag ? arrayContains(linksLinks.tags, [tag]) : undefined,

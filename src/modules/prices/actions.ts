@@ -1,12 +1,12 @@
 import "server-only"
-import { and, asc, count, desc, eq, ilike, inArray, lte, or, sql, type SQL } from "drizzle-orm"
+import { and, asc, count, desc, eq, inArray, lte, or, sql, type SQL } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import { hasModule, runModuleAction } from "@/core/module-actions"
 import type { Tx } from "@/db"
 import { pricesPoints as p, pricesWatches as w } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import { checkUrl } from "@/modules/links/url-guard"
 import { checkPage, type PageCheck } from "./fetch"
 import { formatPrice, percentChange } from "./lib/format"
@@ -352,7 +352,7 @@ export const actions = {
     handler: async ({ query, includeStopped, limit }): Promise<WatchesList> =>
       asViewer(async (tx) => {
         const where: SQL[] = []
-        if (query) where.push(or(ilike(w.title, likeContains(query)), ilike(w.shop, likeContains(query)), ilike(w.url, likeContains(query)))!)
+        if (query) where.push(or(foldedLike(w.title, likeContains(query)), foldedLike(w.shop, likeContains(query)), foldedLike(w.url, likeContains(query)))!)
         if (!includeStopped) where.push(eq(w.active, true))
         const rows = await tx
           .select()

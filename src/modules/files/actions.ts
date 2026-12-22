@@ -1,11 +1,11 @@
 import "server-only"
 import { randomUUID } from "node:crypto"
-import { desc, eq, ilike, isNull, or, sql, type SQL } from "drizzle-orm"
+import { desc, eq, isNull, or, sql, type SQL } from "drizzle-orm"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import type { Tx } from "@/db"
 import { filesDocuments, filesFiles, filesFolders } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import { buildStorageKey, isOwnedKey } from "./lib/keys"
 import { markdownToText } from "./lib/markdown"
 import { presignDownload, presignUpload, removeObjects, statObject } from "./lib/s3"
@@ -474,30 +474,30 @@ export const actions = {
 
   search: defineAction({
     description:
-      "Search the knowledge base: folder names, file names, descriptions and tags, document titles and text (case-insensitive substring, also within tags), and the text inside files (PDF text and OCR of scans and photos; every word as a prefix, accents ignored). Files found by their contents carry contentSnippet, a short passage around the match. Personal documents (Documents scans) are never searched by contents.",
+      "Search the knowledge base: folder names, file names, descriptions and tags, document titles and text (substring ignoring case and accents, also within tags), and the text inside files (PDF text and OCR of scans and photos; every word as a prefix, accents ignored). Files found by their contents carry contentSnippet, a short passage around the match. Personal documents (Documents scans) are never searched by contents.",
     kind: "read",
     input: searchInput,
     handler: ({ query, limit }): Promise<SearchResult[]> =>
       asViewer(async (tx) => {
         const pattern = likeContains(query)
         const fileMatch: SQL = or(
-          ilike(filesFiles.name, pattern),
-          ilike(filesFiles.description, pattern),
+          foldedLike(filesFiles.name, pattern),
+          foldedLike(filesFiles.description, pattern),
           // Part of a tag counts too ("tax" finds #taxes).
-          sql`exists (select 1 from unnest(${filesFiles.tags}) tag where tag ilike ${pattern})`,
+          sql`exists (select 1 from unnest(${filesFiles.tags}) tag where app.search_fold(tag) like app.search_fold(${pattern}))`,
         )!
         const tsquery = toTsQuery(query)
         const [folders, files, documents, allFolders, contents] = await Promise.all([
-          tx.select(folderColumns).from(filesFolders).where(ilike(filesFolders.name, pattern)).limit(limit),
+          tx.select(folderColumns).from(filesFolders).where(foldedLike(filesFolders.name, pattern)).limit(limit),
           tx.select(fileColumns).from(filesFiles).where(fileMatch).orderBy(desc(filesFiles.createdAt)).limit(limit),
           tx
             .select({
               ...documentColumns,
               // Centre the snippet on the match when it's in the body.
-              head: sql<string>`substr(${filesDocuments.body}, greatest(1, strpos(lower(${filesDocuments.body}), lower(${query})) - 60), 400)`,
+              head: sql<string>`substr(${filesDocuments.body}, greatest(1, strpos(app.search_fold(${filesDocuments.body}), app.search_fold(${query})) - 60), 400)`,
             })
             .from(filesDocuments)
-            .where(or(ilike(filesDocuments.title, pattern), ilike(filesDocuments.body, pattern)))
+            .where(or(foldedLike(filesDocuments.title, pattern), foldedLike(filesDocuments.body, pattern)))
             .orderBy(desc(filesDocuments.updatedAt))
             .limit(limit),
           tx.select({ id: filesFolders.id, name: filesFolders.name }).from(filesFolders),

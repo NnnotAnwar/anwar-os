@@ -95,7 +95,7 @@ Everything private stays private; what's public is chosen item by item.
 | Assistant | Claude with your data: ask about tasks, calendar, money and notes, or have it add things (every change waits for your confirm); also reads receipt photos and sorts the Inbox; a monthly spending cap |
 | Monthly report | The month in numbers against the month before: spending by category, subscriptions, tasks, captures, site views; as a page, a PDF in Files → Reports, and on the 1st in Telegram |
 
-**Everywhere:** ⌘K palette (jump, search every module, create), light, dark or scheduled theme (fixed hours or sunset to sunrise, no flash on load),
+**Everywhere:** ⌘K palette (jump, search every module, create; every search ignores accents and case, so "najemni" finds "Nájemní"), light, dark or scheduled theme (fixed hours or sunset to sunrise, no flash on load),
 passkeys and two-factor sign-in, an offline page, and the same UI on desktop and phone.
 
 **Telegram bots** (`bots/`, Python + aiogram)

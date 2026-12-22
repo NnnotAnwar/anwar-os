@@ -1,10 +1,11 @@
 import "server-only"
-import { and, asc, count, eq, gte, ilike, inArray, lte, notInArray, or, sql, type SQL } from "drizzle-orm"
+import { and, asc, count, eq, gte, inArray, lte, notInArray, or, sql, type SQL } from "drizzle-orm"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import type { Tx } from "@/db"
 import { documentsDocuments as d, documentsFiles as df, filesFiles } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldAccents } from "@/lib/search-text"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import { addDaysIso, ownerClock } from "./lib/dates"
 import { documentStatus } from "./lib/status"
 import {
@@ -175,8 +176,8 @@ function isCheckViolation(error: unknown) {
 
 /** Kinds whose label contains the text ("visa" finds residence permits). */
 function kindsMatching(query: string) {
-  const q = query.toLowerCase()
-  return documentKinds.filter((k) => kindLabels[k].toLowerCase().includes(q))
+  const q = foldAccents(query).toLowerCase()
+  return documentKinds.filter((k) => foldAccents(kindLabels[k]).toLowerCase().includes(q))
 }
 
 export const actions = {
@@ -191,7 +192,7 @@ export const actions = {
         const where: SQL[] = []
         if (query) {
           const kinds = kindsMatching(query)
-          where.push(or(ilike(d.name, likeContains(query)), kinds.length ? inArray(d.kind, kinds) : undefined)!)
+          where.push(or(foldedLike(d.name, likeContains(query)), kinds.length ? inArray(d.kind, kinds) : undefined)!)
         }
         if (kind) where.push(eq(d.kind, kind))
         const rows = await tx

@@ -1,4 +1,5 @@
 import { markdownToText } from "@/lib/markdown"
+import { foldAccents } from "@/lib/search-text"
 import { z } from "zod"
 
 export const noteFields = {
@@ -155,7 +156,7 @@ export function excerpt(body: string, query?: string, length = 120) {
   // Checklist boxes and markdown marks are noise in a one-line preview.
   const flat = markdownToText(body.replace(/^\s*[-*+]\s+\[[ xX]\]\s*/gm, "· ")).replace(/^· /, "")
   if (!flat) return ""
-  const at = query ? flat.toLowerCase().indexOf(query.toLowerCase()) : -1
+  const at = query ? foldAccents(flat).toLowerCase().indexOf(foldAccents(query).toLowerCase()) : -1
   const start = at > 40 ? at - 40 : 0
   const slice = flat.slice(start, start + length)
   return `${start > 0 ? "…" : ""}${slice}${start + length < flat.length ? "…" : ""}`

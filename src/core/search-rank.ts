@@ -1,7 +1,7 @@
 // Global search: the response shape shared by the route and the UI, and the
 // ranking applied on top of each module's own order. Pure (client-safe).
 import type { SearchHit } from "@/core/module"
-import { matches } from "@/lib/search-text"
+import { foldAccents, matches } from "@/lib/search-text"
 
 export type { SearchHit }
 
@@ -29,7 +29,7 @@ export type SearchResponse = {
 export const SEARCH_LIMITS = { overview: 5, candidates: 15, module: 30 } as const
 export const SEARCH_MAX_QUERY = 100
 
-const fold = (s: string) => s.trim().replace(/\s+/g, " ").toLocaleLowerCase()
+const fold = (s: string) => foldAccents(s.trim().replace(/\s+/g, " ")).toLocaleLowerCase()
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
 /**

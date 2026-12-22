@@ -1,12 +1,12 @@
 import "server-only"
-import { and, asc, desc, eq, gte, ilike, isNotNull, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, gte, isNotNull, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import { runModuleAction } from "@/core/module-actions"
 import type { Tx } from "@/db"
 import { tasksLists as l, tasksTasks as t } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import { addDays, formatIsoDate, parseIsoDate, wallClock, type LocalDate } from "@/modules/calendar/lib/zoned"
 import { parseTask } from "./lib/parse"
 import { nextDueIso } from "./lib/repeat"
@@ -257,7 +257,7 @@ export const actions = {
         const rows = await tx
           .select(columns)
           .from(t)
-          .where(or(ilike(t.title, pattern), ilike(t.notes, pattern)))
+          .where(or(foldedLike(t.title, pattern), foldedLike(t.notes, pattern)))
           .orderBy(sql`${t.doneAt} is not null`, sql`${t.dueDate} asc nulls last`, desc(t.updatedAt))
           .limit(limit)
         return rows.map(toTask)

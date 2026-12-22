@@ -1,11 +1,11 @@
 import "server-only"
-import { and, asc, desc, eq, ilike, isNull, or, sql, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, isNull, or, sql, type SQL } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import type { Tx } from "@/db"
 import { parcelsEvents as e, parcelsParcels as p } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import { recordDeliveries } from "@/modules/osbot/deliveries"
 import { carrierLabels, detectCarrier, formatNumber, trackingUrl, type ParcelCarrier } from "./lib/carriers"
 import { ownerToday } from "./lib/dates"
@@ -233,7 +233,7 @@ export const actions = {
       const today = await viewerToday()
       return asViewer(async (tx) => {
         const where: SQL[] = []
-        if (query) where.push(or(ilike(p.label, likeContains(query)), ilike(p.trackingNumber, likeContains(query.toUpperCase().replace(/\s/g, ""))))!)
+        if (query) where.push(or(foldedLike(p.label, likeContains(query)), foldedLike(p.trackingNumber, likeContains(query.toUpperCase().replace(/\s/g, ""))))!)
         if (!includeArchived) where.push(isNull(p.archivedAt))
         const rows = await tx
           .select(columns)
