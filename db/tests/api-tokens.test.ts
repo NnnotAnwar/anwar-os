@@ -376,7 +376,10 @@ describe("MCP server at /api/mcp", () => {
     expect(tools.length).toBeGreaterThan(40)
     for (const tool of tools) expect(tool.inputSchema.type).toBe("object")
     // A read action that wrote would fail with Postgres' read-only error here.
-    for (const tool of tools) {
+    for (const [i, tool] of tools.entries()) {
+      // One request per tool outgrows the per-token limit as modules are added:
+      // start a fresh window now and then (the limit itself is tested above).
+      if (i % 50 === 0) await admin`delete from auth.rate_limit where key like 'api-%'`
       const result = await client.callTool({ name: tool.name, arguments: {} })
       expect(textOf(result), tool.name).not.toBe("This token is read-only.")
     }
