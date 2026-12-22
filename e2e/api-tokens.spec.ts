@@ -76,3 +76,30 @@ test("create a token, use it for Shortcuts and MCP, then revoke it", async ({ pa
   expect((await request.get("/api/v1/today", { headers: { authorization: `Bearer ${token}` } })).status()).toBe(401)
   expect((await mcp(request, token, 3, "tools/list")).status).toBe(401)
 })
+
+test("the revealed token is gone after Back and Forward", async ({ page }) => {
+  const name = `E2E kept ${randomBytes(3).toString("hex")}`
+  // Into Settings by a client-side navigation: Next then keeps the page alive (hidden) when you leave.
+  await page.goto("/app")
+  await expect(async () => {
+    await page.evaluate(() => (window as unknown as { next: { router: { push: (href: string) => void } } }).next.router.push("/app/settings"))
+    await expect(page).toHaveURL(/\/app\/settings$/, { timeout: 2_000 })
+  }).toPass()
+  const section = page.getByRole("region", { name: "API tokens" })
+  await section.getByRole("button", { name: "Create token" }).click()
+  const create = page.getByRole("dialog", { name: "New API token" })
+  await create.getByLabel("Name").fill(name)
+  await create.getByRole("button", { name: "Create token" }).click()
+  const reveal = page.getByRole("dialog", { name: "Copy your token now" })
+  const token = await reveal.getByRole("textbox", { name }).inputValue()
+  const shown = (secret: string) => page.evaluate((s) => [...document.querySelectorAll("input")].some((i) => i.value.includes(s)), secret)
+
+  // A back gesture with the dialog open, then forward again.
+  await page.goBack()
+  await expect(page).toHaveURL(/\/app$/)
+  await expect.poll(() => shown(token)).toBe(false)
+  await page.goForward()
+  await expect(section.getByText(name)).toBeVisible()
+  await expect(reveal).toHaveCount(0)
+  expect(await shown(token)).toBe(false)
+})

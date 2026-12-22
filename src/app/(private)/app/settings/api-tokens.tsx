@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useTransition, type FormEvent } from "react"
+import { useLayoutEffect, useState, useTransition, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Copy, DeviceMobile, KeyIcon, Lock, Plus, Robot } from "@/components/icons"
@@ -56,6 +56,17 @@ export function ApiTokens({
   const [created, setCreated] = useState<CreatedToken | null>(null)
   const [refusedAsStale, setRefusedAsStale] = useState(false)
   const reauthNeeded = !fresh || refusedAsStale
+
+  // Next keeps a page you left alive, state and all: forget the revealed
+  // token (and close the dialogs) once the page is hidden, so Back, Forward
+  // or a later visit never shows the secret again.
+  useLayoutEffect(
+    () => () => {
+      setCreating(false)
+      setCreated(null)
+    },
+    [],
+  )
 
   return (
     <div className="grid gap-4">
