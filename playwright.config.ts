@@ -12,7 +12,7 @@ import { defineConfig, devices } from "@playwright/test"
 //                   need a localhost origin: browsers refuse WebAuthn on an IP.
 //
 // Password sign-ins are rate-limited per address in production builds (10 per
-// 15 min, src/lib/rate-limit.ts); the whole suite uses 9. Reuse the owner
+// 15 min, src/lib/rate-limit.ts); the whole suite uses 10. Reuse the owner
 // session (storageState: OWNER) instead of signing in again.
 //
 // Specs create and delete their own throwaway users through

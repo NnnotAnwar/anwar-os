@@ -5,6 +5,7 @@ import { Check, Rocket } from "@/components/icons"
 import { Sheet } from "@/components/sheet"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { formatRelative } from "@/lib/time"
 import { shortTag } from "../lib/status"
@@ -54,7 +55,7 @@ function DeployForm({ service, onDeploy }: { service: AgentService; onDeploy: (s
 
   useEffect(() => {
     let live = true
-    void loadTags({ service: name }).then((res) => {
+    void safeAction(() => loadTags({ service: name })).then((res) => {
       if (!live) return
       if (res.ok) {
         setTags(res.tags)

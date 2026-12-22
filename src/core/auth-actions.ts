@@ -10,6 +10,7 @@ import { db } from "@/db"
 import { auth } from "@/lib/auth"
 import { readAuthEnv } from "@/lib/auth-config"
 import { mfaFailure, normalizeMfaCode } from "@/lib/mfa-code"
+import { renderForNoJsPost } from "@/lib/no-js-form"
 import { clientIp, consumeRateLimit, retryMessage, SIGN_IN_LIMITS, type RateRule } from "@/lib/rate-limit"
 import { safeNext } from "@/lib/safe-next"
 
@@ -55,7 +56,14 @@ const credentials = z.object({
   next: z.string().optional(),
 })
 
-export async function signIn(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+export async function signIn(prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  // A success redirects (throws) on through; a refusal comes back as the form's state.
+  const state = await attemptSignIn(prev, formData)
+  await renderForNoJsPost()
+  return state
+}
+
+async function attemptSignIn(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const typed = formData.get("email")
   const email = typeof typed === "string" ? typed.slice(0, 320) : undefined
   const parsed = credentials.safeParse(Object.fromEntries(formData))
@@ -91,7 +99,13 @@ const mfaInput = z.object({
   next: z.string().optional(),
 })
 
-export async function verifyMfa(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+export async function verifyMfa(prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const state = await attemptMfa(prev, formData)
+  await renderForNoJsPost()
+  return state
+}
+
+async function attemptMfa(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const parsed = mfaInput.safeParse(Object.fromEntries(formData))
   if (!parsed.success) return { error: parsed.error.issues[0]?.message }
 

@@ -4,7 +4,7 @@ import { useCallback, useState } from "react"
 import { toast } from "sonner"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { dueLabel } from "../lib/format"
-import { keepBusy, keepBusyIds } from "@/lib/optimistic"
+import { keepBusy, keepBusyIds, safeAction } from "@/lib/optimistic"
 import type { Task } from "../schema"
 import { completeTask, deleteTask, reopenTask, scheduleTask, updateTask } from "../server-actions"
 import type { RowState } from "./task-row"
@@ -109,7 +109,7 @@ export function useTaskMutations({ today, locale, tasks }: { today: string; loca
     hide(task.id, true)
 
     if (reopening) {
-      const result = await reopenTask({ id: task.id })
+      const result = await safeAction(() => reopenTask({ id: task.id }))
       if (!result.ok) {
         reset(task.id)
         toast.error(result.error)
@@ -120,14 +120,14 @@ export function useTaskMutations({ today, locale, tasks }: { today: string; loca
           label: "Undo",
           onClick: () => {
             reset(task.id)
-            void track(task.id, () => completeTask({ id: task.id })).then(reportUndo)
+            void track(task.id, () => safeAction(() => completeTask({ id: task.id }))).then(reportUndo)
           },
         },
       })
       return
     }
 
-    const result = await completeTask({ id: task.id })
+    const result = await safeAction(() => completeTask({ id: task.id }))
     if (!result.ok) {
       reset(task.id)
       toast.error(result.error)
@@ -139,7 +139,7 @@ export function useTaskMutations({ today, locale, tasks }: { today: string; loca
         label: "Undo",
         onClick: () => {
           reset(task.id)
-          void track(task.id, () => reopenTask({ id: task.id })).then(reportUndo)
+          void track(task.id, () => safeAction(() => reopenTask({ id: task.id }))).then(reportUndo)
         },
       },
     })
@@ -148,7 +148,7 @@ export function useTaskMutations({ today, locale, tasks }: { today: string; loca
   async function save(task: Task, change: TaskPatch, message?: string) {
     const previous = Object.fromEntries(Object.keys(change).map((k) => [k, task[k as keyof Task]])) as TaskPatch
     patch(task.id, change)
-    const result = await track(task.id, () => updateTask({ id: task.id, ...change }))
+    const result = await track(task.id, () => safeAction(() => updateTask({ id: task.id, ...change })))
     if (!result.ok) {
       patch(task.id, previous)
       toast.error(result.error)
@@ -165,7 +165,7 @@ export function useTaskMutations({ today, locale, tasks }: { today: string; loca
     if (dueDate === task.dueDate) return
     const previous = { dueDate: task.dueDate, dueTime: task.dueTime, rrule: task.rrule }
     patch(task.id, dueDate ? { dueDate } : { dueDate: null, dueTime: null, rrule: null })
-    const result = await track(task.id, () => scheduleTask({ id: task.id, dueDate }))
+    const result = await track(task.id, () => safeAction(() => scheduleTask({ id: task.id, dueDate })))
     if (!result.ok) {
       patch(task.id, previous)
       toast.error(result.error)
@@ -181,7 +181,7 @@ export function useTaskMutations({ today, locale, tasks }: { today: string; loca
 
   function undo(id: string, previous: TaskPatch) {
     patch(id, previous)
-    void track(id, () => updateTask({ id, ...previous })).then(reportUndo)
+    void track(id, () => safeAction(() => updateTask({ id, ...previous }))).then(reportUndo)
   }
 
   function remove(task: Task) {

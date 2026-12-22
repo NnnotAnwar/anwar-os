@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Pause, Play, Refresh } from "@/components/icons"
 import { Sheet } from "@/components/sheet"
 import { Button } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import type { LogLine } from "../schema"
 import { pollLogs } from "../server-actions"
@@ -58,13 +59,13 @@ function LogView({ service }: { service: string }) {
 
   const load = useCallback(() => {
     setLoading(true)
-    void pollLogs({ service, tail }).then(apply)
+    void safeAction(() => pollLogs({ service, tail })).then(apply)
   }, [service, tail, apply])
 
   // First load and every tail change; then every 3 s while following.
   useEffect(() => {
     let live = true
-    const fetchNow = () => void pollLogs({ service, tail }).then((res) => live && apply(res))
+    const fetchNow = () => void safeAction(() => pollLogs({ service, tail })).then((res) => live && apply(res))
     fetchNow()
     const id = follow
       ? setInterval(() => {

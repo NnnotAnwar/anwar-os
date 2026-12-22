@@ -60,7 +60,7 @@ export function ImportWizard({ accounts, locale }: { accounts: AccountOption[]; 
   useEffect(() => {
     if (!checkKey || !range) return
     let cancelled = false
-    void existingKeys({ accountId, from: range[0], to: range[1] }).then((result) => {
+    void safeAction(() => existingKeys({ accountId, from: range[0], to: range[1] })).then((result) => {
       if (!cancelled && result.ok) setExisting({ key: checkKey, keys: result.value })
     })
     return () => {

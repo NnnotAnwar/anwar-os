@@ -21,6 +21,27 @@ test("a wrong password is refused without saying which part was wrong", async ({
   await expect(page).toHaveURL(/\/login/)
 })
 
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false })
+
+  // A plain POST, answered with the page itself, refusal included (it was a 500
+  // in `next dev`). Only the answer is checked: in a production build the form
+  // with the error streams in behind a Suspense boundary, which takes a script
+  // to reveal, so a browser without JavaScript still shows the fallback form.
+  test("a wrong password is answered with the page and its error, not a 500", async ({ page }) => {
+    await page.goto("/login?next=%2Fapp")
+    await page.getByLabel("Email").first().fill(user.email)
+    await page.getByLabel("Password").first().fill("not the password")
+    const [response] = await Promise.all([
+      page.waitForResponse((r) => r.request().method() === "POST"),
+      page.getByRole("button", { name: "Sign in", exact: true }).first().click(),
+    ])
+    expect(response.status()).toBe(200)
+    expect(await response.text()).toContain("Invalid email or password.")
+    await expect(page).toHaveURL(/\/login/)
+  })
+})
+
 test("private pages send signed-out visitors to sign in, and back afterwards", async ({ page }) => {
   await page.goto("/app/notes")
   await expect(page).toHaveURL(/\/login\?next=%2Fapp%2Fnotes$/)
