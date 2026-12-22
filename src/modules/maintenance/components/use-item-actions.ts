@@ -56,7 +56,7 @@ export function useItemActions() {
           label: "Undo",
           onClick: () =>
             start(async () => {
-              const undone = await unsnoozeItem({ id: item.id })
+              const undone = await unsnoozeItem({ id: item.id, restore: result.value.previousSnooze })
               if (!undone.ok) toast.error(undone.error)
             }),
         },

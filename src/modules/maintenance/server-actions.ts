@@ -13,6 +13,7 @@ import {
   logIdInput,
   skipInput,
   snoozeInput,
+  unsnoozeInput,
   updateItemInput,
   updateLogInput,
   type ActionResult,
@@ -68,12 +69,12 @@ export async function skipItem(input: unknown): Promise<Result<ActionResult>> {
   return run(skipInput, input, (d) => actions.skip.handler(d), "It wasn't skipped. Try again.")
 }
 
-export async function snoozeItem(input: unknown): Promise<Result<ActionResult>> {
+export async function snoozeItem(input: unknown): Promise<Result<ActionResult & { previousSnooze: string | null }>> {
   return run(snoozeInput, input, (d) => actions.snooze.handler(d), "It wasn't snoozed. Try again.")
 }
 
 export async function unsnoozeItem(input: unknown): Promise<Result<ActionResult>> {
-  return run(itemIdInput, input, (d) => actions.unsnooze.handler(d), "The snooze wasn't cleared. Try again.")
+  return run(unsnoozeInput, input, (d) => actions.unsnooze.handler(d), "The snooze wasn't cleared. Try again.")
 }
 
 export async function undoEntry(input: unknown): Promise<Result<ActionResult>> {
