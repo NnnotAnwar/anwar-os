@@ -7,6 +7,7 @@ import { Upload } from "@/components/icons"
 import { NAV_FORWARD } from "@/components/motion"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import {
   guessMapping,
@@ -99,10 +100,10 @@ export function ImportWizard({ accounts, locale }: { accounts: AccountOption[]; 
     if (fresh.length === 0) return setError("Nothing new to import.")
     if (fresh.length > MAX_IMPORT_ROWS) return setError(`Import up to ${MAX_IMPORT_ROWS} rows at a time — split the file.`)
     start(async () => {
-      const result = await importTransactions({
+      const result = await safeAction(() => importTransactions({
         accountId,
         rows: fresh.map(({ occurredOn, amountMinor, note, categoryName }) => ({ occurredOn, amountMinor, note, categoryName })),
-      })
+      }))
       if (!result.ok) return setError(result.error)
       const { ids, skipped } = result.value
       reset("")

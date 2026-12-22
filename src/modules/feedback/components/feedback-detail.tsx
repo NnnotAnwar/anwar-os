@@ -1,7 +1,6 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react"
-import { safeAction } from "@/lib/optimistic"
 import NextLink from "next/link"
 import { toast } from "sonner"
 import { ArrowLeft, ShieldWarning, Trash2 } from "@/components/icons"
@@ -18,6 +17,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { actionFailed, safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { contactHref, statusLabels, type FeedbackItem, type FeedbackStatus } from "../schema"
 import { deleteFeedback, markFeedbackRead, saveReplyNote, setFeedbackStatus } from "../server-actions"
@@ -124,7 +124,8 @@ export function FeedbackDetail({
                   busyLabel="Deleting…"
                   onClick={() =>
                     startDeleting(async () => {
-                      await deleteFeedback({ id: item.id })
+                      const result = await safeAction(() => deleteFeedback({ id: item.id }))
+                      if (actionFailed(result)) return void toast.error(result.error)
                       toast.success("Feedback deleted")
                     })
                   }

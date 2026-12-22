@@ -1,7 +1,6 @@
 "use client"
 
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, useTransition, type Ref } from "react"
-import { safeAction } from "@/lib/optimistic"
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -12,6 +11,7 @@ import { pendingRemovals } from "@/components/list/pending"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { amendQueued, onItemSynced, queueCapture } from "@/lib/offline/client"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import { cn } from "@/lib/utils"
@@ -411,7 +411,7 @@ export function NoteEditor(props: Props) {
   function restore() {
     if (!id) return
     startTransition(async () => {
-      const result = await restoreNote({ id })
+      const result = await safeAction(() => restoreNote({ id }))
       if (!result.ok) return void toast.error(result.error)
       setStatus({ kind: "dirty" })
       await persist()

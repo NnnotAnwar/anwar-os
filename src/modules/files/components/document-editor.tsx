@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
+import { toast } from "sonner"
 import { Eye, Pencil, Trash2 } from "@/components/icons"
 import {
   AlertDialog,
@@ -15,6 +16,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import { shouldFollowServer } from "@/lib/use-autosave"
 import { cn } from "@/lib/utils"
 import { folderHref } from "../lib/links"
@@ -188,8 +190,9 @@ export function DocumentEditor(props: Props) {
     clearTimeout(timer.current)
     saved.current = latest.current
     startTransition(async () => {
-      const result = await deleteDocument({ id })
+      const result = await safeAction(() => deleteDocument({ id }))
       if (result.ok) router.push(folderHref(folderId))
+      else toast.error(result.error)
     })
   }
 

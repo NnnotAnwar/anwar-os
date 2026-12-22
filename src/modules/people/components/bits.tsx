@@ -4,6 +4,7 @@ import { useTransition } from "react"
 import { toast } from "sonner"
 import { ChatsCircle } from "@/components/icons"
 import { Button } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { rawHref } from "@/modules/files/lib/links"
 import { deleteInteraction, logTalk } from "../server-actions"
@@ -64,7 +65,7 @@ export function TalkedButton({
   const [pending, start] = useTransition()
   function talked() {
     start(async () => {
-      const result = await logTalk({ id: personId })
+      const result = await safeAction(() => logTalk({ id: personId }))
       if (!result.ok) return void toast.error(result.error)
       if (!result.value.added) return void toast.success(`Already logged today with ${name}`)
       const entry = result.value.interaction.id
@@ -72,7 +73,7 @@ export function TalkedButton({
         action: {
           label: "Undo",
           onClick: async () => {
-            const undone = await deleteInteraction({ id: entry })
+            const undone = await safeAction(() => deleteInteraction({ id: entry }))
             if (!undone.ok) toast.error(undone.error)
           },
         },

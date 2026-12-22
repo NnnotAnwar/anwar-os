@@ -1,7 +1,6 @@
 "use client"
 
 import { useRef, useState, useTransition } from "react"
-import { safeAction } from "@/lib/optimistic"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -11,6 +10,7 @@ import { NAV_BACK } from "@/components/motion"
 import { Field, fieldClass, SaveStatus, Toggle } from "@/components/editor-fields"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { useAutosave } from "@/lib/use-autosave"
 import { cn } from "@/lib/utils"
@@ -536,7 +536,7 @@ function Lookup({ kind, onPick }: { kind: MediaKind; onPick: (candidate: MediaCa
     const q = query.trim()
     if (q.length < 2) return setMessage("Type at least two letters of the title.")
     startTransition(async () => {
-      const result = await lookupMedia({ kind, query: q })
+      const result = await safeAction(() => lookupMedia({ kind, query: q }))
       if (!result.ok) {
         setResults(null)
         return setMessage(result.error)

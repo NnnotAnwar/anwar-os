@@ -4,6 +4,7 @@ import { useState, useTransition } from "react"
 import { toast } from "sonner"
 import { Pause, Play, Plus, Receipt, Repeat, X } from "@/components/icons"
 import { Button } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { formatDay } from "../lib/dates"
@@ -41,7 +42,7 @@ export function SubscriptionsBoard({
   function pause(item: SubscriptionItem) {
     const active = !item.active
     start(async () => {
-      const result = await setRecurringActive({ id: item.id, active })
+      const result = await safeAction(() => setRecurringActive({ id: item.id, active }))
       if (!result.ok) return void toast.error(result.error)
       toast.success(active ? `${item.note} resumed` : `${item.note} paused · no charges until you resume it`, {
         action: { label: "Undo", onClick: () => start(() => void setRecurringActive({ id: item.id, active: !active })) },
@@ -51,7 +52,7 @@ export function SubscriptionsBoard({
 
   function mark(item: SubscriptionItem, subscription: boolean) {
     start(async () => {
-      const result = await setRecurringSubscription({ id: item.id, subscription })
+      const result = await safeAction(() => setRecurringSubscription({ id: item.id, subscription }))
       if (!result.ok) return void toast.error(result.error)
       toast.success(subscription ? `${item.note} is a subscription` : `${item.note} moved to other payments`, {
         action: { label: "Undo", onClick: () => start(() => void setRecurringSubscription({ id: item.id, subscription: !subscription })) },

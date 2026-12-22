@@ -9,6 +9,7 @@ import { pendingRemovals } from "@/components/list/pending"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { folderHref, rawHref } from "../lib/links"
@@ -29,7 +30,7 @@ export function FileDetails({ file }: { file: FileItem }) {
   function save(e: FormEvent) {
     e.preventDefault()
     startSaving(async () => {
-      const result = await updateFile({ id: file.id, name, description, tags: normalizeTags(tags) })
+      const result = await safeAction(() => updateFile({ id: file.id, name, description, tags: normalizeTags(tags) }))
       if (!result.ok) return setError(result.error)
       setError(null)
       setTags(result.value.tags.join(", "))

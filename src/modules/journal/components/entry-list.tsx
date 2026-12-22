@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
 import { Pencil, Trash2 } from "@/components/icons"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { formatDayShort } from "../lib/format"
 import { moodOf, type JournalEntry } from "../schema"
@@ -21,7 +22,7 @@ export function EntryList({ entries, year, dayHref }: { entries: JournalEntry[];
     const label = formatDayShort(entry.day, year)
     setHidden((h) => new Set(h).add(entry.day))
     start(async () => {
-      const result = await deleteJournalEntry({ day: entry.day })
+      const result = await safeAction(() => deleteJournalEntry({ day: entry.day }))
       if (!result.ok) {
         setHidden((h) => {
           const next = new Set(h)

@@ -9,6 +9,7 @@ import { ArrowLeft, Camera, Plus, Trash2, X } from "@/components/icons"
 import { NAV_BACK, NAV_FORWARD } from "@/components/motion"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { daysInMonth, isValidBirthday, monthNames } from "../lib/birthdays"
 import { cadenceLabel, cadencePresets } from "../lib/cadence"
@@ -126,8 +127,8 @@ export function PersonForm({ person, knownTags, today }: { person: PersonDetail 
     }
     start(async () => {
       const result = person
-        ? await updatePerson({ id: person.id, ...payload })
-        : await createPerson({ ...payload, lastTalkedOn: lastTalkedOn || null })
+        ? await safeAction(() => updatePerson({ id: person.id, ...payload }))
+        : await safeAction(() => createPerson({ ...payload, lastTalkedOn: lastTalkedOn || null }))
       if (!result.ok) return setError({ field: "form", message: result.error })
       toast.success(person ? "Saved" : `${result.value.name} added`)
       router.push(`/app/people/${result.value.id}`, { transitionTypes: person ? NAV_BACK : NAV_FORWARD })

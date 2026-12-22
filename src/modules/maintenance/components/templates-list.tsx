@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { Check, Plus } from "@/components/icons"
 import { NAV_FORWARD } from "@/components/motion"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { formatDate } from "../lib/dates"
 import { describeSchedule } from "../lib/schedule"
@@ -37,7 +38,7 @@ function TemplateCard({ template: t }: { template: TemplateRow }) {
 
   function addNow() {
     start(async () => {
-      const result = await createItem({ title: t.title, category: t.category, schedule: t.schedule, remindDays: t.remindDays, notes: t.notes, link: t.link, template: t.id })
+      const result = await safeAction(() => createItem({ title: t.title, category: t.category, schedule: t.schedule, remindDays: t.remindDays, notes: t.notes, link: t.link, template: t.id }))
       if (!result.ok) return void toast.error(result.error)
       const id = result.value.id
       toast.success(`Added · due ${formatDate(result.value.dueOn)}`, {
@@ -45,7 +46,7 @@ function TemplateCard({ template: t }: { template: TemplateRow }) {
           label: "Undo",
           onClick: () =>
             start(async () => {
-              const undone = await deleteItem({ id })
+              const undone = await safeAction(() => deleteItem({ id }))
               if (!undone.ok) toast.error(undone.error)
             }),
         },

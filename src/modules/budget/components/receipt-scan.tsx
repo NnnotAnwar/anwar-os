@@ -6,6 +6,7 @@ import { Camera, Loader2Icon, WarningCircle } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { resizeImage } from "@/lib/image-resize"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { formatDay } from "../lib/dates"
 import { amountToInput, formatMoney, parseAmount } from "../lib/money"
@@ -124,14 +125,14 @@ function ReceiptForm({
       return
     }
     start(async () => {
-      const result = await createTransaction({
+      const result = await safeAction(() => createTransaction({
         accountId,
         categoryId: categoryId || null,
         amountMinor: -parsed.minor,
         occurredOn,
         note: note.trim(),
         tags: [],
-      })
+      }))
       if (!result.ok) {
         setError(result.error)
         return

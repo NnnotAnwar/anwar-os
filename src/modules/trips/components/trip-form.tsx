@@ -9,6 +9,7 @@ import { ArrowLeft } from "@/components/icons"
 import { NAV_BACK, NAV_FORWARD } from "@/components/motion"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { amountToInput, CURRENCIES, parseAmount } from "@/modules/budget/lib/money"
 import { addDaysIso, daysBetween, lengthLabel } from "../lib/dates"
@@ -95,7 +96,7 @@ export function TripForm({ trip, baseCurrency, today }: { trip: TripDetail | nul
       inCalendar,
     }
     start(async () => {
-      const result = trip ? await updateTrip({ id: trip.id, ...payload }) : await createTrip(payload)
+      const result = trip ? await safeAction(() => updateTrip({ id: trip.id, ...payload })) : await safeAction(() => createTrip(payload))
       if (!result.ok) return setError({ field: "form", message: result.error })
       toast.success(trip ? "Trip saved" : "Trip added")
       router.push(`/app/trips/${result.value.id}`, {

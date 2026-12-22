@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { isTyping, useAfterG } from "@/lib/keys"
 import { captureOrQueue } from "@/lib/offline/client"
+import { safeAction } from "@/lib/optimistic"
 import { formatTags, parseTags } from "@/lib/tags"
 import { formatDay } from "../lib/dates"
 import { amountToInput, formatMoney, parseAmount } from "../lib/money"
@@ -252,7 +253,7 @@ function EditorForm({
       tags: parseTags(tags),
     }
     start(async () => {
-      const result = tx ? await updateTransaction({ id: tx.id, ...payload }) : await createTransaction(payload)
+      const result = tx ? await safeAction(() => updateTransaction({ id: tx.id, ...payload })) : await safeAction(() => createTransaction(payload))
       if (!result.ok) {
         setError(result.error)
         return
@@ -380,7 +381,7 @@ function TransferForm({ accounts, today, onDone }: { accounts: AccountOption[]; 
     const parsed = parseAmount(amount)
     if (!parsed || parsed.minor === 0) return setError("Enter an amount above zero.")
     start(async () => {
-      const result = await createTransfer({ fromAccountId: from, toAccountId: to, amountMinor: parsed.minor, occurredOn: date, note })
+      const result = await safeAction(() => createTransfer({ fromAccountId: from, toAccountId: to, amountMinor: parsed.minor, occurredOn: date, note }))
       if (!result.ok) return setError(result.error)
       toast.success("Transfer recorded")
       onDone()

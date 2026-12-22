@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { ItemIcon } from "@/modules/files/components/file-type-icon"
@@ -77,7 +78,7 @@ export function Checklist({
 
   function addPaper(kind: string, title?: string) {
     start(async () => {
-      const result = await addItem({ year, kind, title })
+      const result = await safeAction(() => addItem({ year, kind, title }))
       if (!result.ok) toast.error(result.error)
       else setAdding(false)
     })
@@ -169,14 +170,14 @@ function PaperRow({
   function setTo(next: TaxItemStatus) {
     start(async () => {
       setStatus(next)
-      const result = await updateItem({ id: item.id, status: next })
+      const result = await safeAction(() => updateItem({ id: item.id, status: next }))
       if (!result.ok) toast.error(result.error)
     })
   }
 
   function detach(fileId: string, name: string) {
     start(async () => {
-      const result = await detachFile({ id: item.id, fileId })
+      const result = await safeAction(() => detachFile({ id: item.id, fileId }))
       if (!result.ok) toast.error(result.error)
       else toast.success(`${name} detached. It's still in Files.`)
     })
@@ -339,7 +340,7 @@ function NoteField({ item }: { item: TaxItem }) {
     if (looksLikeBirthNumber(note)) return setError(BIRTH_NUMBER_MESSAGE)
     setError(null)
     start(async () => {
-      const result = await updateItem({ id: item.id, note })
+      const result = await safeAction(() => updateItem({ id: item.id, note }))
       if (!result.ok) setError(result.error)
     })
   }
@@ -461,7 +462,7 @@ function FilePicker({ item, onClose }: { item: TaxItem | null; onClose: () => vo
     const timer = setTimeout(
       () =>
         start(async () => {
-          const result = await searchFiles({ query })
+          const result = await safeAction(() => searchFiles({ query }))
           if (!result.ok) return setError(result.error)
           setError(null)
           setResults(result.value)
@@ -475,7 +476,7 @@ function FilePicker({ item, onClose }: { item: TaxItem | null; onClose: () => vo
     if (!item || chosen.has(file.id)) return
     setPicked((s) => new Set(s).add(file.id))
     startAdding(async () => {
-      const result = await attachFiles({ id: item.id, fileIds: [file.id] })
+      const result = await safeAction(() => attachFiles({ id: item.id, fileIds: [file.id] }))
       if (!result.ok) {
         toast.error(result.error)
         setPicked((s) => {

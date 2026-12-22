@@ -67,8 +67,14 @@ function OutboxSheet({ open, onOpenChange, items }: { open: boolean; onOpenChang
 
   function discard(item: OutboxItem) {
     startTransition(async () => {
-      await discardItem(item.id)
-      toast("Discarded", { action: { label: "Undo", onClick: () => void restoreItem(item) } })
+      try {
+        await discardItem(item.id)
+      } catch {
+        return void toast.error("Couldn't discard it. Try again.")
+      }
+      toast("Discarded", {
+        action: { label: "Undo", onClick: () => void restoreItem(item).catch(() => toast.error("Couldn't bring it back.")) },
+      })
     })
   }
 
@@ -93,7 +99,7 @@ function OutboxSheet({ open, onOpenChange, items }: { open: boolean; onOpenChang
                 )}
                 <div className="flex justify-end gap-1">
                   {item.status === "failed" && (
-                    <Button variant="ghost" size="lg" disabled={pending || !online} onClick={() => startTransition(() => retryItem(item.id))}>
+                    <Button variant="ghost" size="lg" disabled={pending || !online} onClick={() => startTransition(() => retryItem(item.id).catch(() => void toast.error("Couldn't retry it. Try again.")))}>
                       <Refresh />
                       Retry
                     </Button>

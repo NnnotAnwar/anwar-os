@@ -5,6 +5,7 @@ import { Camera, Check, Crop, FolderOpen, Search, TriangleAlertIcon, X } from "@
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { ItemIcon } from "@/modules/files/components/file-type-icon"
 import { rawHref } from "@/modules/files/lib/links"
@@ -243,7 +244,7 @@ function FilePicker({
     const timer = setTimeout(
       () =>
         start(async () => {
-          const result = await searchFiles({ query })
+          const result = await safeAction(() => searchFiles({ query }))
           if (!result.ok) return setError(result.error)
           setError(null)
           setResults(result.value)

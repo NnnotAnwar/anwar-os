@@ -5,6 +5,7 @@ import Link from "next/link"
 import { toast } from "sonner"
 import { ArrowUpRight, Bell, Plus } from "@/components/icons"
 import { Button } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import { formatDay } from "../lib/deadlines"
 import type { Reminders } from "../schema"
 import { addReminder, syncReminder } from "../server-actions"
@@ -22,7 +23,7 @@ export function ReminderPanel({ year, reminders }: { year: number; reminders: Re
 
   function add(which: "return" | "settlement") {
     start(async () => {
-      const result = await addReminder({ year, which })
+      const result = await safeAction(() => addReminder({ year, which }))
       if (!result.ok) toast.error(result.error)
       else toast.success("Added to Maintenance: osbot reminds you in Telegram before it's due.")
     })
@@ -30,7 +31,7 @@ export function ReminderPanel({ year, reminders }: { year: number; reminders: Re
 
   function sync(which: "return" | "settlement") {
     start(async () => {
-      const result = await syncReminder({ year, which })
+      const result = await safeAction(() => syncReminder({ year, which }))
       if (!result.ok) toast.error(result.error)
       else toast.success(`Moved to ${formatDay(result.value.dueOn)} in Maintenance.`)
     })

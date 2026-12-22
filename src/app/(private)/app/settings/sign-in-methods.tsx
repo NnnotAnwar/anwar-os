@@ -28,6 +28,7 @@ import {
 } from "@/core/auth-actions"
 import type { PasskeyItem, SignInMethods as Methods } from "@/core/sign-in-methods"
 import { authClient } from "@/lib/auth-client"
+import { ACTION_THREW, reportFailure, safeAction, type ActionFailure } from "@/lib/optimistic"
 import { MfaSettings } from "./mfa-settings"
 
 const LINK_ERRORS: Record<string, string> = {
@@ -45,13 +46,13 @@ export function SignInMethods({ methods }: { methods: Methods }) {
   useLinkResultToast()
 
   /** Shared handling for a server action's result. */
-  function settle(result: MethodResult, success: string) {
+  function settle(result: MethodResult | ActionFailure, success: string) {
     if (result.ok) {
       toast.success(success)
       router.refresh()
       return true
     }
-    if (result.reauth) setReauthNeeded(true)
+    if ("reauth" in result && result.reauth) setReauthNeeded(true)
     toast.error(result.error)
     return false
   }
@@ -106,7 +107,7 @@ function ReauthNotice() {
       <p className="min-w-0 flex-1 text-meta text-muted-foreground">
         To add a passkey or change Google, confirm it&apos;s you first.
       </p>
-      <Button size="lg" className="h-11 md:h-9" onClick={() => startTransition(() => confirmIdentity())} disabled={pending}>
+      <Button size="lg" className="h-11 md:h-9" onClick={() => startTransition(async () => void reportFailure(await safeAction(confirmIdentity)))} disabled={pending}>
         Confirm it&apos;s you
       </Button>
     </div>
@@ -145,7 +146,7 @@ function Row({
 
 type RowProps = {
   locked: boolean
-  settle: (result: MethodResult, success: string) => boolean
+  settle: (result: MethodResult | ActionFailure, success: string) => boolean
   onStale: () => void
 }
 
@@ -160,7 +161,8 @@ function GoogleRow({ methods, locked, settle, onStale }: RowProps & { methods: M
         provider: "google",
         callbackURL: "/app/settings?connected=google",
         errorCallbackURL: "/app/settings",
-      })
+      }).catch(() => null)
+      if (!result) return void toast.error(ACTION_THREW)
       // On success the browser is already on its way to Google.
       if (result?.error) {
         if (result.error.code === "SESSION_NOT_FRESH") onStale()
@@ -175,7 +177,7 @@ function GoogleRow({ methods, locked, settle, onStale }: RowProps & { methods: M
 
   function disconnect() {
     startTransition(async () => {
-      if (settle(await disconnectGoogle(), "Google is disconnected.")) setOpen(false)
+      if (settle(await safeAction(() => disconnectGoogle()), "Google is disconnected.")) setOpen(false)
     })
   }
 
@@ -221,7 +223,8 @@ function PasskeysRow({ passkeys, timeZone, locked, settle, onStale }: RowProps &
 
   function add() {
     startAdding(async () => {
-      const result = await authClient.passkey.addPasskey()
+      // A throw (no network) lands on the generic "Couldn't add" below.
+      const result = await authClient.passkey.addPasskey().catch(() => null)
       if (result?.data) {
         toast.success("Passkey added. Next time, sign in with it.")
         router.refresh()
@@ -278,13 +281,13 @@ function PasskeyRow({ passkey, timeZone, settle }: { passkey: PasskeyItem; timeZ
   function save() {
     if (name.trim() === passkey.name) return setEditing(false)
     startTransition(async () => {
-      if (settle(await renamePasskey(passkey.id, name), "Passkey renamed.")) setEditing(false)
+      if (settle(await safeAction(() => renamePasskey(passkey.id, name)), "Passkey renamed.")) setEditing(false)
     })
   }
 
   function remove() {
     startTransition(async () => {
-      if (settle(await removePasskey(passkey.id), "Passkey removed.")) setOpen(false)
+      if (settle(await safeAction(() => removePasskey(passkey.id)), "Passkey removed.")) setOpen(false)
     })
   }
 

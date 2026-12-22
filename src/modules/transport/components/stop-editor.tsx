@@ -6,6 +6,7 @@ import { Field, fieldClass, Toggle } from "@/components/editor-fields"
 import { Search } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { zoneLabel } from "../lib/stops"
 import type { PlatformPreview, SavedStop, StopMatch } from "../schema"
@@ -73,7 +74,7 @@ function StopSearch({ onPick }: { onPick: (g: StopMatch) => void }) {
   function search(event: React.FormEvent) {
     event.preventDefault()
     startSearch(async () => {
-      const res = await findStops(query)
+      const res = await safeAction(() => findStops(query))
       if (!res.ok) {
         setResults(null)
         setProblem(res.error)
@@ -171,7 +172,7 @@ function StopForm({ group, stop, onChange, onDone }: { group: StopMatch; stop?: 
     const stopIds = all.filter((p) => chosen.has(p))
     const whole = stopIds.length === all.length
     startSave(async () => {
-      const res = await saveStop({
+      const res = await safeAction(() => saveStop({
         id: stop?.id,
         name: group.name,
         label,
@@ -181,7 +182,7 @@ function StopForm({ group, stop, onChange, onDone }: { group: StopMatch; stop?: 
         lines: [...lines],
         showFrom: windowOn ? from : null,
         showUntil: windowOn ? until : null,
-      })
+      }))
       if (!res.ok) return void toast.error(res.error)
       toast.success(stop ? "Stop saved" : `${res.value.label || res.value.name} added`)
       onDone?.()

@@ -7,6 +7,7 @@ import { CheckCircle, IdentificationBadge, Pencil, Plus, TriangleAlertIcon, Warn
 import { NAV_FORWARD } from "@/components/motion"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { safeAction } from "@/lib/optimistic"
 import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import { cn } from "@/lib/utils"
 import { kindLabels } from "@/modules/documents/schema"
@@ -142,11 +143,11 @@ function ChooseDialog({
 
   function save() {
     start(async () => {
-      const result = await setDocuments({
+      const result = await safeAction(() => setDocuments({
         id: tripId,
         documentIds: [...ids],
         validityMonths: rule,
-      })
+      }))
       if (!result.ok) return void toast.error(result.error)
       onClose()
     })

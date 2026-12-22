@@ -101,6 +101,13 @@ def test_a_month_in_progress_and_a_quiet_one():
     partial = monthly_text({**REPORT, "partial": True})
     assert partial.splitlines()[0] == "📊 <b>November 2026</b> · so far"
 
+    # The month in progress goes against the same days of the month before.
+    so_far = monthly_text(
+        {**REPORT, "partial": True, "sameDays": True, "periodLabel": "November 1–22", "previousPeriodLabel": "October 1–22"}
+    )
+    assert so_far.splitlines()[:2] == ["📊 <b>November 2026</b> · so far", "<i>November 1–22 against October 1–22</i>"]
+    assert "▲ 24 % vs October 1–22" in so_far
+
     quiet = monthly_text(
         {**REPORT, "spending": None, "subscriptions": None, "tasks": None, "site": None, "captured": {"notes": 0, "ideas": None}}
     )

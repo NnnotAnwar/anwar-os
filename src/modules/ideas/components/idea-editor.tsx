@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { ArrowLeft, Trash2 } from "@/components/icons"
 import { Field, fieldClass, SaveStatus, Toggle } from "@/components/editor-fields"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { actionFailed, safeAction } from "@/lib/optimistic"
 import { formatTags, parseTags } from "@/lib/tags"
 import { useAutosave } from "@/lib/use-autosave"
 import { cn } from "@/lib/utils"
@@ -52,7 +53,8 @@ export function IdeaEditor({ idea, timezone, locale }: { idea: Idea | null; time
     if (!id) return
     discard()
     startTransition(async () => {
-      await deleteIdeaAndReturn({ id })
+      const result = await safeAction(() => deleteIdeaAndReturn({ id }))
+      if (actionFailed(result)) return void toast.error(result.error)
       toast.success("Idea deleted")
     })
   }

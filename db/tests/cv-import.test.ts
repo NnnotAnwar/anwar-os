@@ -105,3 +105,37 @@ describe("importing a LaTeX résumé", () => {
     expect(again.cv.profile!.contacts.map((c) => c.label)).toEqual(["Email", "Phone", "LinkedIn", "GitHub"])
   })
 })
+
+describe("an end date before the start date", () => {
+  const backwards = String.raw`
+\begin{document}
+\section{Experience}
+\resumeSubheading{Backwards s.r.o.}{Mar 2023 -- Jun 2021}{Frontend developer}{Brno}
+\end{document}`
+
+  it("is imported with the dates swapped and a note in the preview, not skipped", async () => {
+    const plan = await asUser(() => actions.previewLatexImport.handler({ source: backwards }))
+    const [entry] = plan.entries
+    expect(entry).toMatchObject({ status: "new", period: "Jun 2021 – Mar 2023" })
+    expect(entry!.notes.some((n) => n.includes("run backwards"))).toBe(true)
+    const result = await asUser(() => actions.importLatex.handler({ source: backwards, entries: [entry!.key], profile: [], contacts: false }))
+    expect(result.created).toBe(1)
+    expect(result.cv.experience.find((e) => e.organization === "Backwards s.r.o.")).toMatchObject({ startOn: "2021-06-01", endOn: "2023-03-01" })
+  })
+
+  it("is refused by MCP's cv_saveEntry with the reason, and nothing is written", async () => {
+    const { toolFor } = await import("@/core/mcp/tools")
+    const tool = toolFor({ moduleId: "cv", moduleName: "CV", actions }, "saveEntry", actions.saveEntry)
+    expect(tool.name).toBe("cv_saveEntry")
+    // A union input, so MCP clients send it as { input: … }.
+    const fields = { role: "MCP backwards", organization: "", location: "", startOn: "2024-09", endOn: "2023-06", description: "", isPublic: true }
+    expect(tool.parse({ input: { kind: "experience", id: null, fields } })).toEqual({
+      success: false,
+      error: "fields.endOn: The end date can't be before the start date.",
+    })
+    expect(tool.parse({ input: { kind: "experience", id: null, fields: { ...fields, endOn: "2024-09" } } }).success).toBe(true)
+    const [{ count }] = await admin<{ count: number }[]>`
+      select count(*)::int as count from cv_experience where owner_id = ${user} and role = 'MCP backwards'`
+    expect(count).toBe(0)
+  })
+})

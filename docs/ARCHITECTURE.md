@@ -128,6 +128,22 @@ data layer under `actions.ts` and the auth layer change.
 | `/feedback` | complaints and suggestions to Anwar, anonymous allowed |
 | `/contact` | job offers and projects: name, email, optional company, topic; Anwar answers by email. Works without JavaScript (plain POST, 303 to `/contact/sent` or `/contact?error=<code>`) |
 
+**404s for case studies and articles.** `/projects/[slug]` and `/writing/[slug]` render
+inside `<Suspense>` (static shell, and a `<Link>` prefetch carries the whole page for
+the card-to-hero morph), so their own `notFound()` runs after the stream has started:
+200 with `noindex`. `dynamicParams = false` isn't available with Cache Components and
+would need a rebuild per publish, and an `await` above the boundary would give up the
+shell. So `proxy.ts` answers first: a slug that isn't published is rewritten to the
+site's 404 page with a real 404 status (`src/lib/published-slugs.ts`, read in
+`src/core/published-slugs.ts`). The proxy can't use `"use cache"` or tags, so it keeps
+its own set of published slugs per kind: a hit costs no query; a miss is read again
+(at most once a second) before the 404, so a just-published page is never refused;
+every write that drops the public cache (`dropPublicCache`) bumps a counter on
+`globalThis`, so an unpublished or deleted page is a 404 on the next request. That
+counter assumes the proxy runs in the app's Node process (`next start`, the
+standalone server); if not, a 60 s TTL bounds the stale window. A failed read lets
+the request through to the page.
+
 **Private** (`/app`, owner only): Today, notes, ideas, goals, books & films, documents, people, maintenance, tax year, price watch, warranties, parcels, lent & borrowed, transport, links, files, calendar,
 feedback inbox (Feedback · Contact tabs), projects, bots, ops, tools with saved results, settings.
 

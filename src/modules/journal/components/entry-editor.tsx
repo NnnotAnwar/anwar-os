@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { Loader2Icon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { moodOf, TEXT_MAX, type EntrySnapshot, type JournalEntry, type Mood } from "../schema"
 import { saveJournalEntry } from "../server-actions"
@@ -59,7 +60,7 @@ export function EntryEditor({
 
   function undo(previous: EntrySnapshot) {
     start(async () => {
-      const result = await saveJournalEntry({ day, mood: previous?.mood ?? null, text: previous?.text ?? "" })
+      const result = await safeAction(() => saveJournalEntry({ day, mood: previous?.mood ?? null, text: previous?.text ?? "" }))
       if (!result.ok) {
         toast.error(result.error)
         return
@@ -73,7 +74,7 @@ export function EntryEditor({
     const before = mood
     setMood(next)
     start(async () => {
-      const result = await saveJournalEntry({ day, mood: next })
+      const result = await safeAction(() => saveJournalEntry({ day, mood: next }))
       if (!result.ok) {
         setMood(before)
         toast.error(result.error)
@@ -92,7 +93,7 @@ export function EntryEditor({
     if (!dirty || saving) return
     const sent = text
     startSave(async () => {
-      const result = await saveJournalEntry({ day, text: sent })
+      const result = await safeAction(() => saveJournalEntry({ day, text: sent }))
       if (!result.ok) {
         toast.error(result.error)
         return

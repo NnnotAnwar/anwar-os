@@ -4,6 +4,7 @@ import { useOptimistic, useTransition } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
 import { Check } from "@/components/icons"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { formatMoney } from "@/modules/budget/lib/money"
 import { ruleById } from "../lib/rules"
@@ -36,7 +37,7 @@ export function MoneyPanel({ money, locale }: { money: YearMoney; locale: string
     const next = !excluded.has(c.id)
     start(async () => {
       toggle({ id: c.id, excluded: next })
-      const result = await setExcluded({ year: money.year, transactionId: c.id, excluded: next })
+      const result = await safeAction(() => setExcluded({ year: money.year, transactionId: c.id, excluded: next }))
       if (!result.ok) toast.error(result.error)
     })
   }

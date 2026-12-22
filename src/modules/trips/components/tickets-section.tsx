@@ -7,6 +7,7 @@ import { Check, FolderOpen, Search, Ticket, TriangleAlertIcon, Upload, X } from 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import { cn } from "@/lib/utils"
 import { ItemIcon } from "@/modules/files/components/file-type-icon"
@@ -59,7 +60,7 @@ export function TicketsSection({ tripId, files, folderId }: { tripId: string; fi
   function detach(file: AttachedFile) {
     setGone((s) => new Set(s).add(file.id))
     start(async () => {
-      const result = await detachFile({ id: tripId, fileId: file.id })
+      const result = await safeAction(() => detachFile({ id: tripId, fileId: file.id }))
       if (!result.ok) {
         setGone((s) => {
           const next = new Set(s)
@@ -209,7 +210,7 @@ function FilePicker({
     const timer = setTimeout(
       () =>
         start(async () => {
-          const result = await searchFiles({ query })
+          const result = await safeAction(() => searchFiles({ query }))
           if (!live) return
           if (!result.ok) return setError(result.error)
           setError(null)
@@ -226,7 +227,7 @@ function FilePicker({
   function pick(file: PickableFile) {
     if (chosen.has(file.id)) return
     startAdding(async () => {
-      const result = await attachFiles({ id: tripId, fileIds: [file.id] })
+      const result = await safeAction(() => attachFiles({ id: tripId, fileIds: [file.id] }))
       if (!result.ok) toast.error(result.error)
     })
   }

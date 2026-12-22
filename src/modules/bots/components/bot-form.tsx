@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { safeAction } from "@/lib/optimistic"
 import type { Bot } from "../schema"
 import { createBot, updateBot } from "../server-actions"
 
@@ -41,7 +42,7 @@ function BotForm({ bot, onDone }: { bot: Bot | null; onDone: () => void }) {
       description: String(form.get("description") ?? ""),
     }
     start(async () => {
-      const res = bot ? await updateBot({ id: bot.id, ...input }) : await createBot(input)
+      const res = bot ? await safeAction(() => updateBot({ id: bot.id, ...input })) : await safeAction(() => createBot(input))
       if (!res.ok) {
         setError(res.error)
         return

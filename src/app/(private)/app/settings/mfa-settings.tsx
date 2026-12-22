@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { confirmTwoFactorSetup, startTwoFactorSetup, turnOffTwoFactor } from "@/core/auth-actions"
+import { safeAction } from "@/lib/optimistic"
 
 type Step =
   | { kind: "off" }
@@ -49,11 +50,11 @@ export function MfaSettings({ enabled }: { enabled: boolean }) {
   function submitPassword(intent: "enable" | "disable") {
     startTransition(async () => {
       if (intent === "enable") {
-        const result = await startTwoFactorSetup(password)
+        const result = await safeAction(() => startTwoFactorSetup(password))
         if (!result.ok) return setError(result.error)
         reset({ kind: "scan", qrSvg: result.qrSvg, secret: result.secret, backupCodes: result.backupCodes })
       } else {
-        const result = await turnOffTwoFactor(password)
+        const result = await safeAction(() => turnOffTwoFactor(password))
         if (!result.ok) return setError(result.error)
         reset({ kind: "off" })
         toast.success("Two-factor sign-in is off.")
@@ -64,7 +65,7 @@ export function MfaSettings({ enabled }: { enabled: boolean }) {
 
   function confirm() {
     startTransition(async () => {
-      const result = await confirmTwoFactorSetup(code)
+      const result = await safeAction(() => confirmTwoFactorSetup(code))
       if (!result.ok) return setError(result.error)
       reset({ kind: "on" })
       toast.success("Two-factor sign-in is on.")

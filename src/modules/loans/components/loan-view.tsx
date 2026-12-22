@@ -8,6 +8,7 @@ import { AddressBook, Alarm, ArrowLeft, ArrowUpRight, Bell, CheckCircle, Pencil,
 import { pendingRemovals } from "@/components/list/pending"
 import { NAV_BACK, NAV_FORWARD } from "@/components/motion"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { rawHref } from "@/modules/files/lib/links"
@@ -49,7 +50,7 @@ export function LoanView({ loan }: { loan: LoanDetail }) {
 
   function addPerson() {
     start(async () => {
-      const result = await addLoanPerson({ id: loan.id })
+      const result = await safeAction(() => addLoanPerson({ id: loan.id }))
       if (!result.ok) return void toast.error(result.error)
       toast.success(`${result.value.name} added to People`)
     })
@@ -57,7 +58,7 @@ export function LoanView({ loan }: { loan: LoanDetail }) {
 
   function logBudget(which: "handover" | "return") {
     start(async () => {
-      const result = await logLoanInBudget({ id: loan.id, which })
+      const result = await safeAction(() => logLoanInBudget({ id: loan.id, which }))
       if (!result.ok) return void toast.error(result.error)
       toast.success("Logged in Budget", { action: { label: "Open", onClick: () => router.push(result.value.href) } })
     })

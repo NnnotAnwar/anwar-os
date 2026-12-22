@@ -9,6 +9,7 @@ import { ArrowLeft } from "@/components/icons"
 import { NAV_BACK, NAV_FORWARD } from "@/components/motion"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { amountToInput, CURRENCIES, parseAmount } from "@/modules/budget/lib/money"
 import { formatDate, isIsoDay } from "../lib/dates"
@@ -90,8 +91,8 @@ export function ItemForm({ item, today, budget }: { item: WarrantyDetail | null;
     const common = { name, shop, purchasedOn, price, period: p, serialNumber: serial, notes, budgetTransactionId: expense?.id ?? null }
     start(async () => {
       const result = item
-        ? await updateWarranty({ id: item.id, ...common })
-        : await createWarranty({ ...common, files: files.map((f) => ({ fileId: f.id, kind: f.kind })) })
+        ? await safeAction(() => updateWarranty({ id: item.id, ...common }))
+        : await safeAction(() => createWarranty({ ...common, files: files.map((f) => ({ fileId: f.id, kind: f.kind })) }))
       if (!result.ok) return setError({ field: "form", message: result.error })
       toast.success(item ? "Saved" : `Added · covered until ${formatDate(result.value.endsOn)}`)
       router.push(`/app/warranties/${result.value.id}`, { transitionTypes: item ? NAV_BACK : NAV_FORWARD })

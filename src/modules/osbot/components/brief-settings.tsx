@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
 import { fieldClass, Toggle } from "@/components/editor-fields"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import type { BriefSettings as Settings } from "../brief"
 import { updateBriefSettings } from "../server-actions"
@@ -21,7 +22,7 @@ export function BriefSettings({ settings, timezone, aiOn }: { settings: Settings
 
   function save(next: Settings, done: string) {
     start(async () => {
-      const result = await updateBriefSettings(next)
+      const result = await safeAction(() => updateBriefSettings(next))
       if (!result.ok) {
         setEnabled(saved.briefEnabled)
         setTime(saved.briefTime)

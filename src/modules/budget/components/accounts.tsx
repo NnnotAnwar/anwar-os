@@ -8,6 +8,7 @@ import { Bank, Inbox, PiggyBank, Plus, Trash2, TrendingUp, Wallet } from "@/comp
 import { NAV_FORWARD } from "@/components/motion"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { FX_SOURCE, type FxNote } from "../fx/convert"
@@ -44,7 +45,7 @@ export function AccountsBoard({ accounts, locale, today, openNew }: { accounts: 
   function toggleArchive(account: Account) {
     const value = !account.archived
     start(async () => {
-      const result = await archiveAccount({ id: account.id, archived: value })
+      const result = await safeAction(() => archiveAccount({ id: account.id, archived: value }))
       if (!result.ok) return void toast.error(result.error)
       toast.success(value ? `${account.name} archived` : `${account.name} is back`, {
         action: { label: "Undo", onClick: () => start(() => void archiveAccount({ id: account.id, archived: !value })) },
@@ -196,7 +197,7 @@ function AccountForm({
     }
     const payload = { name, kind, currency, openingBalanceMinor: openingMinor, openedOn }
     start(async () => {
-      const result = account ? await updateAccount({ id: account.id, ...payload }) : await createAccount(payload)
+      const result = account ? await safeAction(() => updateAccount({ id: account.id, ...payload })) : await safeAction(() => createAccount(payload))
       if (!result.ok) return setError(result.error)
       toast.success(account ? "Account saved" : "Account added")
       onDone()

@@ -18,6 +18,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { describeSchedule, shiftMonth, weekdayOf, WEEKDAY_LETTER, WEEKDAY_SHORT } from "../lib/days"
 import { formatMonthLabel, formatShortDay } from "../lib/format"
@@ -35,7 +36,7 @@ export function HabitDetailView({ detail, locale }: { detail: HabitDetail; local
 
   function archive(archived: boolean) {
     start(async () => {
-      const result = await archiveHabit({ id: habit.id, archived })
+      const result = await safeAction(() => archiveHabit({ id: habit.id, archived }))
       if (!result.ok) return void toast.error(result.error)
       if (!archived) return void toast.success(`${habit.name} restored`)
       toast.success(`${habit.name} archived`, {
@@ -51,7 +52,7 @@ export function HabitDetailView({ detail, locale }: { detail: HabitDetail; local
   function remove() {
     setConfirmDelete(false)
     start(async () => {
-      const result = await deleteHabit({ id: habit.id })
+      const result = await safeAction(() => deleteHabit({ id: habit.id }))
       if (!result.ok) return void toast.error(result.error)
       toast.success(`${habit.name} deleted`)
       router.push("/app/habits")

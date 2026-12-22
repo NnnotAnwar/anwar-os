@@ -13,6 +13,11 @@ const report: MonthlyReport = {
   today: "2026-11-01",
   timezone: "Europe/Prague",
   partial: false,
+  period: { from: "2026-10-01", to: "2026-10-31" },
+  previousPeriod: { from: "2026-09-01", to: "2026-09-30" },
+  sameDays: false,
+  periodLabel: "October 2026",
+  previousPeriodLabel: "September 2026",
   delivered: false,
   url: "/app/review?month=2026-10",
   pdfUrl: "/app/review/pdf?month=2026-10",
@@ -63,8 +68,8 @@ describe("pdfSafe", () => {
     for (const data of [INTER_REGULAR, INTER_BOLD]) {
       const font = fontkit.create(Buffer.from(data, "base64"))
       const supported = new Set(font.characterSet)
-      const text = "Potraviny a drogérie · Řeřicha čaj · Продукты и ЖКХ — «ёлка» №5 · +12% · ≈ Kč 1 547,00 € · Rates: ČNB, 30 Oct ✓"
-      expect(pdfSafe(text, supported)).toBe("Potraviny a drogérie · Řeřicha čaj · Продукты и ЖКХ — «ёлка» №5 · +12% · ≈ Kč 1 547,00 € · Rates: ČNB, 30 Oct")
+      const text = "Potraviny a drogérie · Řeřicha čaj · Продукты и ЖКХ — «ёлка» №5 · +12% vs Nov 1–22 · ≈ Kč 1 547,00 € · Rates: ČNB, 30 Oct ✓"
+      expect(pdfSafe(text, supported)).toBe("Potraviny a drogérie · Řeřicha čaj · Продукты и ЖКХ — «ёлка» №5 · +12% vs Nov 1–22 · ≈ Kč 1 547,00 € · Rates: ČNB, 30 Oct")
     }
   })
 })
@@ -78,6 +83,24 @@ describe("renderReportPdf", () => {
     expect(doc.getTitle()).toBe("Monthly report · October 2026")
     const { width, height } = doc.getPage(0).getSize()
     expect([Math.round(width), Math.round(height)]).toEqual([595, 842])
+  })
+
+  it("renders the month in progress against the same days of the month before", async () => {
+    const bytes = await renderReportPdf({
+      ...report,
+      month: "2026-12",
+      label: "December 2026",
+      previousMonth: "2026-11",
+      previousLabel: "November 2026",
+      today: "2026-12-22",
+      partial: true,
+      period: { from: "2026-12-01", to: "2026-12-22" },
+      previousPeriod: { from: "2026-11-01", to: "2026-11-22" },
+      sameDays: true,
+      periodLabel: "December 1–22",
+      previousPeriodLabel: "November 1–22",
+    })
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBeGreaterThanOrEqual(1)
   })
 
   it("adds pages instead of drawing off the bottom", async () => {

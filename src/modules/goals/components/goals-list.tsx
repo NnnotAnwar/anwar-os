@@ -1,7 +1,6 @@
 "use client"
 
 import { useRef, useState, useTransition } from "react"
-import { safeAction } from "@/lib/optimistic"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -16,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { moveGoal, restoreOrder, withStatus } from "../lib/list-order"
@@ -40,7 +40,7 @@ export function QuickAddGoal({ year }: { year: number }) {
       return
     }
     startTransition(async () => {
-      const result = await quickAddGoal({ title: value, year })
+      const result = await safeAction(() => quickAddGoal({ title: value, year }))
       if (!result.ok) {
         setError(result.error)
         return

@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { Toggle } from "@/components/editor-fields"
 import { Button } from "@/components/ui/button"
 import { confirmIdentity } from "@/core/auth-actions"
+import { reportFailure, safeAction } from "@/lib/optimistic"
 import type { TelegramSignInSettings } from "../telegram-sign-in"
 import { updateTelegramSignIn } from "../server-actions"
 
@@ -33,10 +34,10 @@ export function TelegramSignInSetting({
   function save(on: boolean) {
     setEnabled(on)
     start(async () => {
-      const result = await updateTelegramSignIn({ enabled: on })
+      const result = await safeAction(() => updateTelegramSignIn({ enabled: on }))
       if (!result.ok) {
         setEnabled(!on)
-        if (result.reauth) setReauth(true)
+        if ("reauth" in result && result.reauth) setReauth(true)
         toast.error(result.error)
         return
       }
@@ -62,7 +63,7 @@ export function TelegramSignInSetting({
       {!enabled && configured && locked && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg bg-muted/60 p-3">
           <p className="min-w-0 flex-1 text-meta text-muted-foreground">To turn this on, confirm it&apos;s you first.</p>
-          <Button size="lg" className="h-11 md:h-9" onClick={() => start(() => confirmIdentity())} disabled={pending}>
+          <Button size="lg" className="h-11 md:h-9" onClick={() => start(async () => void reportFailure(await safeAction(confirmIdentity)))} disabled={pending}>
             Confirm it&apos;s you
           </Button>
         </div>

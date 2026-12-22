@@ -6,6 +6,7 @@ import { ArrowRight, Check, Flag } from "@/components/icons"
 import { fieldClass } from "@/components/editor-fields"
 import { MainAction } from "@/components/telegram/main-action"
 import { haptic } from "@/components/telegram/web-app"
+import { createInFlight, safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { formatDayMonth } from "@/modules/calendar/lib/format"
@@ -30,6 +31,8 @@ export function TodayTasks({ tasks, total, today }: { tasks: Task[]; total: numb
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
   const [text, setText] = useState("")
   const [adding, startAdding] = useTransition()
+  // `adding` shows a frame late: a double tap on the MainButton added the task twice.
+  const [once] = useState(createInFlight)
 
   const visible = tasks.filter((t) => !hidden.has(t.id))
   const { overdue, today: due } = splitByDue(visible, today)
@@ -67,18 +70,20 @@ export function TodayTasks({ tasks, total, today }: { tasks: Task[]; total: numb
     event?.preventDefault()
     const value = text.trim()
     if (!value || adding) return
-    startAdding(async () => {
-      const result = await quickAddTask({ text: value, dueToday: true, today })
-      if (!result.ok) {
-        haptic("error")
-        toast.error(result.error)
-        return
-      }
-      haptic("success")
-      setText("")
-      const on = result.value.dueDate
-      toast.success(on && on !== today ? `Added for ${dayLabel(on)}` : "Added for today")
-    })
+    startAdding(() =>
+      once(async () => {
+        const result = await safeAction(() => quickAddTask({ text: value, dueToday: true, today }))
+        if (!result.ok) {
+          haptic("error")
+          toast.error(result.error)
+          return
+        }
+        haptic("success")
+        setText("")
+        const on = result.value.dueDate
+        toast.success(on && on !== today ? `Added for ${dayLabel(on)}` : "Added for today")
+      }),
+    )
   }
 
   const more = total - tasks.length

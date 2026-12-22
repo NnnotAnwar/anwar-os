@@ -6,6 +6,7 @@ import { Pause, Play, Plus, Repeat, Trash2 } from "@/components/icons"
 import { Toggle } from "@/components/editor-fields"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { formatDay } from "../lib/dates"
@@ -41,7 +42,7 @@ export function RecurringBoard({
   function toggle(item: Recurring) {
     const active = !item.active
     start(async () => {
-      const result = await setRecurringActive({ id: item.id, active })
+      const result = await safeAction(() => setRecurringActive({ id: item.id, active }))
       if (!result.ok) return void toast.error(result.error)
       toast.success(active ? `${item.note} resumed` : `${item.note} paused`, {
         action: { label: "Undo", onClick: () => start(() => void setRecurringActive({ id: item.id, active: !active })) },
@@ -202,7 +203,7 @@ export function RecurringForm({
       subscription: direction === "out" && subscription,
     }
     start(async () => {
-      const result = item ? await updateRecurring({ id: item.id, ...payload }) : await createRecurring(payload)
+      const result = item ? await safeAction(() => updateRecurring({ id: item.id, ...payload })) : await safeAction(() => createRecurring(payload))
       if (!result.ok) return setError(result.error)
       toast.success(item ? "Saved" : "Recurring payment added")
       onDone()

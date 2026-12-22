@@ -6,6 +6,7 @@ import { Upload } from "@/components/icons"
 import { Sheet } from "@/components/sheet"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { defaultChoice, type ImportChoice, type ImportPlan, type PlanEntry, type ProfileField } from "../lib/import-plan"
 import type { Cv, EntryKind } from "../schema"
@@ -40,7 +41,8 @@ export function LatexImport({ open, onOpenChange, onImported }: { open: boolean;
     if (!source.trim()) return
     let cancelled = false
     const timer = setTimeout(() => {
-      void previewCvLatex(source).then((result) => {
+      // A dropped connection comes back as an error to show, not a preview stuck on "Reading…".
+      void safeAction(() => previewCvLatex(source)).then((result) => {
         if (cancelled) return
         if (!result.ok) return setError(result.error)
         setError(null)
@@ -104,7 +106,7 @@ export function LatexImport({ open, onOpenChange, onImported }: { open: boolean;
   function submit() {
     if (!current || nothing) return
     start(async () => {
-      const result = await importCvLatex({ source: current.source, ...current.choice })
+      const result = await safeAction(() => importCvLatex({ source: current.source, ...current.choice }))
       if (!result.ok) return setError(result.error)
       const parts = [
         result.created ? `${result.created} ${result.created === 1 ? "entry" : "entries"} added` : "",
@@ -163,6 +165,8 @@ export function LatexImport({ open, onOpenChange, onImported }: { open: boolean;
             onChange={(e) => {
               setSource(e.target.value)
               setFileName(null)
+              // The old error was about the old text: an edit (or clearing it) starts over.
+              setError(null)
             }}
             rows={fileName ? 3 : 5}
             placeholder={"\\documentclass{article}\n\\begin{document}\n\\section{Experience}\n…"}

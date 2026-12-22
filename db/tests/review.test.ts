@@ -21,6 +21,7 @@ process.env.BETTER_AUTH_URL ??= "http://127.0.0.1:3303"
 const routes = await import("@/modules/osbot/monthly-routes")
 const { actAs, loadViewer } = await import("@/core/auth")
 const { actions } = await import("@/modules/review/actions")
+const { monthlyReport } = await import("@/modules/review/report")
 const { monthOf, shiftMonth, todayIn } = await import("@/modules/budget/lib/dates")
 const { storageConfigured } = await import("@/modules/files/lib/s3")
 const { actions: files } = await import("@/modules/files/actions")
@@ -86,14 +87,34 @@ beforeAll(async () => {
   await admin`
     insert into budget_transactions (owner_id, account_id, category_id, amount_minor, occurred_on, note) values
       (${owner}, ${account}, ${category}, -120000, ${`${month}-01`}, ${`This month ${marker}`}),
-      (${owner}, ${account}, ${category}, -80000, ${`${previous}-15`}, ${`Last month ${marker}`})`
+      (${owner}, ${account}, ${category}, -80000, ${`${previous}-01`}, ${`Last month ${marker}`})`
   await admin`insert into tasks_tasks (owner_id, title, done_at) values (${owner}, ${`Done ${marker}`}, now())`
   await admin`insert into notes_notes (owner_id, title, body) values (${owner}, ${`Note ${marker}`}, '')`
-  // Analytics counts UTC days: the 1st of each month is inside both month windows in any timezone.
+  // Analytics counts UTC days: the 1st of each month is inside both compared windows on any day.
   await admin`
     insert into analytics_daily (owner_id, day, path, referrer_host, device, country, views) values
       (${owner}, ${`${month}-01`}, ${`/review-${run}`}, '', 'desktop', '', 7),
-      (${owner}, ${`${previous}-02`}, ${`/review-${run}`}, '', 'mobile', '', 3)`
+      (${owner}, ${`${previous}-01`}, ${`/review-${run}`}, '', 'mobile', '', 3)`
+
+  // March 2031 so far against the same days of February (a month nobody else uses).
+  await admin`
+    insert into budget_transactions (owner_id, account_id, category_id, amount_minor, occurred_on, note) values
+      (${owner}, ${account}, ${category}, -10000, '2031-02-01', ${`Feb 1 ${marker}`}),
+      (${owner}, ${account}, ${category}, -20000, '2031-02-15', ${`Feb 15 ${marker}`}),
+      (${owner}, ${account}, ${category}, -40000, '2031-02-16', ${`Feb 16 ${marker}`}),
+      (${owner}, ${account}, ${category}, -5000, '2031-03-15', ${`Mar 15 ${marker}`}),
+      (${owner}, ${account}, ${category}, -7000, '2031-03-16', ${`Mar 16 ${marker}`})`
+  // Prague is UTC+1 in February: 22:30Z is still the 15th, 23:30Z already the 16th.
+  await admin`
+    insert into tasks_tasks (owner_id, title, done_at) values
+      (${owner}, ${`Done ${marker}`}, '2031-02-15T22:30:00Z'),
+      (${owner}, ${`Done ${marker}`}, '2031-02-15T23:30:00Z'),
+      (${owner}, ${`Done ${marker}`}, '2031-03-10T12:00:00Z')`
+  await admin`
+    insert into analytics_daily (owner_id, day, path, referrer_host, device, country, views) values
+      (${owner}, '2031-02-15', ${`/review-${run}`}, '', 'desktop', '', 3),
+      (${owner}, '2031-02-16', ${`/review-${run}`}, '', 'desktop', '', 100),
+      (${owner}, '2031-03-15', ${`/review-${run}`}, '', 'desktop', '', 7)`
 })
 
 afterAll(async () => {
@@ -154,6 +175,49 @@ describe("review: monthly action", () => {
     const response = await as(owner, get)
     expect(response.status).toBe(200)
     expect(response.headers.get("content-type")).toBe("application/pdf")
+  })
+})
+
+describe("review: the month in progress against the same days", () => {
+  const prague = "Europe/Prague"
+
+  it("compares March 1–15 with February 1–15", async () => {
+    // 15 March 2031, 12:00 in Prague.
+    const report = await as(owner, () => monthlyReport("2031-03", prague, new Date("2031-03-15T11:00:00Z")))
+    expect(report).toMatchObject({
+      partial: true,
+      sameDays: true,
+      period: { from: "2031-03-01", to: "2031-03-15" },
+      previousPeriod: { from: "2031-02-01", to: "2031-02-15" },
+      periodLabel: "March 1–15",
+      previousPeriodLabel: "February 1–15",
+    })
+    // The 16th is left out on both sides: the comparison is like for like.
+    const food = report.spending!.categories.find((c) => c.name === `Food ${marker}`)
+    expect(food).toMatchObject({ amountMinor: 5000, previousMinor: 30000 })
+    expect(report.spending!.previousExpenseMinor).toBe(30000)
+    expect(report.tasks).toMatchObject({ done: 1, previousDone: 1 })
+    expect(report.site).toMatchObject({ views: 7, previousViews: 3 })
+  })
+
+  it("clamps the 31st to the end of a shorter month before", async () => {
+    const report = await as(owner, () => monthlyReport("2031-03", prague, new Date("2031-03-31T10:00:00Z")))
+    expect(report.previousPeriod).toEqual({ from: "2031-02-01", to: "2031-02-28" })
+    expect(report.previousPeriodLabel).toBe("February 1–28")
+    const food = report.spending!.categories.find((c) => c.name === `Food ${marker}`)
+    expect(food).toMatchObject({ amountMinor: 12000, previousMinor: 70000 })
+    expect(report.tasks!.previousDone).toBe(2)
+    expect(report.site!.previousViews).toBe(103)
+  })
+
+  it("compares a month that is over as whole months", async () => {
+    const report = await as(owner, () => monthlyReport("2031-02", prague, new Date("2031-03-15T11:00:00Z")))
+    expect(report).toMatchObject({ partial: false, sameDays: false, periodLabel: "February 2031", previousPeriodLabel: "January 2031" })
+    expect(report.period).toEqual({ from: "2031-02-01", to: "2031-02-28" })
+    const food = report.spending!.categories.find((c) => c.name === `Food ${marker}`)
+    expect(food).toMatchObject({ amountMinor: 70000, previousMinor: 0 })
+    expect(report.tasks!.done).toBe(2)
+    expect(report.site!.views).toBe(103)
   })
 })
 

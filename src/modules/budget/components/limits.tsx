@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { Gauge, Plus, Trash2 } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { formatMonth } from "../lib/dates"
@@ -158,7 +159,7 @@ function LimitForm({
     if (!parsed || parsed.minor <= 0) return setError("Set an amount above zero, e.g. 6 000.")
     if (!categoryId) return setError("Choose a category.")
     start(async () => {
-      const result = await setLimit({ categoryId, amountMinor: Math.abs(parsed.minor) })
+      const result = await safeAction(() => setLimit({ categoryId, amountMinor: Math.abs(parsed.minor) }))
       if (!result.ok) return setError(result.error)
       toast.success(limit ? "Limit saved" : "Limit set")
       onDone()

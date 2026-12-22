@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { Trash2 } from "@/components/icons"
 import { Sheet } from "@/components/sheet"
 import { Button } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import type { JournalEntry } from "../schema"
 import { deleteJournalEntry, saveJournalEntry } from "../server-actions"
 import { EntryEditor } from "./entry-editor"
@@ -45,7 +46,7 @@ export function DaySheet({
               className="h-11 md:h-9"
               onClick={() =>
                 start(async () => {
-                  const result = await deleteJournalEntry({ day })
+                  const result = await safeAction(() => deleteJournalEntry({ day }))
                   if (!result.ok) {
                     toast.error(result.error)
                     return
