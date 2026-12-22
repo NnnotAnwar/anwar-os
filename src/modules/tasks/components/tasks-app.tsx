@@ -136,6 +136,7 @@ export function TasksApp({
 
   const sections = sectionsFor(view, visible, today, locale, timezone)
   const flat = sections.flatMap((s) => s.tasks)
+  const tabStopId = flat.some((t) => t.id === focusedId) ? null : (flat[0]?.id ?? null)
   const reorderable = view === "lists"
 
   function commitOrder(ids: string[]) {
@@ -363,6 +364,7 @@ export function TasksApp({
                             listName={view === "lists" ? null : listName(task.listId)}
                             showDue={view === "lists" || section.showDue === true || (view === "today" && task.dueDate !== today)}
                             focused={focusedId === task.id}
+                            tabStop={task.id === tabStopId}
                             editing={renamingId === task.id}
                             onFocusRow={() => setFocusedId(task.id)}
                             onToggle={() => complete(task)}
