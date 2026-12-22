@@ -41,6 +41,15 @@ export async function withViewer<T>(viewerId: string, fn: (tx: Tx) => Promise<T>
   })
 }
 
+/**
+ * Runs `fn`, and everything it schedules, outside any API token's context:
+ * background work a request starts (the files text indexer) must not inherit
+ * that request's token, or its read-only transaction.
+ */
+export function withoutApiToken<T>(fn: () => T): T {
+  return apiTokenContext.exit(fn)
+}
+
 /** The personal API token a request authenticated with (src/core/api-tokens). */
 export type ApiTokenContext = { id: string; write: boolean }
 

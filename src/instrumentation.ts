@@ -6,7 +6,8 @@
 //                   request (Next itself keeps the process alive and logs them)
 // Only the Node.js runtime records (the database client is Node-only). The
 // recorder is imported lazily, so neither the build nor a missing
-// DATABASE_URL is affected, and it never throws.
+// DATABASE_URL is affected, and it never throws. register() also restarts the
+// files text indexer after a restart (below).
 import type { Instrumentation } from "next"
 
 type RouteType = "render" | "route" | "action" | "proxy"
@@ -34,5 +35,14 @@ export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
     const { listenForProcessErrors } = await import("./instrumentation-node")
     listenForProcessErrors((error) => record(error, { routeType: "process" }))
+    // Text search inside files: after a (re)start, read whatever was still
+    // pending (src/modules/files/text-index.ts). A little later, so start-up
+    // and the first requests come first.
+    if (process.env.DATABASE_URL && process.env.NEXT_PHASE !== "phase-production-build") {
+      const timer = setTimeout(() => {
+        import("@/modules/files/text-index").then((m) => m.queueFileText()).catch(() => {})
+      }, 30_000)
+      timer.unref?.()
+    }
   }
 }
