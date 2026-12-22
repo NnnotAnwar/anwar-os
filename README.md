@@ -76,6 +76,7 @@ Everything private stays private; what's public is chosen item by item.
 | People | A private address book for staying in touch: photo, tags, birthday (with age when the year is known), how to reach them, how often you want to talk, notes and gift ideas (link, price, given); **Talked today** with an optional note builds a timeline; birthdays in the next 30 days and who is overdue on top, and birthdays in the Calendar. Never public, never in inline mode |
 | Maintenance | The recurring grown-up chores (car, home, health, money, admin): every N days / weeks / months / years from the last time, a fixed day each year, or once. ✓ Done logs the date, cost, note and a receipt from Files and moves the next date on (with Undo), and can log the cost in Budget; snooze a week or a month, or skip a cycle. Overdue / Due soon (with document expiries and Budget payments shown read-only, linked to their modules) / Later, by category and the next 12 months. Starter templates for Czech chores (insurance, STK and emissions, the e-vignette, boiler service, smoke detectors, the tax return, the dentist), added only when you tap Add. Telegram reminders before each is due and on the day, with ✓ Done and ⏰ Snooze |
 | Trips | One page per trip: destinations and dates, a day-by-day plan (transport, stays, activities with times, addresses, booking references and links), tickets and bookings kept in Files → Trips, a documents check (a passport that runs out within 6 months of the return, or any number you set, gets a warning; numbers are never shown), a packing list with Weekend / Beach / Winter or your own templates, the budget planned against Budget expenses tagged with the trip's tag (`#lisbon`, converted to the base currency), and the forecast at each destination once the trip is within reach; an all-day span in Calendar that follows the trip's dates. Private only |
+| Warranties | What you bought and until when it's covered: shop, purchase date, price, the warranty length (24 months by default, the Czech statutory period; 1, 2, 3 or 5 years, any number of months, or an end date), serial number and notes, with the receipt, invoice, warranty card and manual kept in Files → Warranties and the Budget expense it was paid with. Active (soonest end first: ending within 30 days and open claims on top) and Expired; "Where's the receipt?" search with the receipt one tap away on every row. A claim log per purchase (when, what happened, repaired / replaced / refunded / rejected). Telegram reminders 30 and 7 days before a warranty ends, `/warranty Dyson` for its dates and receipt, and 🛡 Add warranty in the expense bot after a receipt photo is saved |
 | Habits | Daily habits on chosen weekdays with streaks, ticked off on Today or in Telegram |
 | Journal | One line a day with a mood; a year heatmap, and on a phone a date field to open any past day |
 | Analytics | Views of the public site without cookies; on a phone the 90-day chart groups by week and a tap shows the count; a Shiftella tab with how many devices open the Shiftella app (platforms, countries, systems, app versions), from Shiftella's anonymous counts |
@@ -100,7 +101,7 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
   the Inbox with the transcript shown, or go to the assistant when captioned `/ask`, and so
   does a photo captioned `/ask` (seen for that answer only, never stored); `/ask` the AI
   assistant (one ongoing chat, shared with the app; every change waits for ✅ Confirm,
-  `/new` starts over); `/find` searches the whole app (a number opens the result); inline mode, owner only: `@osbot coffee` in any chat shares a link, a published note, a public project, `/cv` or `/now` as its URL, or a private note, idea or task as text (never documents, maintenance, trips, files, budget, journal, inbox, feedback or people); `/today`;
+  `/new` starts over); `/find` searches the whole app (a number opens the result); inline mode, owner only: `@osbot coffee` in any chat shares a link, a published note, a public project, `/cv` or `/now` as its URL, or a private note, idea or task as text (never documents, maintenance, trips, warranties, files, budget, journal, inbox, feedback or people); `/today`;
   `/habits` with one-tap check-offs and habit reminders; `/goals` with progress bars and
   +1 / Set… for goals that count a number (and a goals line in the brief and the weekly
   review); `/reading` with the books, films and series in progress (Page…, +1 ep, ✓ Done
@@ -114,7 +115,9 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
   checklist at 22:20, ticked off in Telegram and reset each day (`/closing`); birthdays from
   People 3 days ahead and on the day at 10:00 with the gift ideas, a Saturday "time to catch
   up" card with 💬 Talked today buttons, a birthday line in the brief, and `/people Anna` for
-  someone's birthday, contacts and gift ideas; the evening
+  someone's birthday, contacts and gift ideas; 30 and 7 days before a warranty ends (10:00) a
+  `🛡 Warranty on Dyson V12 ends in 30 days` card with 🧾 Receipt and ↗ Open, and
+  `/warranty Dyson` for a purchase's dates and receipt; the evening
   before a trip (18:00) a card with the packing progress, the first thing on the plan and any
   document warning, and during a trip its day ("Day 3 of 8") and today's plan in the morning
   brief. Talks to
@@ -125,7 +128,8 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
   rate; `+25000 salary` logs income; `/transfer 2000 savings` moves money between
   accounts. A receipt photo is read by Claude on the web side (total, shop, date, a
   category) and lands in the same category picker, the guess ticked first: one tap saves
-  it (a caption like `250 food` wins; the photo is never stored). A voice message
+  it (a caption like `250 food` wins; the photo isn't stored unless you then tap
+  🛡 Add warranty, which adds the purchase to Warranties with the photo as its receipt). A voice message
   ("двести пятьдесят кофе", "plus 25000 salary") is transcribed and handled like the typed
   line. On work days it asks for the day's tips at 23:30 and saves the reply as income.
 
