@@ -102,15 +102,19 @@ export async function syncOutbox({
   const report: SyncReport = { synced: [], failed: [], stopped: null, error: null }
   const items = (await outbox.list(userId)).filter((item) => item.status === "pending")
 
-  for (const listed of items) {
+  for (let index = 0; index < items.length; index++) {
     // Discarded or sent by another tab since the list was read.
-    const item = await outbox.get(listed.id)
+    const item = await outbox.get(items[index]!.id)
     if (!item || item.status !== "pending") continue
 
     const outcome = await send(item)
     switch (outcome.type) {
       case "ok":
-        await outbox.remove(item.id)
+        // Changed while it was being sent: the server has an older version, so send it again.
+        if (!(await outbox.removeSent(item))) {
+          index--
+          break
+        }
         report.synced.push({ item, value: outcome.value })
         onSynced?.(item, outcome.value)
         break

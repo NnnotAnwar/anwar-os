@@ -65,6 +65,12 @@ export type Outbox = {
   /** All items, oldest first; only `userId`'s when given. */
   list(userId?: string): Promise<OutboxItem[]>
   remove(id: string): Promise<void>
+  /**
+   * Removes a sent item, unless its payload changed while it was on its way (a
+   * note typed into as the connection came back): then it stays pending, to be
+   * sent again. True when it was removed (or was gone already).
+   */
+  removeSent(item: Pick<OutboxItem, "id" | "payload">): Promise<boolean>
   /** The server refused it: keep it, with the reason, until Retry or Discard. */
   markFailed(id: string, error: string): Promise<void>
   /** A send that didn't get through (offline, server down): counts the attempt, stays pending. */
@@ -205,6 +211,15 @@ export async function openOutbox(factory: IDBFactory = indexedDB): Promise<Outbo
 
     async remove(id) {
       await transact(db, "readwrite", (store) => request(store.delete(id)))
+    },
+
+    removeSent(sent) {
+      return transact(db, "readwrite", async (store) => {
+        const item = await request<OutboxItem | undefined>(store.get(sent.id))
+        if (item && JSON.stringify(item.payload) !== JSON.stringify(sent.payload)) return false
+        if (item) await request(store.delete(sent.id))
+        return true
+      })
     },
 
     async markFailed(id, error) {
