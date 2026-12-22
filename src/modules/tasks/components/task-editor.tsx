@@ -5,6 +5,7 @@ import { Trash2 } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import { cn } from "@/lib/utils"
 import { repeatLabel } from "../lib/format"
 import { priorityLabels, taskPriorities, type ProjectOption, type Task, type TaskList, type TaskPriority } from "../schema"
@@ -52,7 +53,7 @@ export function TaskEditor({
 }) {
   const patch = useRef<TaskPatch>({})
 
-  function close() {
+  function save() {
     if (task) {
       const changed = Object.entries(patch.current).filter(([k, val]) => task[k as keyof Task] !== val)
       const next = Object.fromEntries(changed) as TaskPatch
@@ -61,8 +62,16 @@ export function TaskEditor({
       if (Object.keys(next).length) onSave(task, next)
     }
     patch.current = {}
+  }
+
+  function close() {
+    save()
     onClose()
   }
+
+  // Leaving the page with the sheet open (Back, a link in it): keep the
+  // edits. The page closes the sheet itself, without touching the URL.
+  useCloseOnHide(task !== null, save)
 
   return (
     <Sheet open={task !== null} onOpenChange={(open) => !open && close()} title="Task details" hideTitle className="sm:max-w-lg">

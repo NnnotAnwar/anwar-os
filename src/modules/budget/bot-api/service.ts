@@ -1,5 +1,6 @@
 import "server-only"
 import { and, desc, eq, gt, gte, isNull, lt, lte, sql, type SQL } from "drizzle-orm"
+import { alias } from "drizzle-orm/pg-core"
 import { z } from "zod"
 import { asViewer } from "@/core/auth"
 import { InternalApiError } from "@/core/internal-api"
@@ -15,6 +16,7 @@ import { actions } from "../actions"
 import { convertOn } from "../fx/convert"
 import { rateBookFor } from "../fx/rates"
 import { addDaysIso, monthOf, monthRange, parseIsoDate, todayIn } from "../lib/dates"
+import { netByGroup, type InOut } from "../lib/net"
 import { defaultAccountId, parseQuickAdd } from "../lib/quick-add"
 import { BudgetInputError, type Account } from "../schema"
 import {
@@ -131,9 +133,10 @@ async function baseCurrency(tx: Tx): Promise<string> {
 
 /**
  * Spent per currency today and in the current month, and received this month
- * (in the owner's timezone; transfers left out). Other currencies count in the
- * base currency at the ČNB rate of their day (per currency and day), like
- * Budget's own reports; one without a rate stays in its own currency.
+ * (in the owner's timezone; transfers left out), counted like Budget's
+ * overview (lib/net.ts): a category's amounts net out over the period, so a
+ * refund lowers what its category spent. Other currencies count in the base
+ * currency at the ČNB rate of their day, like Budget's own reports; one without a rate stays in its own currency.
  */
 export async function runningTotals(
   timezone: string,
@@ -141,36 +144,39 @@ export async function runningTotals(
   const today = todayIn(timezone)
   const month = monthOf(today)
   const { from, to } = monthRange(month)
-  const { base, rows } = await asViewer(async (tx) => ({
-    base: await baseCurrency(tx),
-    rows: await tx
-      .select({
-        currency: t.currency,
-        day: t.occurredOn,
-        spent: sql<string>`coalesce(-sum(${t.amountMinor}) filter (where ${t.amountMinor} < 0), 0)`,
-        received: sql<string>`coalesce(sum(${t.amountMinor}) filter (where ${t.amountMinor} > 0), 0)`,
-      })
-      .from(t)
-      .where(and(isEntry, gte(t.occurredOn, from), lte(t.occurredOn, to)))
-      .groupBy(t.currency, t.occurredOn),
-  }))
+  const { base, rows } = await asViewer(async (tx) => {
+    const base = await baseCurrency(tx)
+    // Signed sums per currency, day and top-level category (subcategories
+    // roll up); uncategorised money in and out apart. Other currencies one by
+    // one: each converts and rounds on its own, as in the overview.
+    const rows = await tx.execute<{ currency: string; day: string; category_id: string | null; amount: string }>(sql`
+      select tr.currency, tr.occurred_on::text as day, coalesce(cat.parent_id, cat.id) as category_id, sum(tr.amount_minor) as amount
+      from budget_transactions tr
+      left join budget_categories cat on cat.id = tr.category_id
+      where tr.occurred_on between ${from} and ${to}
+        and tr.transfer_id is null
+      group by 1, 2, 3, case when tr.category_id is null then tr.amount_minor > 0 end,
+               case when tr.currency = ${base} then null else tr.id end`)
+    return { base, rows }
+  })
   const foreign = rows.filter((r) => r.currency !== base)
   const book = foreign.length ? await rateBookFor(foreign.map((r) => ({ currency: r.currency, day: r.day })), base) : null
-  const day: CurrencyTotals = {}
-  const monthTotals: CurrencyTotals = {}
-  const monthIncome: CurrencyTotals = {}
-  const add = (into: CurrencyTotals, minor: number, row: { currency: string; day: string }) => {
-    if (!minor) return
+  const counted = rows.map((row) => {
+    const minor = Number(row.amount)
     const converted = row.currency !== base && book ? convertOn(book, minor, row.currency, row.day, base) : null
-    const currency = converted ? base : row.currency
-    into[currency] = (into[currency] ?? 0) + (converted ? converted.minor : minor)
+    const keepsOwn = row.currency !== base && !converted
+    return { day: row.day, group: keepsOwn ? row.currency : base, categoryId: row.category_id, amountMinor: converted ? converted.minor : minor }
+  })
+  const spent = (sums: Map<string, InOut>, side: keyof InOut): CurrencyTotals =>
+    Object.fromEntries([...sums].filter(([, x]) => x[side]).map(([currency, x]) => [currency, x[side]]))
+  const monthSums = netByGroup(counted)
+  return {
+    today,
+    month,
+    day: spent(netByGroup(counted.filter((r) => r.day === today)), "expenseMinor"),
+    monthTotals: spent(monthSums, "expenseMinor"),
+    monthIncome: spent(monthSums, "incomeMinor"),
   }
-  for (const row of rows) {
-    add(monthTotals, Number(row.spent), row)
-    add(monthIncome, Number(row.received), row)
-    if (row.day === today) add(day, Number(row.spent), row)
-  }
-  return { today, month, day, monthTotals, monthIncome }
 }
 
 type Totals = Awaited<ReturnType<typeof runningTotals>>
@@ -516,19 +522,53 @@ export async function recent({ limit, offset }: z.infer<typeof recentInput>) {
 export const MAX_RANGE_ROWS = 5000
 
 export const rangeInput = z
-  .object({ from: isoDate, to: isoDate })
+  .object({
+    from: isoDate,
+    to: isoDate,
+    /** "all": income entries too (refunds net against spending, lib/net.ts); default: expenses only. */
+    entries: z.enum(["expenses", "all"]).default("expenses"),
+  })
   .refine((v) => v.from <= v.to, "from must not be after to.")
   .refine((v) => v.to <= addDaysIso(v.from, 400), "Ask for at most about a year at a time.")
 
+/** An entry of a range, with what the bot needs to count it like Budget's overview (lib/net.ts). */
+export type BotRangeEntry = BotExpense & {
+  /** The top-level category (a subcategory's parent), where a refund nets against spending. */
+  groupId: string | null
+  groupName: string | null
+  /** amountMinor in the base currency at the ČNB rate of its day (the same when it is in it); null without a rate. */
+  baseAmountMinor: number | null
+}
+
+const parent = alias(c, "parent")
+
 /**
- * Every expense with occurredOn in [from, to] (inclusive), oldest first. The
- * bot builds its day/week/month summaries, comparisons and CSV from these.
+ * Every expense (or with entries "all", every expense and income entry) with
+ * occurredOn in [from, to] (inclusive), oldest first. The bot builds its
+ * day/week/month summaries, comparisons and CSV from these.
  */
-export async function range({ from, to }: z.infer<typeof rangeInput>) {
-  const items = await asViewer((tx) =>
-    selectExpenses(tx, and(gte(t.occurredOn, from), lte(t.occurredOn, to)), { limit: MAX_RANGE_ROWS + 1, newestFirst: false }),
-  )
-  return { items: items.slice(0, MAX_RANGE_ROWS), truncated: items.length > MAX_RANGE_ROWS }
+export async function range({ from, to, entries }: z.infer<typeof rangeInput>): Promise<{ items: BotRangeEntry[]; truncated: boolean; baseCurrency: string }> {
+  const { base, rows } = await asViewer(async (tx) => ({
+    base: await baseCurrency(tx),
+    rows: await tx
+      .select({ ...expenseColumns, groupId: sql<string | null>`coalesce(${parent.id}, ${c.id})`, groupName: sql<string | null>`coalesce(${parent.name}, ${c.name})` })
+      .from(t)
+      .innerJoin(a, eq(a.id, t.accountId))
+      .leftJoin(c, eq(c.id, t.categoryId))
+      .leftJoin(parent, eq(parent.id, c.parentId))
+      .where(and(entries === "all" ? isEntry : isExpense, gte(t.occurredOn, from), lte(t.occurredOn, to)))
+      .orderBy(t.occurredOn, t.createdAt, t.id)
+      .limit(MAX_RANGE_ROWS + 1),
+  }))
+  const kept = rows.slice(0, MAX_RANGE_ROWS)
+  const foreign = kept.filter((r) => r.currency !== base)
+  const book = foreign.length ? await rateBookFor(foreign.map((r) => ({ currency: r.currency, day: r.occurredOn })), base) : null
+  const items = kept.map(({ groupId, groupName, ...row }): BotRangeEntry => {
+    const converted =
+      row.currency === base ? row.amountMinor : book ? (convertOn(book, row.amountMinor, row.currency, row.occurredOn, base)?.minor ?? null) : null
+    return { ...toBotExpense(row), groupId, groupName, baseAmountMinor: converted === null ? null : Math.abs(converted) }
+  })
+  return { items, truncated: rows.length > MAX_RANGE_ROWS, baseCurrency: base }
 }
 
 // ---------------------------------------------------------------------------

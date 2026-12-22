@@ -19,6 +19,9 @@ handlers read):
     created_at   aware datetime it was recorded
     timed        True when created_at falls on occurred_on (then its time is shown)
     when         created_at when timed, else midnight of occurred_on (Prague)
+    group_id     top-level category id (a subcategory's parent) when the API sends it, else category_id
+    group        its name
+    base_minor   amount_minor in Budget's base currency (from a range), None when unknown or without a rate
 """
 
 from __future__ import annotations
@@ -87,6 +90,11 @@ def parse_expense(data: dict[str, Any]) -> Expense:
         "timed": timed,
         "when": created_at if timed else local_midnight(occurred_on),
         "account": data.get("accountName"),
+        # From a range: the top-level category, where Budget nets a refund against spending, and the amount in
+        # the base currency (None without a ČNB rate). See counting.py.
+        "group_id": data.get("groupId", data.get("categoryId")),
+        "group": data.get("groupName") or data.get("categoryName") or UNCATEGORISED,
+        "base_minor": int(data["baseAmountMinor"]) if data.get("baseAmountMinor") is not None else None,
     }
 
 
@@ -425,6 +433,15 @@ class BudgetApi:
         if data.get("truncated"):
             log.warning("range truncated by the web app", extra={"from": first.isoformat(), "to": last.isoformat()})
         return [parse_expense(x) for x in data["items"]]
+
+    async def entries_between(self, first: date, last: date) -> tuple[list[Expense], str]:
+        """Expenses and income entries on the days first..last (inclusive), oldest first, and Budget's base
+        currency: what the overviews count spending from, refunds included (counting.py)."""
+        params = {"from": first.isoformat(), "to": last.isoformat(), "entries": "all"}
+        data = await self._request("GET", "/expenses/range", params=params)
+        if data.get("truncated"):
+            log.warning("range truncated by the web app", extra={"from": first.isoformat(), "to": last.isoformat()})
+        return [parse_expense(x) for x in data["items"]], data.get("baseCurrency") or DEFAULT_CURRENCY
 
     async def limits(self) -> dict[str, Any]:
         """This month's category limits for /limits: {"month", "today", "currency", "items", "url"}; each item

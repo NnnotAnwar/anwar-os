@@ -91,6 +91,9 @@ function modDigits(digits: string, n: number): number {
   return rest
 }
 
+/** Remainder-10 numbers ended with FSÚ regulation Č. Vk. 2898/1985, so births up to 1985 can carry one. */
+const REMAINDER_10_LAST_YEAR = 1985
+
 /**
  * Reads a Czech (or Slovak, same rules) birth number. `today` limits the date
  * to the past and gives the age; pass null where the date isn't known yet.
@@ -160,9 +163,16 @@ export function checkBirthNumber(raw: string, today: Ymd | null): BirthNumberChe
   if (digits === 10) {
     const all = yy + mm + dd + tail
     if (modDigits(all, 11) !== 0) {
+      // Remainder 10 with check digit 0 was a rare exception (about a thousand
+      // numbers); the Federal Statistical Office stopped issuing them in 1985.
       const first9 = modDigits(all.slice(0, 9), 11)
-      if (first9 === 10 && all[9] === "0") checksumException = true
-      else {
+      if (first9 === 10 && all[9] === "0" && year <= REMAINDER_10_LAST_YEAR) checksumException = true
+      else if (first9 === 10 && all[9] === "0") {
+        return {
+          status: "invalid",
+          reason: `The check digit doesn’t match: a 10-digit rodné číslo divides by 11. Check digit 0 after remainder 10 was allowed only until ${REMAINDER_10_LAST_YEAR}.`,
+        }
+      } else {
         return {
           status: "invalid",
           reason: "The check digit doesn’t match: a 10-digit rodné číslo divides by 11. Probably a typo.",

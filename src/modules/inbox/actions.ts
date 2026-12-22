@@ -234,21 +234,37 @@ export const actions = {
     kind: "write",
     input: processInput,
     handler: async ({ id, as, text, details }): Promise<ProcessResult> => {
+      // Claim the item before creating anything: the web app and osbot
+      // processing it at once must make one task, not two.
       const [item] = await asViewer(async (tx) =>
-        itemsWithFiles(tx, await tx.select(columns).from(i).where(and(eq(i.id, id), open))),
+        itemsWithFiles(
+          tx,
+          await tx
+            .update(i)
+            .set({ processedAt: new Date(), processedAs: as, processedRef: null })
+            .where(and(eq(i.id, id), open))
+            .returning(columns),
+        ),
       )
       if (!item) throw new InboxInputError("That item was already processed.")
+      const release = () =>
+        asViewer((tx) =>
+          tx.update(i).set({ processedAt: null, processedAs: null, processedRef: null }).where(eq(i.id, id)),
+        )
+      let created: Omit<ProcessResult, "outcome">
       const source = text !== undefined ? text.trim() : item.text
-      if (!source && !item.url) throw new InboxInputError("This item is empty — write something first.")
-      // Attached files stay in Files; what the item becomes links to them.
-      const withFiles = [source, attachmentLines(item.files)].filter(Boolean).join("\n\n")
-      // A link pasted into the text just now (not saved yet) counts for a Link too.
-      const created = await createFrom(as, withFiles, item.url ?? (as === "link" ? linkIn(source) : null), details)
+      try {
+        if (!source && !item.url) throw new InboxInputError("This item is empty — write something first.")
+        // Attached files stay in Files; what the item becomes links to them.
+        const withFiles = [source, attachmentLines(item.files)].filter(Boolean).join("\n\n")
+        // A link pasted into the text just now (not saved yet) counts for a Link too.
+        created = await createFrom(as, withFiles, item.url ?? (as === "link" ? linkIn(source) : null), details)
+      } catch (e) {
+        await release()
+        throw e
+      }
       await asViewer((tx) =>
-        tx
-          .update(i)
-          .set({ processedAt: new Date(), processedAs: as, processedRef: created.ref || null, text: source })
-          .where(eq(i.id, id)),
+        tx.update(i).set({ processedRef: created.ref || null, text: source }).where(eq(i.id, id)),
       )
       return { outcome: as, ...created }
     },

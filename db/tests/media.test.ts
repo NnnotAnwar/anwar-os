@@ -197,6 +197,15 @@ describe("media actions", () => {
     await asOwner(() => actions.setStatus.handler({ id, status: "want" }))
     const { item } = await asOwner(() => actions.setStatus.handler({ id, status: "in_progress" }))
     expect(item).toMatchObject({ status: "in_progress", startedOn: today, finishedOn: null })
+    // The old finish isn't lost: it's a line in the notes now.
+    expect(item.notes).toBe(`private notes ${run}\nRead before, finished 2025-03-01.`)
+  })
+
+  it("rate something done without a finish date and leave it undated", async () => {
+    const id = await add(owner, "Undated")
+    await as(owner, (sql) => sql`update media_items set status = 'done' where id = ${id}`)
+    const { item } = await asOwner(() => actions.setStatus.handler({ id, status: "done", rating: 2 }))
+    expect(item).toMatchObject({ status: "done", finishedOn: null, startedOn: null, rating: 2 })
   })
 
   it("start something on the want list when progress is logged", async () => {

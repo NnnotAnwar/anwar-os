@@ -3,7 +3,9 @@
 // the update path (a new version deletes the old version's caches).
 import { readFileSync } from "node:fs"
 import { runInNewContext } from "node:vm"
+import { IDBFactory } from "fake-indexeddb"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { openOutbox } from "./outbox"
 
 const ORIGIN = "https://anwar.example"
 const source = readFileSync(new URL("../../../public/sw.js", import.meta.url), "utf8")
@@ -67,9 +69,9 @@ const html = (text: string) =>
 
 type Listener = (event: unknown) => void
 
-function loadWorker(cacheStorage = new FakeCacheStorage()) {
+function loadWorker(cacheStorage = new FakeCacheStorage(), indexedDB = new IDBFactory()) {
   const listeners = new Map<string, Listener>()
-  let network: (request: { url: string }) => Promise<Response> = async () => {
+  let network: (request: { url: string }, init?: RequestInit) => Promise<Response> = async () => {
     throw new TypeError("Failed to fetch")
   }
   const self = {
@@ -82,7 +84,9 @@ function loadWorker(cacheStorage = new FakeCacheStorage()) {
   runInNewContext(source, {
     self,
     caches: cacheStorage,
-    fetch: (request: string | { url: string }) => network(typeof request === "string" ? { url: keyOf(request) } : request),
+    indexedDB,
+    fetch: (request: string | { url: string }, init?: RequestInit) =>
+      network(typeof request === "string" ? { url: keyOf(request) } : request, init),
     URL,
     Request,
     Response,
@@ -136,8 +140,17 @@ function loadWorker(cacheStorage = new FakeCacheStorage()) {
     return reply
   }
 
+  /** A Background Sync event: replays the outbox. */
+  async function sync() {
+    const waits: Promise<unknown>[] = []
+    listeners.get("sync")!({ tag: "anwar-os-outbox", waitUntil: (p: Promise<unknown>) => waits.push(p) })
+    await Promise.all(waits)
+  }
+
   return {
     caches: cacheStorage,
+    indexedDB,
+    sync,
     setNetwork: (fn: typeof network) => {
       network = fn
     },
@@ -297,5 +310,60 @@ describe("service worker", () => {
     await (await sw.fetchEvent("/_next/static/chunks/app.js", { mode: "no-cors" }).response!).text()
     expect(await (await sw.fetchEvent("/_next/static/chunks/app.js", { mode: "no-cors" }).response!).text()).toBe("chunk")
     expect(hits).toBe(1)
+  })
+
+  it("background sync marks a refused item failed without undoing what was typed into it meanwhile", async () => {
+    const sw = loadWorker()
+    const box = await openOutbox(sw.indexedDB)
+    const id = "00000000-0000-4000-8000-000000000001"
+    await box.add({ id, kind: "note", userId: "u1", payload: { title: "Draft" } })
+    sw.setNetwork(async () => {
+      // The note is typed into while the server is answering.
+      await box.amend(id, { title: "Draft, longer" })
+      return served(JSON.stringify({ message: "Too long" }), { status: 422, headers: { "content-type": "application/json" } })
+    })
+    await sw.sync()
+    expect(await box.get(id)).toMatchObject({ status: "failed", error: "Too long", attempts: 1, payload: { title: "Draft, longer" } })
+    box.close()
+  })
+
+  it("background sync never brings back an item discarded while it was refused", async () => {
+    const sw = loadWorker()
+    const box = await openOutbox(sw.indexedDB)
+    const id = "00000000-0000-4000-8000-000000000002"
+    await box.add({ id, kind: "inbox", userId: "u1", payload: { text: "Oops" } })
+    sw.setNetwork(async () => {
+      await box.remove(id)
+      return served(JSON.stringify({ message: "No" }), { status: 422, headers: { "content-type": "application/json" } })
+    })
+    await sw.sync()
+    expect(await box.get(id)).toBeUndefined()
+    box.close()
+  })
+
+  it("background sync sends each item as it is now, and skips one discarded since the run started", async () => {
+    const sw = loadWorker()
+    const box = await openOutbox(sw.indexedDB)
+    const first = "00000000-0000-4000-8000-000000000003"
+    const second = "00000000-0000-4000-8000-000000000004"
+    const third = "00000000-0000-4000-8000-000000000005"
+    await box.add({ id: first, kind: "inbox", userId: "u1", payload: { text: "One" } })
+    await box.add({ id: second, kind: "inbox", userId: "u1", payload: { text: "Two" } })
+    await box.add({ id: third, kind: "note", userId: "u1", payload: { title: "Three" } })
+    const sent: unknown[] = []
+    sw.setNetwork(async (_request, init) => {
+      const body = JSON.parse(String(init!.body)) as { id: string; payload: unknown }
+      sent.push(body.payload)
+      if (body.id === first) {
+        // While the first is on its way: the second is discarded, the third typed into.
+        await box.remove(second)
+        await box.amend(third, { title: "Three, edited" })
+      }
+      return served(JSON.stringify({ ok: true, value: null }), { status: 200, headers: { "content-type": "application/json" } })
+    })
+    await sw.sync()
+    expect(sent).toEqual([{ text: "One" }, { title: "Three, edited" }])
+    expect(await box.list()).toEqual([])
+    box.close()
   })
 })

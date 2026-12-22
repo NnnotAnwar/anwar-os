@@ -28,6 +28,7 @@ const routes = await import("@/modules/budget/bot-api/routes")
 const { budgetBotStatus } = await import("@/modules/budget/bot-api/service")
 const { actAs, loadViewer } = await import("@/core/auth")
 const { setFxFetcher } = await import("@/modules/budget/fx/rates")
+const { actions } = await import("@/modules/budget/actions")
 
 const admin = postgres(process.env.MIGRATION_DATABASE_URL!, { max: 1, onnotice: () => {} })
 const app = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} })
@@ -393,6 +394,67 @@ describe("budget-bot API: other currencies", () => {
 
     const plain = await post(routes.updatePOST, "/expense/update", { id, amountMinor: 32000, currency: "CZK" })
     expect(plain.json.expense).toMatchObject({ amountMinor: 32000, original: null, note: `dinner ${marker}` })
+  })
+})
+
+// ---------------------------------------------------------------------------
+
+describe("budget-bot API: counted like Budget's overview", () => {
+  it("nets a refund against its category in the running totals, as the overview does", async () => {
+    stubCnb()
+    const { json: setup } = await get(routes.setupGET, "/setup")
+    const today: string = setup.today
+    const [account] = await admin`
+      insert into budget_accounts (owner_id, name, currency) values (${owner}, ${`Refunds ${marker}`}, 'CZK') returning id`
+    const category = async (name: string, parent: string | null = null) => {
+      const [row] = await admin`
+        insert into budget_categories (owner_id, name, kind, parent_id) values (${owner}, ${`${name} ${marker}`}, 'expense', ${parent}) returning id`
+      return row!.id as string
+    }
+    const clothes = await category("Clothes")
+    const shoes = await category("Shoes", clothes)
+    const gadgets = await category("Gadgets")
+    const add = async (categoryId: string, amount: number, note: string) => {
+      const [row] = await admin`
+        insert into budget_transactions (owner_id, account_id, category_id, amount_minor, occurred_on, note)
+        values (${owner}, ${account!.id}, ${categoryId}, ${amount}, ${today}, ${`${note} ${marker}`}) returning id`
+      return row!.id as string
+    }
+
+    const jacket = await add(clothes, -100000, "jacket")
+    const before = (await get(routes.expenseGET, `/expense?id=${jacket}`)).json.totals
+    // Money back for shoes (a subcategory: it rolls up into Clothes), and for a
+    // gadget bought last month: it lowers no spending this month, it's money in.
+    const refund = await add(shoes, 30000, "shoes back")
+    await add(gadgets, 50000, "gadget back")
+    const { status, json } = await get(routes.expenseGET, `/expense?id=${jacket}`)
+    expect(status).toBe(200)
+    const after = json.totals
+    expect(after.day.CZK - before.day.CZK).toBe(-30000)
+    expect(after.monthTotals.CZK - before.monthTotals.CZK).toBe(-30000)
+    expect((after.monthIncome.CZK ?? 0) - (before.monthIncome.CZK ?? 0)).toBe(50000)
+
+    // The same numbers as the web app's overview for the month.
+    const viewer = (await loadViewer(owner))!
+    const overview = await actAs(viewer, () => actions.overview.handler({ month: after.month }))
+    expect(overview.baseCurrency).toBe("CZK")
+    expect(after.monthTotals.CZK).toBe(overview.expenseMinor)
+    expect(after.monthIncome.CZK ?? 0).toBe(overview.incomeMinor)
+
+    // The overviews' range brings the refund along, under its top-level category; the plain one stays spending only.
+    const all = await get(routes.rangeGET, `/expenses/range?from=${today}&to=${today}&entries=all`)
+    expect(all.json.baseCurrency).toBe("CZK")
+    expect(all.json.items.find((x: { id: string }) => x.id === refund)).toMatchObject({
+      kind: "income",
+      amountMinor: 30000,
+      categoryId: shoes,
+      groupId: clothes,
+      groupName: `Clothes ${marker}`,
+      baseAmountMinor: 30000,
+    })
+    const plain = await get(routes.rangeGET, `/expenses/range?from=${today}&to=${today}`)
+    expect(plain.json.items.map((x: { id: string }) => x.id)).not.toContain(refund)
+    expect(plain.json.items.find((x: { id: string }) => x.id === jacket)).toMatchObject({ groupId: clothes, baseAmountMinor: 100000 })
   })
 })
 

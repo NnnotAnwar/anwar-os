@@ -27,7 +27,7 @@
 // in and out add up to its value exactly.
 
 import { FxTally, type FxNote, type RateBook } from "../fx/convert"
-import { netKey } from "./net"
+import { netByGroup, netKey } from "./net"
 
 export type FlowCategory = { id: string; name: string; color: string | null }
 
@@ -165,16 +165,14 @@ export function moneyFlow(rows: FlowRow[], options: FlowOptions): MoneyFlow {
   const fx = new FxTally(book, base)
   // Signed nets per category and subcategory first (lib/net.ts), then each on its side.
   const nets = new Map<string, ExpenseBucket>()
-  const leftOut = new Map<string, FlowCurrencyLeftOut>()
+  // What can't be converted stays apart, netted the same way within its currency.
+  const leftOutRows: { group: string; categoryId: string | null; amountMinor: number }[] = []
 
   for (const row of rows) {
     if (row.transfer || row.amountMinor === 0) continue
     const minor = fx.convert(row.amountMinor, row.currency, row.day)
     if (minor === null) {
-      const left = leftOut.get(row.currency) ?? { currency: row.currency, incomeMinor: 0, expenseMinor: 0 }
-      if (row.amountMinor > 0) left.incomeMinor += row.amountMinor
-      else left.expenseMinor -= row.amountMinor
-      leftOut.set(row.currency, left)
+      leftOutRows.push({ group: row.currency, categoryId: (row.parent ?? row.category)?.id ?? null, amountMinor: row.amountMinor })
       continue
     }
     if (minor === 0) continue
@@ -221,7 +219,7 @@ export function moneyFlow(rows: FlowRow[], options: FlowOptions): MoneyFlow {
     nodes: [],
     links: [],
     fx: fx.note(),
-    unconverted: [...leftOut.values()].sort((a, b) => a.currency.localeCompare(b.currency)),
+    unconverted: [...netByGroup(leftOutRows)].map(([currency, sums]) => ({ currency, ...sums })).sort((a, b) => a.currency.localeCompare(b.currency)),
   }
   if (total === 0) return result
 

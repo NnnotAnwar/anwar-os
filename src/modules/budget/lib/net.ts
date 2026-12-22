@@ -33,3 +33,30 @@ export function splitNets<T extends { amountMinor: number }>(nets: Iterable<T>):
   }
   return { income, spending, incomeMinor, expenseMinor }
 }
+
+/** Money in and out, both as positive amounts. */
+export type InOut = { incomeMinor: number; expenseMinor: number }
+
+/**
+ * Money in and out per group (a currency, say), with each category netted
+ * within its group first: the rule above, for sums kept apart by currency.
+ */
+export function netByGroup(rows: Iterable<{ group: string; categoryId: string | null; amountMinor: number }>): Map<string, InOut> {
+  const nets = new Map<string, { group: string; amountMinor: number }>()
+  for (const row of rows) {
+    if (!row.amountMinor) continue
+    const key = `${row.group}\u0000${netKey(row.categoryId, row.amountMinor)}`
+    const net = nets.get(key)
+    if (net) net.amountMinor += row.amountMinor
+    else nets.set(key, { group: row.group, amountMinor: row.amountMinor })
+  }
+  const totals = new Map<string, InOut>()
+  for (const { group, amountMinor } of nets.values()) {
+    if (!amountMinor) continue
+    const sum = totals.get(group) ?? { incomeMinor: 0, expenseMinor: 0 }
+    if (amountMinor > 0) sum.incomeMinor += amountMinor
+    else sum.expenseMinor -= amountMinor
+    totals.set(group, sum)
+  }
+  return totals
+}

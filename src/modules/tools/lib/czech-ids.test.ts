@@ -114,6 +114,13 @@ describe("checkBirthNumber", () => {
     expect(checkBirthNumber("780101/0021", TODAY)).toMatchObject({ status: "invalid", reason: expect.stringContaining("check digit") })
   })
 
+  it("allows the remainder-10 exception only for numbers issued until 1985", () => {
+    // 851231006 and 860101010 both leave remainder 10.
+    expect(checkBirthNumber("851231/0060", TODAY)).toMatchObject({ status: "valid", checksumException: true })
+    expect(checkBirthNumber("860101/0100", TODAY)).toMatchObject({ status: "invalid", reason: expect.stringContaining("until 1985") })
+    expect(checkBirthNumber("050101/0060", TODAY)).toMatchObject({ status: "invalid" })
+  })
+
   it("explains bad dates, lengths and check digits", () => {
     expect(checkBirthNumber("850315/1238", TODAY)).toMatchObject({ status: "invalid", reason: expect.stringContaining("check digit") })
     expect(checkBirthNumber("230229/0045", TODAY)).toMatchObject({ status: "invalid", reason: expect.stringContaining("February 2023") })
@@ -144,7 +151,9 @@ describe("checkBirthNumber", () => {
     for (const sample of samples) {
       const ours = checkBirthNumber(sample, TODAY)
       const lib = rodnecislo(sample)
-      const libOk = lib.isValid() && !(lib.year() < 2004 && Number(sample.slice(2, 4)) % 50 > 20)
+      // The library also takes the remainder-10 exception after 1985.
+      const lateException = sample.length === 10 && Number(sample) % 11 !== 0 && lib.year() > 1985
+      const libOk = lib.isValid() && !(lib.year() < 2004 && Number(sample.slice(2, 4)) % 50 > 20) && !lateException
       expect(ours.status === "valid", sample).toBe(libOk)
       if (ours.status === "valid") {
         expect(ours.birthDate).toEqual({ y: lib.year(), m: lib.month() + 1, d: lib.day() })

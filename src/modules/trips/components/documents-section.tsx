@@ -7,6 +7,7 @@ import { CheckCircle, IdentificationBadge, Pencil, Plus, TriangleAlertIcon, Warn
 import { NAV_FORWARD } from "@/components/motion"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import { cn } from "@/lib/utils"
 import { kindLabels } from "@/modules/documents/schema"
 import { formatDate } from "../lib/dates"
@@ -46,6 +47,7 @@ export function DocumentsSection({
   documentsAvailable: boolean
 }) {
   const [editing, setEditing] = useState(false)
+  useCloseOnHide(editing, () => setEditing(false))
   const ruleLine =
     check.months > 0
       ? `Passports and ID cards should stay valid until ${formatDate(check.validUntil)}: ${check.months} months after you return.`
@@ -157,7 +159,7 @@ function ChooseDialog({
           <DialogTitle>Documents for this trip</DialogTitle>
           <DialogDescription>Tap the ones you&apos;re taking.</DialogDescription>
         </DialogHeader>
-        <ul className="grid min-h-0 content-start gap-0.5 overflow-y-auto">
+        <ul className="grid min-h-0 grid-cols-1 content-start gap-0.5 overflow-y-auto">
           {options.length === 0 && <li className="text-meta text-muted-foreground">No documents yet. Add them in Documents first.</li>}
           {options.map((doc) => {
             const on = ids.has(doc.id)

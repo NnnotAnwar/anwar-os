@@ -31,7 +31,13 @@ export default function WarrantyPage({ params }: PageProps<"/app/warranties/[id]
 async function Detail({ params }: Pick<PageProps<"/app/warranties/[id]">, "params">) {
   const item = await getItem((await params).id)
   if (!item) notFound()
-  return <ItemView key={item.id} item={item} />
+  // Each link visit starts from the saved purchase: Next keeps a left page alive,
+  // so its fields (and any dialog left open) would show the last visit's values.
+  return (
+    <FreshEachVisit>
+      <ItemView key={item.id} item={item} />
+    </FreshEachVisit>
+  )
 }
 
 export async function generateEditMetadata({ params }: PageProps<"/app/warranties/[id]/edit">): Promise<Metadata> {
@@ -53,7 +59,13 @@ export function EditWarrantyPage({ params }: PageProps<"/app/warranties/[id]/edi
 async function Edit({ params }: Pick<PageProps<"/app/warranties/[id]/edit">, "params">) {
   const [item, budget] = await Promise.all([getItem((await params).id), hasModule("budget")])
   if (!item) notFound()
-  return <ItemForm key={item.id} item={item} today={item.today} budget={budget} />
+  // Each link visit starts from the saved purchase: Next keeps a left page alive,
+  // so its fields (and any dialog left open) would show the last visit's values.
+  return (
+    <FreshEachVisit>
+      <ItemForm key={item.id} item={item} today={item.today} budget={budget} />
+    </FreshEachVisit>
+  )
 }
 
 /** /app/warranties/new */

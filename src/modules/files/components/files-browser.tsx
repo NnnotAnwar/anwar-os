@@ -43,6 +43,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { removeWithUndo } from "@/lib/undo-toast"
+import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import { cn } from "@/lib/utils"
 import { itemHref, rawHref } from "../lib/links"
 import { ACCEPT, formatBytes } from "../lib/validation"
@@ -111,6 +112,10 @@ export function FilesBrowser({
   const [dropTarget, setDropTarget] = useState<string | null>(null)
   const removed = usePendingRemovals()
   const close = () => setDialog(null)
+  useCloseOnHide(dialog !== null || look !== null, () => {
+    setDialog(null)
+    setLook(null)
+  })
 
   // Next keeps a page you left alive, state and all: close Quick Look and any
   // dialog once the folder is hidden (Details in Quick Look, a link, Back), so

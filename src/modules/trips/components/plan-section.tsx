@@ -4,6 +4,7 @@ import { useState } from "react"
 import { CalendarDays, ExternalLink, MapPin, Plus } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { removeWithUndo } from "@/lib/undo-toast"
+import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import { cn } from "@/lib/utils"
 import { formatDay } from "../lib/dates"
 import { planByDay, timeLabel, type PlanItem } from "../lib/itinerary"
@@ -29,6 +30,7 @@ export function PlanSection({
   items: PlanItem[]
 }) {
   const [editor, setEditor] = useState<ItemEditor | null>(null)
+  useCloseOnHide(editor !== null, () => setEditor(null))
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const plan = planByDay(
     items.filter((i) => !hidden.has(i.id)),

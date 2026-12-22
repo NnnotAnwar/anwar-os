@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 
 // Without its own title the tab kept the app layout's "Today". (The docs only
 // promise metadata on the root not-found, but Next reads it from the nearest one.)
@@ -16,10 +17,10 @@ export default function AppNotFound() {
         <span className="md:hidden">Tap the search icon at the top to find what you were after.</span>
       </p>
       <div className="flex gap-2">
-        <Link href="/app" className={buttonVariants()}>
+        <Link href="/app" className={cn(buttonVariants(), "max-md:h-11")}>
           Go to Today
         </Link>
-        <Link href="/app/notes" className={buttonVariants({ variant: "outline" })}>
+        <Link href="/app/notes" className={cn(buttonVariants({ variant: "outline" }), "max-md:h-11")}>
           Open Notes
         </Link>
       </div>

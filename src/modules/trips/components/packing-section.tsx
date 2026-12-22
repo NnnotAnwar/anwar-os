@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { removeWithUndo } from "@/lib/undo-toast"
+import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import { cn } from "@/lib/utils"
 import { MAX_ITEM_CHARS, packingProgress, parseItems } from "../lib/packing"
 import type { PackingItem, PackingTemplate } from "../schema"
@@ -24,6 +25,7 @@ export function PackingSection({ tripId, items }: { tripId: string; items: Packi
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [text, setText] = useState("")
   const [templates, setTemplates] = useState(false)
+  useCloseOnHide(templates, () => setTemplates(false))
   const [pending, start] = useTransition()
   const shown = items.filter((i) => !hidden.has(i.id)).map((i) => ({ ...i, checked: ticks.get(i.id) ?? i.checked }))
   const progress = packingProgress(shown)
