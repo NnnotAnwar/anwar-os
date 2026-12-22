@@ -239,9 +239,15 @@ export function Chat(props: Props) {
     const next = { ...decisions, [card.id]: decision }
     setDecisions(next)
     if (cards.every((c) => next[c.id])) {
+      const shown = cards
       setCards([])
       pinned.current = true
-      void send({ decisions: next })
+      void send({ decisions: next }).then((accepted) => {
+        if (accepted) return
+        // Not sent (no connection, rate limit): the calls still wait on the server, so offer the cards again.
+        setCards((current) => (current.length ? current : shown))
+        setDecisions({})
+      })
     }
   }
 
