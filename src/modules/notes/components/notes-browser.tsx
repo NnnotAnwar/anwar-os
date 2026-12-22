@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react"
+import { safeAction } from "@/lib/optimistic"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -107,7 +108,7 @@ export function NotesBrowser({
       return next
     })
     startTransition(async () => {
-      const result = await pinNotes({ ids, pinned: value })
+      const result = await safeAction(() => pinNotes({ ids, pinned: value }))
       if (!result.ok) {
         setPinOverride((prev) => {
           const next = new Map(prev)

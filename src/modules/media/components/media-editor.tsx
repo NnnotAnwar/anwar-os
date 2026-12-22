@@ -1,6 +1,7 @@
 "use client"
 
 import { useRef, useState, useTransition } from "react"
+import { safeAction } from "@/lib/optimistic"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -636,7 +637,7 @@ function NowCard({ id, initial, status, kind }: { id: string; initial: boolean; 
   function change(next: boolean) {
     setOn(next)
     startTransition(async () => {
-      const result = await setMediaOnNow({ id, value: next })
+      const result = await safeAction(() => setMediaOnNow({ id, value: next }))
       if (!result.ok) {
         setOn(!next)
         toast.error(result.error)

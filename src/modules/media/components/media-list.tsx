@@ -1,6 +1,7 @@
 "use client"
 
 import { useRef, useState, useTransition } from "react"
+import { safeAction } from "@/lib/optimistic"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -127,7 +128,7 @@ function MediaCard({
 
   function move(status: MediaStatus, message: string) {
     startTransition(async () => {
-      const result = await setMediaStatus({ id: item.id, status })
+      const result = await safeAction(() => setMediaStatus({ id: item.id, status }))
       if (!result.ok) return void toast.error(result.error)
       onChange(result.item)
       // Starting a finished item again clears its finish date; the server keeps it in the notes.
@@ -145,7 +146,7 @@ function MediaCard({
   function nextEp() {
     const next = nextEpisode(item)
     startTransition(async () => {
-      const result = await setMediaProgress({ id: item.id, ...next })
+      const result = await safeAction(() => setMediaProgress({ id: item.id, ...next }))
       if (!result.ok) return void toast.error(result.error)
       onChange(result.item)
     })
