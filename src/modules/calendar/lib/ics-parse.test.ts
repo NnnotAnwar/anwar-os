@@ -170,6 +170,41 @@ describe("parseIcs", () => {
     ])
   })
 
+  it("reads Outlook's Windows zone names and other non-IANA TZIDs through their VTIMEZONE", () => {
+    const vtimezone = (tzid: string, std: string, dst: string | null, extra: string[] = []) => [
+      "BEGIN:VTIMEZONE",
+      `TZID:${tzid}`,
+      ...extra,
+      "BEGIN:STANDARD",
+      "DTSTART:16010101T030000",
+      `TZOFFSETFROM:${dst ?? std}`,
+      `TZOFFSETTO:${std}`,
+      "END:STANDARD",
+      ...(dst ? ["BEGIN:DAYLIGHT", "DTSTART:16010101T020000", `TZOFFSETFROM:${std}`, `TZOFFSETTO:${dst}`, "END:DAYLIGHT"] : []),
+      "END:VTIMEZONE",
+    ]
+    const at = (uid: string, tzid: string) => ["BEGIN:VEVENT", `UID:${uid}`, `DTSTART;TZID="${tzid}":20260115T090000`, "END:VEVENT"]
+    const text = cal(
+      ...vtimezone("Eastern Standard Time", "-0500", "-0400"),
+      ...vtimezone("Custom Kazakh", "+0500", null),
+      ...vtimezone("Lightning zone", "-0800", "-0700", ["X-LIC-LOCATION:America/Los_Angeles"]),
+      ...at("ny", "Eastern Standard Time"),
+      ...at("almaty", "Custom Kazakh"),
+      ...at("la", "Lightning zone"),
+      ...at("moz", "/mozilla.org/20050126_1/Asia/Tokyo"),
+      ...at("unknown", "Nowhere Standard Time"),
+    )
+    const byUid = Object.fromEntries(parseIcs(text, TZ).events.map((e) => [e.uid, [e.start.toISOString(), e.timezone]]))
+    expect(byUid).toEqual({
+      ny: ["2026-01-15T14:00:00.000Z", "America/New_York"],
+      almaty: ["2026-01-15T04:00:00.000Z", expect.any(String)],
+      la: ["2026-01-15T17:00:00.000Z", "America/Los_Angeles"],
+      moz: ["2026-01-15T00:00:00.000Z", "Asia/Tokyo"],
+      // Nothing to go on: the owner's zone, as before.
+      unknown: ["2026-01-15T08:00:00.000Z", TZ],
+    })
+  })
+
   it("stops at the limit", () => {
     const many = Array.from({ length: 5 }, (_, i) => `BEGIN:VEVENT\r\nUID:${i}\r\nDTSTART:2026010${i + 1}T100000Z\r\nEND:VEVENT`)
     expect(parseIcs(cal(...many), TZ, 3).events).toHaveLength(3)

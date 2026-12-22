@@ -4,7 +4,8 @@
 // subscriptions.ts. RFC 5545, the parts calendar feeds actually use:
 //
 //   - lines unfolded, TEXT values unescaped;
-//   - DTSTART/DTEND as UTC (…Z), with TZID (a wall-clock time in that zone),
+//   - DTSTART/DTEND as UTC (…Z), with TZID (a wall-clock time in that zone;
+//     a Windows or other non-IANA TZID through its VTIMEZONE, ics-zones.ts),
 //     floating (no zone: read in the owner's zone) or VALUE=DATE (all day);
 //     DURATION when there's no DTEND;
 //   - RRULE kept when the calendar's own recurrence subset understands it
@@ -15,6 +16,7 @@
 //     invite) those instances are skipped and the master stands in;
 //   - cancelled events are skipped.
 
+import { parseOffset, resolveTzid, type VTimezone } from "./ics-zones"
 import { expandEvent, formatRRule, parseRRule } from "./recurrence"
 import { isValidTimeZone, zonedToUtc } from "./zoned"
 
@@ -127,26 +129,52 @@ export function parseIcs(text: string, ownerZone: string, limit = 5000, now: Dat
   const components: Property[][] = []
   let current: Property[] | null = null
   let depth = 0 // nested components inside a VEVENT (VALARM)
+  // VTIMEZONE blocks, by TZID: what a non-IANA TZID means (ics-zones.ts).
+  const vtimezones = new Map<string, VTimezone>()
+  let zone: (VTimezone & { tzid: string | null }) | null = null
+  let zonePart: "standard" | "daylight" | null = null
 
   for (const line of lines) {
     const prop = parseProperty(line)
     if (!prop) continue
+    const value = prop.value.trim().toUpperCase()
     if (prop.name === "BEGIN") {
-      if (prop.value.toUpperCase() === "VEVENT" && !current) current = []
+      if (value === "VEVENT" && !current && !zone) current = []
       else if (current) depth++
+      else if (value === "VTIMEZONE") zone = { tzid: null, location: null, standard: null, daylight: null }
+      else if (zone && (value === "STANDARD" || value === "DAYLIGHT")) zonePart = value === "STANDARD" ? "standard" : "daylight"
       continue
     }
     if (prop.name === "END") {
       if (current && depth > 0) depth--
-      else if (current && prop.value.toUpperCase() === "VEVENT") {
+      else if (current && value === "VEVENT") {
         components.push(current)
         current = null
-      }
+      } else if (zone && value === "VTIMEZONE") {
+        if (zone.tzid) vtimezones.set(zone.tzid, zone)
+        zone = null
+      } else if (zone) zonePart = null
       continue
     }
     if (current) {
       if (depth === 0) current.push(prop)
+    } else if (zone) {
+      if (prop.name === "TZID") zone.tzid = prop.value.trim()
+      else if (prop.name === "X-LIC-LOCATION") zone.location = prop.value.trim()
+      else if (prop.name === "TZOFFSETTO" && zonePart) zone[zonePart] = parseOffset(prop.value)
     } else if (prop.name === "X-WR-CALNAME" && !name) name = clip(unescapeText(prop.value).trim(), 80) || null
+  }
+
+  // A TZID Intl doesn't know (Outlook's "W. Europe Standard Time"…) becomes one it does.
+  const resolved = new Map<string, string | null>()
+  for (const props of components) {
+    for (const prop of props) {
+      const tzid = prop.params.TZID
+      if (!tzid || isValidTimeZone(tzid)) continue
+      if (!resolved.has(tzid)) resolved.set(tzid, resolveTzid(tzid, vtimezones.get(tzid), ownerZone, (now ?? new Date()).getUTCFullYear()))
+      const iana = resolved.get(tzid)
+      if (iana) prop.params.TZID = iana
+    }
   }
 
   // Changed single instances, by their series' UID and the start they replace.
