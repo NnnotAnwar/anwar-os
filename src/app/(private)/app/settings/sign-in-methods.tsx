@@ -105,7 +105,7 @@ function ReauthNotice() {
     <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg bg-muted/60 p-3">
       <Lock className="size-4 shrink-0 text-muted-foreground" />
       <p className="min-w-0 flex-1 text-meta text-muted-foreground">
-        To add or remove a passkey, change Google or turn off two-factor, confirm it&apos;s you first.
+        To change how you sign in, confirm it&apos;s you first.
       </p>
       <Button size="lg" className="h-11 md:h-9" onClick={() => startTransition(async () => void reportFailure(await safeAction(confirmIdentity)))} disabled={pending}>
         Confirm it&apos;s you
