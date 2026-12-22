@@ -38,7 +38,6 @@ export function QuickNote() {
   if (visit !== bfcacheId) {
     setVisit(bfcacheId)
     if (saved) {
-      noteId.current = null
       setTitle("")
       setBody("")
       setSaved(null)
@@ -63,6 +62,8 @@ export function QuickNote() {
         return
       }
       haptic("success")
+      // The next note gets its own id (a retry of this one kept it).
+      noteId.current = null
       setSaved({ id: result.id, title: finalTitle })
     })
   }
