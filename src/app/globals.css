@@ -115,8 +115,10 @@
      this). Toasts and the bulk-action bar float above it. */
   --tab-bar-height: 3.375rem;
 
-  /* Toasts clear the home indicator, and the phone tab bar where there is one. */
-  --toast-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  /* Toasts clear the home indicator, and the phone tab bar where there is one.
+     Inside Telegram's full-screen WebView env() can be 0, so its own inset
+     (unset elsewhere) counts too. */
+  --toast-bottom: calc(1rem + max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px)));
 
   --canvas-from: #f8f7fc;
   --canvas-via: #f5f4f9;
