@@ -11,7 +11,7 @@ import { addWatch } from "../server-actions"
 import { AlertModePicker } from "./alert-mode-picker"
 
 /** Paste a product link, pick when to hear about it, Watch. The first check runs on the server right away. */
-export function AddWatchForm({ autoFocus, full }: { autoFocus?: boolean; full: boolean }) {
+export function AddWatchForm({ asked, autoFocus, full }: { asked: boolean; autoFocus?: boolean; full: boolean }) {
   const router = useRouter()
   const input = useRef<HTMLInputElement>(null)
   const [url, setUrl] = useState("")
@@ -19,12 +19,15 @@ export function AddWatchForm({ autoFocus, full }: { autoFocus?: boolean; full: b
   const [target, setTarget] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
-  // Focus per visit (bfcacheId), not per mount: the page stays alive, so
-  // "Watch a price" from the + menu (?add=1) the second time, or while the
-  // page was already showing, left the field unfocused.
-  const visit = `${router.bfcacheId}|${autoFocus}`
+  // Focus per visit (bfcacheId) and per ?add=1 ("Watch a price" in the + menu),
+  // not per mount: the page stays alive, so coming back to it, or asking again
+  // while it was showing, left the field unfocused.
+  const visit = `${router.bfcacheId}|${asked}`
   useEffect(() => {
-    if (autoFocus) input.current?.focus()
+    if (!asked && !autoFocus) return
+    input.current?.focus()
+    // Drop ?add so the next "Watch a price" changes the address again (and a reload doesn't count as asking).
+    if (asked) router.replace("/app/prices", { scroll: false })
     // Run when the visit changes, not on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visit])
