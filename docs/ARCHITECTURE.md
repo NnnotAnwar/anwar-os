@@ -153,9 +153,11 @@ secret and are off (404) without it.
   or links by email. 2FA is still enforced after it (an after-hook on the OAuth
   callback, since the 2FA plugin only guards password routes). ID-token sign-in is
   closed.
-- **Recent sign-in:** adding a passkey or connecting/disconnecting Google needs a
-  session younger than one hour (`session.freshAge`); Settings offers "Confirm it's
-  you" (sign out and back in).
+- **Recent sign-in:** adding or removing a passkey, connecting/disconnecting Google,
+  turning 2FA off, reading the TOTP secret, new backup codes and a password change
+  need a session younger than one hour (`session.freshAge`), on Better Auth's own
+  `/api/auth/*` routes too (`FRESH_SESSION_PATHS` in `src/lib/auth-config.ts`);
+  Settings offers "Confirm it's you" (sign out and back in).
 - **Sign-up disabled.** The owner is created by `pnpm owner:create` (as in phase 0).
   `user.role` ∈ `owner | demo | user`, writable only by the server.
 - **Demo mode (later):** Better Auth `anonymous` plugin creates throwaway users with

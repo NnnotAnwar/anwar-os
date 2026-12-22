@@ -13,6 +13,8 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/app/files/fi
   const { id } = await ctx.params
   const viewer = await getViewer()
   if (!viewer) return new Response("Sign in to open files.", { status: 401 })
+  // An owner-only module (manifest access): a route handler skips the app's module gate, so it checks itself.
+  if (viewer.role !== "owner") return new Response("Not found", { status: 404 })
   if (!z.uuid().safeParse(id).success) return new Response("Not found", { status: 404 })
 
   try {

@@ -5,7 +5,8 @@ import { modulesFor, type ModuleManifest, type SearchHit } from "@/core/module"
 import { rankGroups, rankHits, SEARCH_LIMITS, SEARCH_MAX_QUERY, type SearchGroup, type SearchResponse } from "@/core/search-rank"
 import { modules as registry } from "@/modules/_registry"
 
-const queryInput = z.string().trim().min(1).max(SEARCH_MAX_QUERY)
+// NUL characters are dropped: Postgres text can't hold one, and every provider would fail.
+const queryInput = z.string().transform((s) => s.replaceAll("\0", "")).pipe(z.string().trim().min(1).max(SEARCH_MAX_QUERY))
 
 /** A module slower than this is left out of the answer (and listed in `failed`). */
 const PROVIDER_TIMEOUT_MS = 4000

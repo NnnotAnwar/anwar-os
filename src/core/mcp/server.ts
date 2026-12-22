@@ -5,6 +5,7 @@ import { ApiError, apiRoute, jsonError, type ApiContext } from "@/core/api-token
 import { canWrite } from "@/core/api-tokens/token"
 import { requireViewer } from "@/core/auth"
 import { modulesFor } from "@/core/module"
+import { readBodyText } from "@/lib/read-body"
 import { modules } from "@/modules/_registry"
 import { callsTool, finishReply } from "./reply"
 import { generateTools, resultText, type ToolSource, type ToolSpec } from "./tools"
@@ -85,13 +86,24 @@ export async function buildMcpServer(authInfo: AuthInfo | undefined): Promise<Mc
   return server
 }
 
+const MAX_BODY_BYTES = 1024 * 1024
+
 const handler = createMcpHandler(({ authInfo }) => buildMcpServer(authInfo), {
   legacy: "stateless",
-  maxRequestBodySize: 1024 * 1024,
+  maxRequestBodySize: MAX_BODY_BYTES,
   onerror: (error) => console.warn("mcp:", error.message),
 })
 
-async function serve({ request, token }: ApiContext): Promise<Response> {
+async function serve({ request: received, token }: ApiContext): Promise<Response> {
+  // Read once, capped: callsTool() below would otherwise buffer a body of any
+  // size before the SDK's own limit gets a look at it.
+  let request = received
+  if (received.method === "POST") {
+    const body = await readBodyText(received, MAX_BODY_BYTES)
+    if (body === null) throw new ApiError(413, "too_large", "The request is too large.")
+    // Built from its parts: Next's request object can't be passed to new Request().
+    request = new Request(received.url, { method: "POST", headers: received.headers, body, signal: received.signal })
+  }
   const authInfo: AuthInfo = {
     token: token.id,
     clientId: token.id,

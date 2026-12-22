@@ -156,6 +156,12 @@ describe("runSearch as the owner", () => {
     )
   })
 
+  it("ignores a NUL character in the query instead of failing every module", async () => {
+    const { groups, failed } = await search(`${marker.slice(0, 4)}\0${marker.slice(4)}`)
+    expect(failed).toEqual([])
+    expect(groups.length).toBeGreaterThan(0)
+  })
+
   it("never lists another user's published rows", async () => {
     const { groups } = await search(marker)
     const links = groups.find((g) => g.moduleId === "links")!.hits.map((h) => h.title)

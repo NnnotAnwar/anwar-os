@@ -2,7 +2,7 @@
 // limiter running on it. Keys are unique per run, so parallel runs don't meet.
 import { randomBytes } from "node:crypto"
 import { afterAll, describe, expect, it } from "vitest"
-import { consumeRateLimit, pruneRateLimits } from "../../src/lib/rate-limit"
+import { consumeRateLimit, pruneRateLimits, SIGN_IN_LIMITS } from "../../src/lib/rate-limit"
 import { Browser, createUser, openDatabases, testAuth } from "./support/auth-harness"
 
 const { admin, app, db } = openDatabases()
@@ -79,6 +79,31 @@ describe("Better Auth's limiter on Postgres", () => {
     const rows = await admin`select count from auth.rate_limit where key = ${`auth-api:${ip}|/sign-in/email`}`
     expect(rows[0]?.count).toBeGreaterThanOrEqual(4)
     await admin`delete from auth.rate_limit where key like ${`auth-api:%${ip}%`} or key like ${`auth-api:%${other.ip}%`}`
+  })
+
+  it("counts password sign-ins over HTTP against the account, from every address", async () => {
+    const owner = await createUser(admin, "rate-limit-account")
+    users.push(owner.id)
+    const key = `sign-in:account:${owner.email.toLowerCase()}`
+    // One attempt per address: the per-address rule never trips.
+    const statuses = []
+    for (let i = 0; i < SIGN_IN_LIMITS.account.max + 1; i++) {
+      statuses.push(await wrongPassword(limited, `100.${64 + (parseInt(run, 16) % 60)}.7.${i + 1}`, owner.email.toUpperCase()))
+    }
+    expect(statuses.slice(0, -1).every((s) => s === 401)).toBe(true)
+    expect(statuses.at(-1)).toBe(429)
+    // Even the right password waits now, as it does in the sign-in form.
+    const ok = await new Browser(`100.${64 + (parseInt(run, 16) % 60)}.7.250`).request(limited, "/sign-in/email", {
+      body: { email: owner.email, password: owner.password },
+    })
+    expect(ok.status).toBe(429)
+
+    // auth.api calls (the sign-in form's server action counts those itself) aren't counted twice.
+    const [before] = await admin`select count from auth.rate_limit where key = ${key}`
+    await limited.api.signInEmail({ body: { email: owner.email, password: "wrong password!!" }, headers: new Headers() }).catch(() => null)
+    const [after] = await admin`select count from auth.rate_limit where key = ${key}`
+    expect(after!.count).toBe(before!.count)
+    await admin`delete from auth.rate_limit where key = ${key} or key like ${`auth-api:100.${64 + (parseInt(run, 16) % 60)}.7.%`}`
   })
 
   it("is off unless asked for, whatever NODE_ENV says", async () => {

@@ -9,11 +9,16 @@ import { isSessionFresh } from "@/core/api-tokens/server"
 import { db } from "@/db"
 import { auth } from "@/lib/auth"
 import { readAuthEnv } from "@/lib/auth-config"
+import { mfaFailure, normalizeMfaCode } from "@/lib/mfa-code"
 import { clientIp, consumeRateLimit, retryMessage, SIGN_IN_LIMITS, type RateRule } from "@/lib/rate-limit"
 import { safeNext } from "@/lib/safe-next"
 
-/** `email` comes back on a failed sign-in: React empties the form after every submit, so the field refills from it. */
-export type AuthFormState = { error?: string; email?: string }
+/**
+ * `email` comes back on a failed sign-in: React empties the form after every
+ * submit, so the field refills from it. `expired`: the 2FA step timed out, only
+ * a new sign-in helps.
+ */
+export type AuthFormState = { error?: string; email?: string; expired?: boolean }
 
 /**
  * A new or ended session changes what every private page shows (including
@@ -90,7 +95,7 @@ export async function verifyMfa(_prev: AuthFormState, formData: FormData): Promi
   const parsed = mfaInput.safeParse(Object.fromEntries(formData))
   if (!parsed.success) return { error: parsed.error.issues[0]?.message }
 
-  const { code } = parsed.data
+  const code = normalizeMfaCode(parsed.data.code)
   const requestHeaders = await headers()
   const limited = await overLimit([[`mfa:ip:${clientIp(requestHeaders)}`, SIGN_IN_LIMITS.mfa]])
   if (limited) return { error: limited }
@@ -101,8 +106,8 @@ export async function verifyMfa(_prev: AuthFormState, formData: FormData): Promi
     } else {
       await auth.api.verifyBackupCode({ body: { code }, headers: requestHeaders })
     }
-  } catch {
-    return { error: "That code didn't work. Wait for the next one or use a backup code." }
+  } catch (error) {
+    return mfaFailure(error)
   }
   dropCachedPages()
   redirect(safeNext(parsed.data.next))
@@ -142,7 +147,8 @@ export async function startTwoFactorSetup(rawPassword: string): Promise<EnrollRe
   }
 }
 
-export async function confirmTwoFactorSetup(code: string): Promise<{ ok: boolean; error?: string }> {
+export async function confirmTwoFactorSetup(typed: string): Promise<{ ok: boolean; error?: string }> {
+  const code = normalizeMfaCode(typed)
   if (!/^\d{6}$/.test(code)) return { ok: false, error: "Enter the 6-digit code." }
   try {
     await auth.api.verifyTOTP({ body: { code }, headers: await headers() })

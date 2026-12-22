@@ -8,7 +8,7 @@ import { nextCookies } from "better-auth/next-js"
 import { twoFactor } from "better-auth/plugins"
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js"
 import * as schema from "@/db/schema"
-import { postgresRateLimitStorage } from "@/lib/rate-limit"
+import { consumeRateLimit, postgresRateLimitStorage, retryMessage, SIGN_IN_LIMITS } from "@/lib/rate-limit"
 import { safeNext } from "@/lib/safe-next"
 import { telegramBotsFromEnv, type TelegramBot } from "@/lib/telegram-init-data"
 import { telegramSignIn } from "@/lib/telegram-sign-in"
@@ -33,6 +33,21 @@ import { telegramSignIn } from "@/lib/telegram-sign-in"
 
 /** How recent the sign-in must be to add or remove a sign-in method. */
 export const FRESH_AGE_SECONDS = 60 * 60
+
+/**
+ * Better Auth routes that change (or reveal) how the owner signs in, and that
+ * don't check the session's age themselves: linking Google, removing a
+ * passkey, reading the TOTP secret, new backup codes, turning 2FA off, a new
+ * password. A stolen session, even with the password, mustn't reach them.
+ */
+const FRESH_SESSION_PATHS: ReadonlySet<string> = new Set([
+  "/link-social",
+  "/passkey/delete-passkey",
+  "/two-factor/get-totp-uri",
+  "/two-factor/generate-backup-codes",
+  "/two-factor/disable",
+  "/change-password",
+])
 
 export type AuthEnv = {
   secret?: string
@@ -168,15 +183,26 @@ export function createAuth(db: PostgresJsDatabase<typeof schema>, env: AuthEnv) 
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
-        const body = ctx.body as { idToken?: unknown } | undefined
+        const body = ctx.body as { idToken?: unknown; email?: unknown } | undefined
+        // Better Auth limits /sign-in/email per address only; a guesser with many
+        // addresses also meets the per-account limit the sign-in form keeps
+        // (same key). Only for HTTP requests: the form's server action calls
+        // auth.api (no request) and has counted the attempt already.
+        if (ctx.path === "/sign-in/email" && ctx.request && env.rateLimit && typeof body?.email === "string") {
+          const { allowed, retryAfter } = await consumeRateLimit(db, `sign-in:account:${body.email.toLowerCase()}`, SIGN_IN_LIMITS.account)
+          if (!allowed) {
+            throw new APIError("TOO_MANY_REQUESTS", { code: "TOO_MANY_ATTEMPTS", message: retryMessage(retryAfter) })
+          }
+        }
         // ID-token sign-in (One Tap) would bypass the redirect flow and the 2FA
         // step enforced below; it isn't used here, so it's closed.
         if ((ctx.path === "/sign-in/social" || ctx.path === "/link-social") && body?.idToken) {
           throw new APIError("BAD_REQUEST", { code: "ID_TOKEN_DISABLED", message: "ID token sign-in is disabled." })
         }
-        // Linking an account is a sign-in method change: it needs a recent sign-in.
+        // Changing how you sign in needs a recent sign-in, here as in Settings'
+        // server actions: these routes are reachable directly with the cookie.
         // (No session at all is left to the endpoint, which answers 401.)
-        if (ctx.path === "/link-social") {
+        if (FRESH_SESSION_PATHS.has(ctx.path)) {
           const current = await getSessionFromCtx(ctx)
           const age = current ? Date.now() - new Date(current.session.createdAt).getTime() : 0
           if (age >= FRESH_AGE_SECONDS * 1000) {

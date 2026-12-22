@@ -423,4 +423,26 @@ describe("MCP server at /api/mcp", () => {
     const ok = await mcpRoute(request("POST", "/api/mcp", { token: aliceWrite.token, body: init, type: "application/json", headers }))
     expect(ok.status).toBe(200)
   })
+
+  it("refuses a body over 1 MB sent without Content-Length, before reading all of it", async () => {
+    let pulled = 0
+    const chunk = new TextEncoder().encode("a".repeat(64 * 1024))
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        // 8 MB in all, unless the reader stops early.
+        if (pulled++ < 128) controller.enqueue(chunk)
+        else controller.close()
+      },
+    })
+    const response = await mcpRoute(
+      new Request(`${SITE}/api/mcp`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${aliceWrite.token}`, "content-type": "application/json", "x-forwarded-for": "198.51.100.251" },
+        body,
+        duplex: "half",
+      } as RequestInit),
+    )
+    expect(response.status).toBe(413)
+    expect(pulled).toBeLessThan(40)
+  })
 })

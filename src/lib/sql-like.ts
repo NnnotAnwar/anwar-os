@@ -3,10 +3,11 @@ import { sql, type SQL, type SQLWrapper } from "drizzle-orm"
 /**
  * A `%…%` pattern for ILIKE that matches `text` literally: `%`, `_` and `\` in
  * user input are escaped instead of acting as wildcards. The value itself is
- * always sent as a bound parameter, never spliced into SQL.
+ * always sent as a bound parameter, never spliced into SQL. NUL characters are
+ * dropped: Postgres text can't hold one, and the query would fail instead.
  */
 export function likeContains(text: string) {
-  return `%${text.replace(/[\\%_]/g, "\\$&")}%`
+  return `%${text.replaceAll("\0", "").replace(/[\\%_]/g, "\\$&")}%`
 }
 
 /**

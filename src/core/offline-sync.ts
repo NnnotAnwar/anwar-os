@@ -4,6 +4,7 @@ import { z } from "zod"
 import { getViewer, type Viewer } from "@/core/auth"
 import { runModuleAction } from "@/core/module-actions"
 import { isOutboxKind, type OutboxKind } from "@/lib/offline/outbox"
+import { readBodyText } from "@/lib/read-body"
 import { checkSameOrigin } from "@/lib/same-origin"
 import { captureDay } from "@/lib/offline/capture-day"
 import { BudgetInputError } from "@/modules/budget/schema"
@@ -102,10 +103,8 @@ function pgCode(error: unknown): string | undefined {
 }
 
 async function readJson(request: Request): Promise<{ ok: true; body: unknown } | { ok: false; response: Response }> {
-  const declared = Number(request.headers.get("content-length") ?? 0)
-  if (declared > MAX_BODY_BYTES) return { ok: false, response: json({ error: "too_large", message: "That's too long to sync." }, 413) }
-  const text = await request.text()
-  if (Buffer.byteLength(text) > MAX_BODY_BYTES) return { ok: false, response: json({ error: "too_large", message: "That's too long to sync." }, 413) }
+  const text = await readBodyText(request, MAX_BODY_BYTES)
+  if (text === null) return { ok: false, response: json({ error: "too_large", message: "That's too long to sync." }, 413) }
   try {
     return { ok: true, body: JSON.parse(text) }
   } catch {
