@@ -252,6 +252,22 @@ describe("Awesome-CV", () => {
 })
 
 describe("Jake's original order and plain article files", () => {
+  it("swaps a date range that runs backwards and says so on the entry", () => {
+    const cv = parseLatexResume(String.raw`
+\begin{document}
+\section{Experience}
+\resumeSubheading{Acme s.r.o.}{Mar 2023 -- Jun 2021}{Frontend developer}{Prague}
+\section{Education}
+\resumeSubheading{Charles University}{Prague}{Bachelor of Science}{2022 -- 2019}
+\end{document}`)
+    const [job] = cv.entries.filter((e) => e.kind === "experience")
+    expect(job!.fields).toMatchObject({ startOn: "2021-06", endOn: "2023-03" })
+    expect(job!.notes).toContain("The dates “Mar 2023 – Jun 2021” run backwards, so they were swapped; check them in the editor.")
+    const [school] = cv.entries.filter((e) => e.kind === "education")
+    expect(school!.fields).toMatchObject({ startOn: "2019-01", endOn: "2022-01" })
+    expect(school!.notes.some((n) => n.includes("run backwards"))).toBe(true)
+  })
+
   it("puts the role first when the bold line reads like a job title", () => {
     const cv = parseLatexResume(String.raw`
 \newcommand{\resumeSubheading}[4]{\item\textbf{#1} & #2 \\ \textit{#3} & #4}

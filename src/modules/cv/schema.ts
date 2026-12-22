@@ -19,6 +19,14 @@ const month = z
 
 const text = (max: number, message: string) => z.string().trim().max(max, message)
 
+export const END_BEFORE_START = "The end date can't be before the start date."
+
+/** An end month, when both are set, on or after the start month ("2024-09" or "2024-09-01"; empty = not set). */
+export function datesInOrder({ startOn, endOn }: { startOn?: string | null; endOn?: string | null }) {
+  if (!startOn || !endOn) return true
+  return endOn.slice(0, 7) >= startOn.slice(0, 7)
+}
+
 const contact = z.object({
   label: text(40, "Keep contact labels under 40 characters."),
   value: text(200, "Keep contact values under 200 characters.").min(1, "Each contact needs a value."),
@@ -50,7 +58,7 @@ export const experienceFields = z.object({
   endOn: month,
   description: text(4000, "Keep the description under 4000 characters."),
   isPublic: z.boolean(),
-})
+}).refine(datesInOrder, { message: END_BEFORE_START, path: ["endOn"] })
 
 export const educationFields = z.object({
   institution: text(160, "Keep the institution under 160 characters.").min(1, "Add the school or university."),
@@ -60,7 +68,7 @@ export const educationFields = z.object({
   endOn: month,
   description: text(4000, "Keep the description under 4000 characters."),
   isPublic: z.boolean(),
-})
+}).refine(datesInOrder, { message: END_BEFORE_START, path: ["endOn"] })
 
 export const skillFields = z.object({
   name: text(80, "Keep the skill under 80 characters.").min(1, "Name the skill."),

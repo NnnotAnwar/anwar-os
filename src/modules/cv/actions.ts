@@ -165,7 +165,7 @@ export const actions = droppingPublicCache([PUBLIC_CV_TAG], {
   }),
   saveEntry: defineAction({
     description:
-      "Add (id null) or replace one CV entry. kind is experience (role, organization, location, startOn, endOn — YYYY-MM, endOn empty while current — description), education (institution, degree, …), skills (name, category) or languages (name, level). New entries go to the end of their section.",
+      "Add (id null) or replace one CV entry. kind is experience (role, organization, location, startOn, endOn — YYYY-MM, endOn empty while current and never before startOn — description), education (institution, degree, …), skills (name, category) or languages (name, level). New entries go to the end of their section.",
     kind: "write",
     input: saveEntryInput,
     handler: ({ kind, id, fields }): Promise<{ id: string; updatedAt: string }> =>

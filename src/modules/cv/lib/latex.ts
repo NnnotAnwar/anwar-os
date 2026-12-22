@@ -621,6 +621,12 @@ function parseResume(source: string): ParsedResume {
       return { startOn: "", endOn: "" }
     }
     if (range.yearOnly) notes.push("Only the year is given, so the month is set to January.")
+    // A range that runs backwards ("2023 – 2021") is a slip: keep both dates, the earlier one first.
+    // Clearing the end instead would show a finished job as ongoing.
+    if (range.startOn && range.endOn && range.endOn < range.startOn) {
+      notes.push(`The dates “${text.trim()}” run backwards, so they were swapped; check them in the editor.`)
+      return { startOn: range.endOn, endOn: range.startOn }
+    }
     return { startOn: range.startOn, endOn: range.endOn }
   }
 
