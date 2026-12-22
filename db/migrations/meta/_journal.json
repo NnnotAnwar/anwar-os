@@ -736,6 +736,20 @@
       "when": 1797900628095,
       "tag": "0104_tax_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1797903220650,
+      "tag": "0105_weather_alerts",
+      "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1797903224206,
+      "tag": "0106_weather_alerts_rls",
+      "breakpoints": true
     }
   ]
 }
