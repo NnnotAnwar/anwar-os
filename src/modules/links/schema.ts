@@ -61,6 +61,23 @@ export function fallbackTitle(url: string) {
   }
 }
 
+/**
+ * What "fetch again" writes over a saved link: what the page gives now, but
+ * never a blank over something it had (a description typed in the editor, the
+ * icon), when the page answers without it this time (a bot wall, an outage page).
+ */
+export function refreshedMetadata(
+  link: { title: string; description: string; site_name: string; favicon_url: string },
+  meta: { title: string; description: string; siteName: string; faviconUrl: string },
+) {
+  return {
+    title: meta.title || link.title,
+    description: meta.description || link.description,
+    siteName: meta.siteName || link.site_name,
+    faviconUrl: meta.faviconUrl || link.favicon_url,
+  }
+}
+
 const urlField = z
   .string()
   .max(2100, "That URL is too long. Use a shorter link.")

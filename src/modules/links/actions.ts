@@ -13,6 +13,7 @@ import {
   linkIdInput,
   listLinksInput,
   noInput,
+  refreshedMetadata,
   restoreLinkInput,
   setLinkFlagsInput,
   updateLinkInput,
@@ -217,12 +218,7 @@ export const actions = droppingPublicCache([], {
       return asViewer(async (tx) => {
         const [row] = await tx
           .update(linksLinks)
-          .set({
-            title: meta.title || link.title,
-            description: meta.description,
-            siteName: meta.siteName,
-            faviconUrl: meta.faviconUrl,
-          })
+          .set(refreshedMetadata(link, meta))
           .where(and(mine, eq(linksLinks.id, id)))
           .returning(columns)
         return row ? toLink(row) : null

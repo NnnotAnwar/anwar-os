@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { createLinkInput, domainOf, fallbackTitle, normalizeTag, normalizeUrl, parseTags } from "./schema"
+import { createLinkInput, domainOf, fallbackTitle, normalizeTag, normalizeUrl, parseTags, refreshedMetadata } from "./schema"
 
 describe("normalizeUrl", () => {
   it.each([
@@ -53,6 +53,28 @@ describe("createLinkInput", () => {
       note: "",
       isPublic: false,
       readLater: false,
+    })
+  })
+})
+
+describe("refreshedMetadata", () => {
+  const link = { title: "Saved title", description: "My own words", site_name: "Example", favicon_url: "https://example.com/icon.png" }
+
+  it("takes what the page gives now", () => {
+    expect(refreshedMetadata(link, { title: "New", description: "New text", siteName: "Ex", faviconUrl: "https://example.com/new.png" })).toEqual({
+      title: "New",
+      description: "New text",
+      siteName: "Ex",
+      faviconUrl: "https://example.com/new.png",
+    })
+  })
+
+  it("keeps what the link had when the page answers without it", () => {
+    expect(refreshedMetadata(link, { title: "", description: "", siteName: "", faviconUrl: "" })).toEqual({
+      title: "Saved title",
+      description: "My own words",
+      siteName: "Example",
+      faviconUrl: "https://example.com/icon.png",
     })
   })
 })
