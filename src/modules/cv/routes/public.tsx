@@ -101,7 +101,8 @@ function NotPublished() {
 
 function SheetSkeleton() {
   return (
-    <div className="glass mx-auto grid w-full max-w-3xl gap-6 rounded-xl p-8" aria-hidden>
+    // One shrinkable column, so the bars' max-w-full holds inside the card on a 360 px phone.
+    <div className="glass mx-auto grid w-full max-w-3xl grid-cols-1 gap-6 rounded-xl p-8" aria-hidden>
       <Skeleton className="h-9 w-64" />
       <Skeleton className="h-4 w-80 max-w-full" />
       <Skeleton className="h-16 w-full" />
