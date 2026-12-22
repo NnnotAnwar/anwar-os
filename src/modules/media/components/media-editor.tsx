@@ -633,6 +633,12 @@ function Lookup({ kind, onPick }: { kind: MediaKind; onPick: (candidate: MediaCa
 function NowCard({ id, initial, status, kind }: { id: string; initial: boolean; status: MediaStatus; kind: MediaKind }) {
   const [on, setOn] = useState(initial)
   const [pending, startTransition] = useTransition()
+  // The switch follows a change made elsewhere (MCP, the list) that comes back with the page.
+  const [seen, setSeen] = useState(initial)
+  if (initial !== seen) {
+    setSeen(initial)
+    setOn(initial)
+  }
 
   function change(next: boolean) {
     setOn(next)

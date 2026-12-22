@@ -88,6 +88,11 @@ export function ProjectEditor({
     initialSavedAt: project?.updatedAt ?? null,
     shortcut: true,
     validate: (v) => (v.title.trim() ? null : "A project needs a title before it can save."),
+    // A copy saved elsewhere moves the public link with it.
+    onFollow: (v) => {
+      setSavedSlug(v.slug)
+      setSavedPublic(v.isPublic)
+    },
     save: async (v) => {
       const result = await saveProject(idRef.current, { ...v, stack: parseTags(v.stack) })
       if (!result.ok) return result
