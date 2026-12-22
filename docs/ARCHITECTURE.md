@@ -228,6 +228,41 @@ checks, a global 600-a-minute budget). It only increments a daily counter in
 config because content mixes EN/CS/RU) kept in sync by triggers; ⌘K queries it.
 `pgvector` embeddings are added to the same table in the AI phase.
 
+**Text inside files** (`src/modules/files/text-index.ts`, `lib/extract.ts`,
+`lib/ocr.ts`). `files_text` keeps one row per file: status (pending, indexed,
+failed, skipped), how it was read (`text`, `pdf`, `ocr`), a reason, and up to
+200,000 characters. Owner-only RLS like the other files tables.
+
+- **Reading**, on the web server and nowhere else: plain text files as they
+  are; PDFs with pdf.js (`pdfjs-dist`), page by page; a page with no text layer
+  (a scan) has its largest image read by OCR; images by OCR. OCR is
+  tesseract.js (Tesseract's LSTM engine compiled to WebAssembly, in a worker
+  thread) with Czech, English and Russian; the language data is the
+  `@tesseract.js-data/*` packages copied to `public/ocr` (`scripts/ocr-assets.mjs`).
+  Limits (`lib/text-search.ts`): 50 MB PDFs, 20 MB images, 500 PDF pages,
+  20 scanned pages, 40 megapixels, 3 minutes a file, 3 tries.
+- **When**: an upload adds a pending row in its transaction and wakes the
+  indexer after the commit; the upload itself never waits. The indexer is an
+  in-process queue (like IndexNow's): one file at a time, owner by owner as
+  that owner (`actAs` + RLS), claimed with `for update skip locked` and a
+  15-minute stale claim, so a restart or a second instance can't read a file
+  twice. `register()` in `src/instrumentation.ts` starts it 30 s after boot for
+  whatever was left pending. One OCR worker (~150-200 MB) lives while there is
+  work and is terminated when the queue is empty.
+- **Search**: the `app.files_text` text search config is `simple` with
+  `unaccent` (Czech without diacritics, Russian, numbers like an IBAN), a GIN
+  index on `app.files_text_tsv(content)`, prefix matching (`'najem':*`), and
+  `ts_headline` for the passage. Files search and ⌘K add these matches (a
+  Contents chip, the snippet highlighted without accents).
+- **Personal documents**: a file in `documents_files` or anywhere under the
+  top-level Documents folder (`app.files_is_personal()`) is never downloaded or
+  read (skipped, "Personal document"); a trigger on `documents_files` and the
+  move action wipe text the moment a file becomes one; the search query
+  filters them out again, so an ID or passport number can't reach a snippet.
+- **Not Claude**: OCR could go to the Claude API (better on handwriting and
+  bad photos), but these are leases, bank letters and scans: they stay on the
+  server, and the local quality on typed text is good. Nothing is sent.
+
 ---
 
 ## 7. Modules
@@ -249,7 +284,7 @@ config because content mixes EN/CS/RU) kept in sync by triggers; ⌘K queries it
 | **links** | private, opt-in public | bookmarks with tags; title/description/favicon fetched on save; public ones feed `/links` | 3 |
 | **feedback** | public forms + private inbox | anonymous complaints/suggestions, optional contact; statuses, reply notes, Telegram alert. Contact form (`/contact`): named job offers and projects, new / replied / archived, Reply by email, Telegram alert with Replied / Archive | 3 |
 | **tools** | public + saved results | basic calculator, statistics, Czech net salary 2026 (HPP/DPP/DPČ), ČNB currency converter (cached daily fixing + monthly list), password/passphrase generator (EFF wordlist, zxcvbn-ts), cron explainer (cronstrue, cron-parser), ČSN ISO 690 / APA citations, PDF merge/split/rotate (pdf-lib, pdfjs-dist), image converter (jSquash), vacation planner (Czech holidays), text from photo (tesseract.js, eng/ces/rus/kaz data self-hosted in public/ocr), Czech ID checker (IČO/DIČ, rodné číslo, account ⇄ IBAN; ARES lookup from the browser on a click), UUID & hash (hash-wasm in a worker), SQL formatter, color contrast (culori), SVG optimizer (svgo in a worker), unit converter, background remover (transformers.js + MODNet, Apache-2.0; model and ONNX Runtime self-hosted in public/bg-model by scripts/bg-model-assets.mjs, run in a worker). WASM runs only in same-origin module workers: pages have no 'wasm-unsafe-eval'. Network calls only on a click: doi.org/Crossref/DataCite (citations), ares.gov.cz (Czech IDs), allowed in connect-src. Owner-only: tips split (`/app/tools/tips`, `private` in the catalog, left out of `/tools`, the sitemap and the manifest). Files and inputs stay in the browser; pure logic in `lib/` with unit tests | 3 |
-| **files** | private | knowledge base: uploads to object storage, folders + tags, markdown documents, previews, full-text search (PDF text extraction later) | 4 |
+| **files** | private | knowledge base: uploads to object storage, folders + tags, markdown documents, previews, full-text search, and search by contents: text read from PDFs, scans and photos in the background (below) | 4 |
 | **calendar** | private | events with recurrence and reminders, important dates; private ICS feed; Google Calendar import later | 4 |
 | **bots** | private | registry of Telegram bots; per-bot stats from each bot's schema (users, messages, domain data such as expenses) | 5 |
 | **ops** | private | control panel for every managed service (§8) | 5 |

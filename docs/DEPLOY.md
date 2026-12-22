@@ -955,6 +955,28 @@ The check needs the S3 key to be allowed to list the bucket (`ListBucket`). A
 key without it makes the run fail ("Access Denied (HTTP 403)"), which is
 reported as `files:check`.
 
+### Text search inside files
+
+Uploads to Files are read in the background so search finds them by the words
+inside (docs/ARCHITECTURE.md → Search). Nothing to configure: no env, no
+external service, no extra container. The OCR language data ships in the
+image (`public/ocr`, copied by `pnpm build`), the tesseract.js and pdf.js
+runtime files are traced into the standalone output by `next.config.ts`.
+
+- **After the deploy that adds it**: files uploaded before have no text yet.
+  **Ops → Server → Text search → Index existing files** queues them all
+  (personal documents in Documents and types it can't read are marked skipped
+  at once); the tile shows the progress. A few hundred files take minutes:
+  a text PDF reads in well under a second, a scanned page in ~1-3 s.
+- **Retry failed** in the same tile queues the failed ones again (a timeout,
+  a file missing from storage). A single file: its page → Text → Re-run.
+- **Memory**: one OCR worker adds ~150-200 MB to `web` while files are being
+  read, and goes away when the queue is empty; that fits the 1536 MB
+  `mem_limit` (web peaks around 750 MB). If `web` ever gets close, look at
+  Ops → Server → Memory while a backfill runs.
+- **Restarts**: a file being read when `web` restarts is picked up again
+  30 s after boot (a claim older than 15 minutes counts as abandoned).
+
 ### Uptime from outside (GitHub Actions)
 
 `.github/workflows/uptime.yml` checks, every 10 minutes with 3 tries 20 s
