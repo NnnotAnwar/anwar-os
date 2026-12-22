@@ -1,6 +1,7 @@
 import { Suspense } from "react"
 import Link from "next/link"
 import { redirect } from "next/navigation"
+import { FreshEachVisit } from "@/components/fresh-each-visit"
 import { ForgetSavedPages } from "@/components/offline/forget-saved-pages"
 import { getViewer } from "@/core/auth"
 import { googleSignInEnabled } from "@/lib/auth"
@@ -23,9 +24,12 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           </Suspense>
         </div>
         <div className="glass rounded-xl p-5">
-          <Suspense fallback={<SignInOptions googleEnabled={googleSignInEnabled} />}>
-            <SignInWithParams searchParams={searchParams} />
-          </Suspense>
+          {/* Kept alive between visits: after signing out, don't show the last attempt's email or error. */}
+          <FreshEachVisit>
+            <Suspense fallback={<SignInOptions googleEnabled={googleSignInEnabled} />}>
+              <SignInWithParams searchParams={searchParams} />
+            </Suspense>
+          </FreshEachVisit>
         </div>
         <Link href="/" className="relative touch-target justify-self-start text-sm text-muted-foreground hover:text-foreground">
           ← Back to the public site
