@@ -48,7 +48,7 @@ async function Prices({ searchParams }: Pick<PageProps<"/app/prices">, "searchPa
           !empty ? `Checked every ${OK_HOURS[0]}–${OK_HOURS[1]} hours from each page's structured data. osbot tells you in Telegram when a price drops.` : undefined
         }
       />
-      <AddWatchForm autoFocus={params.add === "1" || empty} full={active.length >= max} />
+      <AddWatchForm asked={params.add === "1"} autoFocus={empty} full={active.length >= max} />
       {empty ? (
         <Empty />
       ) : (

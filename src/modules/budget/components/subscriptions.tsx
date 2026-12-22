@@ -235,7 +235,7 @@ function SubscriptionRow({
       <button
         type="button"
         onClick={onEdit}
-        className="grid min-w-0 flex-1 gap-0.5 rounded-lg px-1 py-1 text-left outline-none hover:bg-track focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="grid min-w-32 flex-1 gap-0.5 rounded-lg px-1 py-1 text-left outline-none hover:bg-track focus-visible:ring-3 focus-visible:ring-ring/50"
         aria-label={`Edit ${item.note}`}
       >
         <span className="text-body-strong truncate">{item.note}</span>
@@ -243,14 +243,15 @@ function SubscriptionRow({
           {describeRule(item)} · {item.categoryName ?? "Uncategorised"} · {item.accountName}
         </span>
       </button>
-      <span className="grid justify-items-end gap-0.5">
+      {/* min-w-32 above: on a phone the buttons wrap onto their own line instead of squeezing it to "Ch…". */}
+      <span className="ml-auto grid justify-items-end gap-0.5">
         <span className="text-body-strong tabular-nums">{formatMoney(Math.abs(item.amountMinor), item.currency, locale)}</span>
         <span className={cn("text-caption tabular-nums", soon ? "font-semibold text-warning-text" : "text-muted-foreground")}>{status}</span>
         {monthly && item.monthlyMinor > 0 && (
           <span className="text-caption tabular-nums text-muted-foreground">≈ {formatMoney(item.monthlyMinor, item.currency, locale)} a month</span>
         )}
       </span>
-      <div className="flex items-center">
+      <div className="ml-auto flex items-center">
         {onMark && (
           <Button variant="outline" size="sm" className="h-11 md:h-8" onClick={onMark} aria-label={`Mark ${item.note} as a subscription`}>
             <Plus />
