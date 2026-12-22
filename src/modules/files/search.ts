@@ -6,7 +6,7 @@ import { actions } from "./actions"
 import { itemHref } from "./lib/links"
 import { formatBytes } from "./lib/validation"
 
-/** Folders, files (name, description, tags) and documents (title, text). */
+/** Folders, files (name, description, tags, and the text inside them) and documents (title, text). */
 export const search: SearchProvider = async (query, limit) => {
   const [date, results] = await Promise.all([searchDateFormat(), actions.search.handler({ query, limit })])
   return results.map((r): SearchHit => {
@@ -23,6 +23,16 @@ export const search: SearchProvider = async (query, limit) => {
           href: itemHref(r),
         }
       case "file":
+        // Found by the text inside it: the passage, starting near the match.
+        if (r.contentSnippet) {
+          return {
+            id: `file:${r.id}`,
+            title: r.name,
+            snippet: excerptAround(r.contentSnippet, query, 90) || undefined,
+            meta: ["Contents", formatBytes(r.size), where],
+            href: itemHref(r),
+          }
+        }
         return {
           id: `file:${r.id}`,
           title: r.name,

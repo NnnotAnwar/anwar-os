@@ -7,6 +7,26 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // Text search inside files (src/modules/files/lib/extract.ts, ocr.ts) runs
+  // pdf.js and tesseract.js on the server. Both load files of their own at
+  // runtime (pdf.js its image decoders and CMaps, tesseract.js a worker thread
+  // and its WebAssembly core), which are traced into the standalone output by
+  // hand; tesseract.js stays a plain Node package so its worker finds them.
+  // The OCR language data comes from public/ocr (scripts/ocr-assets.mjs),
+  // which the image ships anyway.
+  serverExternalPackages: ["tesseract.js"],
+  outputFileTracingIncludes: {
+    "/*": [
+      "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
+      "./node_modules/pdfjs-dist/wasm/**",
+      "./node_modules/pdfjs-dist/cmaps/**",
+      // The worker thread's script and what it requires (nft doesn't follow
+      // `new Worker(path)`), seen from tesseract.js's own node_modules (pnpm).
+      "./node_modules/tesseract.js/src/**",
+      "./node_modules/.pnpm/tesseract.js@*/node_modules/{wasm-feature-detect,zlibjs,bmp-js}/**",
+      "./node_modules/.pnpm/tesseract.js@*/node_modules/tesseract.js-core/{package.json,index.js,tesseract-core*-lstm.js,tesseract-core*-lstm.wasm}",
+    ],
+  },
   // Next's own gzip stays on (the default); the edge Caddy could compress instead.
   // `compress: false` once made a new note's editor lose focus after its first
   // save. The cause was the save re-rendering the page (fixed in

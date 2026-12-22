@@ -708,6 +708,20 @@
       "when": 1797900475467,
       "tag": "0100_prices_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1797900542675,
+      "tag": "0101_file_text",
+      "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1797900543380,
+      "tag": "0102_file_text_rls",
+      "breakpoints": true
     }
   ]
 }

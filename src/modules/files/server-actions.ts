@@ -8,6 +8,7 @@ import {
   confirmUploadInput,
   createDocumentInput,
   createFolderInput,
+  emptyInput,
   idInput,
   moveInput,
   prepareUploadInput,
@@ -16,6 +17,7 @@ import {
   updateDocumentInput,
   updateFileInput,
 } from "./schema"
+import { backfillInput } from "./text-actions"
 
 export type Result<T = void> = { ok: true; value: T } | { ok: false; error: string }
 
@@ -118,4 +120,26 @@ export async function deleteDocument(input: { id: string }) {
   const result = await run(idInput, input, (d) => actions.deleteDocument.handler(d), "The document wasn't deleted. Try again.")
   if (result.ok) refreshList()
   return result
+}
+
+// Text search inside files (text-actions.ts). Reading happens in the
+// background: these queue work and report where it stands, for polling.
+
+export async function getFileText(input: { id: string }) {
+  return run(idInput, input, (d) => actions.fileText.handler(d), "Couldn't check the file's text.")
+}
+
+/** Queues the file again and answers with its new state. */
+export async function rerunFileText(input: { id: string }) {
+  const result = await run(idInput, input, (d) => actions.rerunFileText.handler(d), "Couldn't start reading the file. Try again.")
+  return result.ok ? getFileText(input) : result
+}
+
+export async function getTextOverview() {
+  return run(emptyInput, {}, (d) => actions.textOverview.handler(d), "Couldn't check text search.")
+}
+
+/** The backfill: queues every file never read (and the failed ones, when asked). */
+export async function indexExistingFiles(input: { retryFailed: boolean }) {
+  return run(backfillInput, input, (d) => actions.indexExistingFiles.handler(d), "Couldn't queue the files. Try again.")
 }

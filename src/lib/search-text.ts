@@ -1,9 +1,37 @@
 // Text helpers for global search: highlighting and excerpts. Pure, so the same
 // code runs in providers (server), the search UI (client) and unit tests.
+// Matching ignores case and accents ("najemni" marks "Nájemní", "елка" marks
+// "Ёлка"), like the full-text search of file contents (unaccent in Postgres).
 
 export type TextPart = { text: string; match: boolean }
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+const MARKS = /\p{M}/gu
+
+/** Drops accents and other combining marks: "Nájemní" → "Najemni", "Ёлка" → "Елка". */
+export function foldAccents(text: string): string {
+  return text.normalize("NFD").replace(MARKS, "").normalize("NFC")
+}
+
+/**
+ * `text` without accents, plus where each folded character came from, so a
+ * match found in the folded text maps back to the original spelling.
+ * `at[i]` is the original index of folded index i; `at[folded.length]` is the end.
+ */
+function foldWithMap(text: string): { folded: string; at: number[] } {
+  let folded = ""
+  const at: number[] = []
+  let i = 0
+  for (const ch of text) {
+    const f = ch.normalize("NFD").replace(MARKS, "")
+    for (let k = 0; k < f.length; k++) at.push(i)
+    folded += f
+    i += ch.length
+  }
+  at.push(i)
+  return { folded, at }
+}
 
 /**
  * What to look for in a piece of text: the whole query first, then each word of
@@ -18,7 +46,7 @@ export function queryTerms(query: string): string[] {
 }
 
 function termPattern(query: string): RegExp | null {
-  const terms = queryTerms(query)
+  const terms = [...new Set(queryTerms(query).map((t) => foldAccents(t).normalize("NFD")))].filter(Boolean)
   return terms.length ? new RegExp(terms.map(escape).join("|"), "giu") : null
 }
 
@@ -27,13 +55,17 @@ export function highlightParts(text: string, query: string): TextPart[] {
   const pattern = termPattern(query)
   if (!text) return []
   if (!pattern) return [{ text, match: false }]
+  const { folded, at } = foldWithMap(text)
   const parts: TextPart[] = []
   let last = 0
-  for (const m of text.matchAll(pattern)) {
+  for (const m of folded.matchAll(pattern)) {
     if (!m[0]) continue
-    if (m.index > last) parts.push({ text: text.slice(last, m.index), match: false })
-    parts.push({ text: m[0], match: true })
-    last = m.index + m[0].length
+    const start = at[m.index]!
+    const end = at[m.index + m[0].length]!
+    if (start < last) continue
+    if (start > last) parts.push({ text: text.slice(last, start), match: false })
+    parts.push({ text: text.slice(start, end), match: true })
+    last = end
   }
   if (last < text.length) parts.push({ text: text.slice(last), match: false })
   return parts
@@ -42,8 +74,8 @@ export function highlightParts(text: string, query: string): TextPart[] {
 /** True when `text` contains the query (or, failing that, every one of its words). */
 export function matches(text: string | null | undefined, query: string): boolean {
   if (!text) return false
-  const hay = text.toLocaleLowerCase()
-  const phrase = query.trim().replace(/\s+/g, " ").toLocaleLowerCase()
+  const hay = foldAccents(text).toLocaleLowerCase()
+  const phrase = foldAccents(query.trim().replace(/\s+/g, " ")).toLocaleLowerCase()
   if (!phrase) return false
   if (hay.includes(phrase)) return true
   const words = phrase.split(" ").filter((w) => w.length >= 2)
@@ -78,7 +110,9 @@ export function excerptAround(text: string | null | undefined, query: string, le
   const flat = (text ?? "").replace(/\s+/g, " ").trim()
   if (!flat) return ""
   const pattern = termPattern(query)
-  const at = pattern ? flat.search(pattern) : -1
+  const folded = pattern ? foldWithMap(flat) : null
+  const hit = pattern && folded ? folded.folded.search(pattern) : -1
+  const at = hit >= 0 && folded ? folded.at[hit]! : -1
   let start = at > 30 ? at - 30 : 0
   // Start on a word boundary rather than mid-word.
   if (start > 0) {

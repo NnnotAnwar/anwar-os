@@ -8,9 +8,11 @@ import { requireViewer } from "@/core/auth"
 import { actions } from "../actions"
 import { Breadcrumbs } from "../components/breadcrumbs"
 import { FileDetails } from "../components/file-details"
+import { FileTextStatus } from "../components/file-text-status"
 import { ItemIcon } from "../components/file-type-icon"
 import { rawHref } from "../lib/links"
 import { storageConfigured } from "../lib/s3"
+import { textKind } from "../lib/text-search"
 import { formatBytes, previewKind } from "../lib/validation"
 import { Page } from "@/components/motion"
 
@@ -35,7 +37,11 @@ export default function FilePage({ params }: PageProps<"/app/files/file/[id]">) 
 
 async function FileLoader({ params }: Pick<PageProps<"/app/files/file/[id]">, "params">) {
   const { id } = await params
-  const [viewer, file] = await Promise.all([requireViewer(), getFile(id)])
+  const [viewer, file, text] = await Promise.all([
+    requireViewer(),
+    getFile(id),
+    z.uuid().safeParse(id).success ? actions.fileText.handler({ id }) : null,
+  ])
   if (!file) notFound()
   // Without storage the preview URL answers 503: say so instead of a broken image.
   const storageReady = storageConfigured()
@@ -70,7 +76,10 @@ async function FileLoader({ params }: Pick<PageProps<"/app/files/file/[id]">, "p
             </div>
           )}
         </section>
-        <FileDetails file={file} />
+        <div className="grid content-start gap-4">
+          <FileDetails file={file} />
+          <FileTextStatus fileId={file.id} initial={text} readable={textKind(file.mime) !== null} />
+        </div>
       </div>
     </>
   )

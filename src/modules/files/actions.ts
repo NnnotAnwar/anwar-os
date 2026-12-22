@@ -9,6 +9,7 @@ import { likeContains } from "@/lib/sql-like"
 import { buildStorageKey, isOwnedKey } from "./lib/keys"
 import { markdownToText } from "./lib/markdown"
 import { presignDownload, presignUpload, removeObjects, statObject } from "./lib/s3"
+import { toTsQuery } from "./lib/text-search"
 import { checkUpload, cleanFileName, isAllowedMime, MAX_UPLOAD_BYTES, normalizeTags, previewKind } from "./lib/validation"
 import {
   confirmUploadInput,
@@ -34,6 +35,8 @@ import {
   type Item,
   type SearchResult,
 } from "./schema"
+import { addTextRow, refreshPersonalText, textActions } from "./text-actions"
+import { queueFileText } from "./text-index"
 
 /** An error whose message is safe and useful to show the user. */
 export class FilesError extends Error {}
@@ -130,8 +133,60 @@ function isUniqueViolation(error: unknown) {
   return e.code === "23505" || e.cause?.code === "23505"
 }
 
+/**
+ * Files whose extracted text matches `tsquery` (lib/text-search.ts), best
+ * first, each with a passage around the match. Personal documents never
+ * match, whatever files_text holds.
+ */
+async function searchContents(tx: Tx, tsquery: string, limit: number): Promise<{ file: FileItem; snippet: string }[]> {
+  const rows = await tx.execute<{
+    id: string
+    folder_id: string | null
+    name: string
+    size_bytes: string
+    mime: string
+    tags: string[]
+    description: string
+    created_at: string
+    updated_at: string
+    snippet: string
+    at_start: boolean
+    at_end: boolean
+  }>(sql`
+    with hits as (
+      select t.file_id, t.content, ts_rank(app.files_text_tsv(t.content), q) as rank, q
+      from files_text t, to_tsquery('app.files_text', ${tsquery}) q
+      where t.content <> '' and app.files_text_tsv(t.content) @@ q and not app.files_is_personal(t.file_id)
+      order by rank desc
+      limit ${limit}
+    ), snippets as (
+      select h.*, ts_headline('app.files_text', h.content, h.q,
+        'MaxFragments=1, MinWords=8, MaxWords=20, ShortWord=2, StartSel="", StopSel=""') as snippet
+      from hits h
+    )
+    select f.id, f.folder_id, f.name, f.size_bytes, f.mime, f.tags, f.description, f.created_at, f.updated_at,
+      s.snippet, starts_with(s.content, s.snippet) as at_start, right(s.content, char_length(s.snippet)) = s.snippet as at_end
+    from snippets s join files_files f on f.id = s.file_id
+    order by s.rank desc, f.created_at desc`)
+  return rows.map((r) => ({
+    file: toFile({
+      id: r.id,
+      folderId: r.folder_id,
+      name: r.name,
+      size: Number(r.size_bytes),
+      mime: r.mime,
+      tags: r.tags,
+      description: r.description,
+      createdAt: new Date(r.created_at),
+      updatedAt: new Date(r.updated_at),
+    }),
+    snippet: `${r.at_start ? "" : "…"}${r.snippet.replace(/\s+/g, " ").trim()}${r.at_end ? "" : "…"}`,
+  }))
+}
+
 // Every action runs through asViewer(), so RLS scopes it to the signed-in user.
 export const actions = {
+  ...textActions,
   listFolder: defineAction({
     description:
       "List one folder of the user's knowledge base: its breadcrumb path, subfolders, files and markdown documents. folderId null means the top level. Returns null if the folder doesn't exist.",
@@ -193,8 +248,8 @@ export const actions = {
       "Move a folder, file or document into another folder (folderId null = top level). A folder can't move into itself or its own subfolders.",
     kind: "write",
     input: moveInput,
-    handler: ({ kind, id, folderId }): Promise<void> =>
-      asViewer(async (tx) => {
+    handler: async ({ kind, id, folderId }): Promise<void> => {
+      const requeued = await asViewer(async (tx) => {
         await assertFolder(tx, folderId)
         if (kind === "folder") {
           if (folderId) {
@@ -208,12 +263,17 @@ export const actions = {
             if (isUniqueViolation(error)) throw new FilesError("The destination already has a folder with that name.")
             throw error
           }
-          return
+          // Into Documents: personal scans lose their text; out of it: read again.
+          return refreshPersonalText(tx, { folderId: id })
         }
         const table = kind === "file" ? filesFiles : filesDocuments
         const rows = await tx.update(table).set({ folderId }).where(eq(table.id, id)).returning({ id: table.id })
         if (!rows.length) throw new FilesError(`That ${kind} no longer exists.`)
-      }),
+        return kind === "file" && (await refreshPersonalText(tx, { fileId: id }))
+      })
+      // After the commit, so the indexer sees the queued files.
+      if (requeued) queueFileText()
+    },
   }),
   deleteFolder: defineAction({
     description:
@@ -255,7 +315,7 @@ export const actions = {
   }),
   confirmUpload: defineAction({
     description:
-      "Finish an upload: verifies the object arrived with an allowed size and type, then records the file. Removes the object if it can't be recorded.",
+      "Finish an upload: verifies the object arrived with an allowed size and type, then records the file and queues reading its text (search by content) in the background. Removes the object if it can't be recorded.",
     kind: "write",
     input: confirmUploadInput,
     handler: async ({ key, name, folderId }): Promise<FileItem> => {
@@ -271,14 +331,17 @@ export const actions = {
         throw new FilesError("The uploaded file isn't allowed (over 100 MB or an unsupported type).")
       }
       try {
-        return await asViewer(async (tx) => {
+        const { file, readable } = await asViewer(async (tx) => {
           await assertFolder(tx, folderId)
           const [row] = await tx
             .insert(filesFiles)
             .values({ name: cleanFileName(name), sizeBytes: stat.size, mime: stat.mime, storageKey: key, folderId })
             .returning(fileColumns)
-          return toFile(row!)
+          // Its text is read in the background (text-index.ts), never in this request.
+          return { file: toFile(row!), readable: await addTextRow(tx, row!.id, stat.mime) }
         })
+        if (readable) queueFileText()
+        return file
       } catch (error) {
         await removeObjects([key])
         throw error
@@ -406,7 +469,7 @@ export const actions = {
 
   search: defineAction({
     description:
-      "Search the knowledge base: folder names, file names, descriptions and tags, and document titles and text. Case-insensitive substring match (also within tags).",
+      "Search the knowledge base: folder names, file names, descriptions and tags, document titles and text (case-insensitive substring, also within tags), and the text inside files (PDF text and OCR of scans and photos; every word as a prefix, accents ignored). Files found by their contents carry contentSnippet, a short passage around the match. Personal documents (Documents scans) are never searched by contents.",
     kind: "read",
     input: searchInput,
     handler: ({ query, limit }): Promise<SearchResult[]> =>
@@ -418,7 +481,8 @@ export const actions = {
           // Part of a tag counts too ("tax" finds #taxes).
           sql`exists (select 1 from unnest(${filesFiles.tags}) tag where tag ilike ${pattern})`,
         )!
-        const [folders, files, documents, allFolders] = await Promise.all([
+        const tsquery = toTsQuery(query)
+        const [folders, files, documents, allFolders, contents] = await Promise.all([
           tx.select(folderColumns).from(filesFolders).where(ilike(filesFolders.name, pattern)).limit(limit),
           tx.select(fileColumns).from(filesFiles).where(fileMatch).orderBy(desc(filesFiles.createdAt)).limit(limit),
           tx
@@ -432,13 +496,20 @@ export const actions = {
             .orderBy(desc(filesDocuments.updatedAt))
             .limit(limit),
           tx.select({ id: filesFolders.id, name: filesFolders.name }).from(filesFolders),
+          tsquery ? searchContents(tx, tsquery, limit) : Promise.resolve([]),
         ])
         const names = new Map(allFolders.map((f) => [f.id, f.name]))
         const nameOf = (id: string | null) => (id ? (names.get(id) ?? null) : null)
+        const snippets = new Map(contents.map((c) => [c.file.id, c.snippet]))
+        const byName = new Set(files.map((f) => f.id))
         return [
           ...folders.map((f) => ({ ...toFolder(f), kind: "folder" as const, folderName: nameOf(f.parentId) })),
           ...documents.map((d) => ({ ...toDocument(d), folderName: nameOf(d.folderId) })),
-          ...files.map((f) => ({ ...toFile(f), folderName: nameOf(f.folderId) })),
+          ...files.map((f) => ({ ...toFile(f), folderName: nameOf(f.folderId), contentSnippet: snippets.get(f.id) })),
+          // Found only by what's inside: best match first.
+          ...contents
+            .filter((c) => !byName.has(c.file.id))
+            .map((c) => ({ ...c.file, folderName: nameOf(c.file.folderId), contentSnippet: c.snippet })),
         ].slice(0, limit)
       }),
   }),

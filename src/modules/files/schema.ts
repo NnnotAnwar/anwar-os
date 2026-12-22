@@ -96,7 +96,11 @@ export type DocumentDetail = {
 
 export type FolderListing = { folder: Folder | null; path: Folder[]; folders: Folder[]; items: Item[] }
 
-export type SearchResult = (Item | (Folder & { kind: "folder" })) & { folderName: string | null }
+export type SearchResult = (Item | (Folder & { kind: "folder" })) & {
+  folderName: string | null
+  /** A file found by the text inside it (PDF text, OCR): a short passage around the match. */
+  contentSnippet?: string
+}
 
 export const sortKeys = ["name", "date", "size"] as const
 export type SortKey = (typeof sortKeys)[number]
