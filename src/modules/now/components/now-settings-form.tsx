@@ -160,16 +160,17 @@ export function NowSettingsForm({
 }
 
 function MediaCard({ media, sectionOn }: { media: MediaRow[]; sectionOn: boolean }) {
-  const [shown, setShown] = useState(() => new Map(media.map((m) => [m.id, m.showOnNow])))
+  const shown = useShownOnNow(media)
+  const setShown = shown.set
   const [pending, startTransition] = useTransition()
-  const count = [...shown.values()].filter(Boolean).length
+  const count = shown.count
 
   function change(item: MediaRow, next: boolean) {
-    setShown((m) => new Map(m).set(item.id, next))
+    setShown(item.id, next)
     startTransition(async () => {
       const result = await setMediaOnNow({ id: item.id, value: next })
       if (!result.ok) {
-        setShown((m) => new Map(m).set(item.id, !next))
+        setShown(item.id, !next)
         toast.error(result.error)
       }
     })
@@ -202,7 +203,7 @@ function MediaCard({ media, sectionOn }: { media: MediaRow[]; sectionOn: boolean
           {media.map((m) => (
             <li key={m.id}>
               <Toggle
-                checked={shown.get(m.id) ?? false}
+                checked={shown.get(m)}
                 onChange={(v) => change(m, v)}
                 disabled={pending}
                 label={m.title}
@@ -217,16 +218,17 @@ function MediaCard({ media, sectionOn }: { media: MediaRow[]; sectionOn: boolean
 }
 
 function GoalsCard({ goals, year, sectionOn }: { goals: GoalRow[]; year: number; sectionOn: boolean }) {
-  const [shown, setShown] = useState(() => new Map(goals.map((g) => [g.id, g.showOnNow])))
+  const shown = useShownOnNow(goals)
+  const setShown = shown.set
   const [pending, startTransition] = useTransition()
-  const count = [...shown.values()].filter(Boolean).length
+  const count = shown.count
 
   function change(goal: GoalRow, next: boolean) {
-    setShown((m) => new Map(m).set(goal.id, next))
+    setShown(goal.id, next)
     startTransition(async () => {
       const result = await setGoalOnNow({ id: goal.id, value: next })
       if (!result.ok) {
-        setShown((m) => new Map(m).set(goal.id, !next))
+        setShown(goal.id, !next)
         toast.error(result.error)
       }
     })
@@ -261,7 +263,7 @@ function GoalsCard({ goals, year, sectionOn }: { goals: GoalRow[]; year: number;
           {goals.map((g) => (
             <li key={g.id}>
               <Toggle
-                checked={shown.get(g.id) ?? false}
+                checked={shown.get(g)}
                 onChange={(v) => change(g, v)}
                 disabled={pending}
                 label={g.title}
@@ -273,4 +275,25 @@ function GoalsCard({ goals, year, sectionOn }: { goals: GoalRow[]; year: number;
       )}
     </section>
   )
+}
+
+/**
+ * Which rows are on /now: the server's answer, with the switches just flipped
+ * on top until the next one arrives. The page is kept alive between visits,
+ * so a goal or book switched (or added) elsewhere comes back as new props;
+ * state seeded once from the first props would keep showing the old switches.
+ */
+function useShownOnNow(rows: readonly { id: string; showOnNow: boolean }[]) {
+  const [flipped, setFlipped] = useState<ReadonlyMap<string, boolean>>(() => new Map())
+  const [seen, setSeen] = useState(rows)
+  if (seen !== rows) {
+    setSeen(rows)
+    setFlipped(new Map())
+  }
+  const get = (row: { id: string; showOnNow: boolean }) => flipped.get(row.id) ?? row.showOnNow
+  return {
+    get,
+    count: rows.filter(get).length,
+    set: (id: string, value: boolean) => setFlipped((m) => new Map(m).set(id, value)),
+  }
 }
