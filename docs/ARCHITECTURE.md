@@ -128,7 +128,7 @@ data layer under `actions.ts` and the auth layer change.
 | `/feedback` | complaints and suggestions to Anwar, anonymous allowed |
 | `/contact` | job offers and projects: name, email, optional company, topic; Anwar answers by email. Works without JavaScript (plain POST, 303 to `/contact/sent` or `/contact?error=<code>`) |
 
-**Private** (`/app`, owner only): Today, notes, ideas, goals, books & films, documents, people, maintenance, links, files, calendar,
+**Private** (`/app`, owner only): Today, notes, ideas, goals, books & films, documents, people, maintenance, tax year, links, files, calendar,
 feedback inbox (Feedback · Contact tabs), projects, bots, ops, tools with saved results, settings.
 
 ---
@@ -243,7 +243,7 @@ config because content mixes EN/CS/RU) kept in sync by triggers; ⌘K queries it
 | **journal** | private (owner only) | one line a day with a mood (1–5): today on the page and the Today widget, a GitHub-style year of moods, search, edit/delete any day; osbot asks "How was today?" in the evening (default 21:30, Journal settings); days written, average mood and best/worst day in the monthly report | 7 |
 | **documents** | private only | passport, residence permit / visa, ID, driving licence, insurance: expiry dates with status, Renewed (old dates kept as history), scans in Files → Documents; osbot cards at 10:00 owner time 90 / 30 / 7 days ahead, on the day and once expired (late once if missed, never a superseded one), with Remind tomorrow; Today tile, badge within 30 days. No document numbers, nothing public | 6 |
 | **people** | private only | personal CRM: people with photo (Files → People), tags, birthday (year optional), contact methods, cadence, notes, gift ideas and a contact timeline (Talked today); upcoming birthdays and overdue people; birthdays derived into Calendar (never stored there, not in the ICS feed); osbot birthday cards (10:00, 3 days ahead and on the day, with gift ideas), the Saturday catch-up nudge, a brief line and `/people`. Never public, never in inline mode, sitemap or IndexNow | 6 |
-| **maintenance** | private only | recurring chores (car, home, health, money, admin, other): every N days / weeks / months / years from the last time, a fixed day each year, or once; Done (date, cost, note, receipt from Files, optional Budget expense through `createTransaction`) moves the due date on, with Undo; Snooze a week / a month; Skip. Views: Overdue / Due soon (with Documents expiries and Budget payments read-only through their own actions) / Later, by category, 12-month timeline; Czech starter templates added only on tap. osbot cards at 10:00 owner time on entering the remind window and on the due day (late once within a week), ✓ Done / ⏰ Snooze / ↩ Undo; lines in the brief and the weekly review; Today tile and badge. Date math in Europe/Prague (`lib/schedule.ts`, `lib/dates.ts`). Not demoable, not public, not in inline mode or the sitemap | 7 |
+| **maintenance** | private only | recurring chores (car, home, health, money, admin, other): every N days / weeks / months / years from the last time, a fixed day each year, or once; Done (date, cost, note, receipt from Files, optional Budget expense through `createTransaction`) moves the due date on, with Undo; Snooze a week / a month; Skip. Views: Overdue / Due soon (with Documents expiries and Budget payments read-only through their own actions) / Later, by category, 12-month timeline; Czech starter templates added only on tap (including the tax return and the request for the employer's annual settlement, which the tax module reuses). osbot cards at 10:00 owner time on entering the remind window and on the due day (late once within a week), ✓ Done / ⏰ Snooze / ↩ Undo; lines in the brief and the weekly review; Today tile and badge. Date math in Europe/Prague (`lib/schedule.ts`, `lib/dates.ts`). Not demoable, not public, not in inline mode or the sitemap | 7 |
 | **now** | public page + settings | `/now` from goals (per-goal opt-in), books & films in progress (per-item opt-out), projects, writing and a habits aggregate; `/app/now` for the intro, place and section switches | 6 |
 | **weather** | private (owner only) | Open-Meteo (no key), fetched and cached on the server (`"use cache"`, 15 min, 4 s timeout; the browser never calls it): now, high/low, "Rain from 15:00, take an umbrella" and the next days on a Today tile and `/app/weather`, plus one line in osbot's morning brief. Place from a city search (Open-Meteo geocoding), `weather_settings`, Prague by default | 7 |
 | **links** | private, opt-in public | bookmarks with tags; title/description/favicon fetched on save; public ones feed `/links` | 3 |
@@ -255,6 +255,42 @@ config because content mixes EN/CS/RU) kept in sync by triggers; ⌘K queries it
 | **ops** | private | control panel for every managed service (§8) | 5 |
 | **analytics** | private | cookie-free page views of the public site: per day, top pages, referrers, devices; Today widget | 3 |
 | **budget** | private | accounts, transactions, goals, capital-growth plan (from v1) | 6 |
+
+### Tax year rules (checked 2026-12-22)
+
+The tax module is a checklist, not a calculator: it shows the year's rules as
+notes and never files anything. Rules for tax year 2026 (filed in 2027), each
+in `src/modules/tax/lib/rules.ts` with its source:
+
+- Credits and allowances: basic credit 30,840; spouse 24,840 (49,680 with ZTP/P;
+  a child under 3 in the household, spouse's income ≤ 68,000); disability
+  2,520 / 5,040 / ZTP/P 16,140; child benefit 15,204 / 22,320 / 27,840.
+  Source: the 2026 return instructions,
+  https://adisspr.mfcr.cz/dpr/adis/idpr_pub/dpf/dp7/doc/pokyny_dap_2026.pdf,
+  and the income tax act, https://www.zakonyprolidi.cz/cs/1992-586.
+- Donations: over 2 % of the base or at least 1,000, up to 30 % for 2026
+  (zákon 24/2025); blood donation 3,000.
+  https://financnisprava.gov.cz/cs/financni-sprava/novinky/novinky-2025/dary-a-dane-zvyseny-odpocet-prodlouzen
+- Housing loan interest up to 150,000 (300,000 for contracts before 2021);
+  pension savings, life insurance, DIP and long-term care insurance up to
+  48,000 together, pension savings only above 1,700 a month.
+- Who must file (§ 38g): other income over 20,000 next to employment; two
+  employers at the same time, both taking advances; no prohlášení and income
+  over 50,000; income from abroad.
+- Marked **check** in the app: tips (taxable in 2026, exempt only from 2027
+  under zákon 180/2026, https://www.zakonyprolidi.cz/cs/2026-180); foreign
+  income and the § 38f method; the 48,000 cap is shown as a warning only
+  when Budget's currency is CZK.
+- Left out because they are abolished from 2024 (and return only from 2027):
+  the student credit, školkovné, union fees and exam fees.
+- Deadlines (`lib/deadlines.ts`): settlement request 15 February, paper
+  1 April, electronic 1 May, advisor 1 July of the next year (§ 38ch ZDP,
+  § 136 DŘ); a deadline on a weekend or public holiday moves to the next
+  working day (§ 33(4) DŘ, https://www.zakonyprolidi.cz/cs/2009-280). For
+  2026: 15 Feb, 1 Apr, 3 May (1 May 2027 is a Saturday and a holiday) and
+  1 Jul 2027. Tests check the dates Finanční správa published for 2023–2025.
+
+For another year the page shows a note that the rules were checked for 2026.
 
 Each row is one folder, one manifest line, one migration set. Modules that have a
 public side expose public routes from `src/app/(public)/…` as thin re-exports, the
