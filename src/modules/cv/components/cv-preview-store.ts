@@ -1,6 +1,7 @@
 "use client"
 
 import { createContext, useContext, useSyncExternalStore } from "react"
+import { contactUrl } from "../lib/contacts"
 import type { Cv, CvContact, EntryKind } from "../schema"
 
 /** What the editor's rows currently hold, field by field (months as "YYYY-MM"). */
@@ -88,7 +89,7 @@ export class CvPreviewStore {
             location: p.location.trim(),
             contacts: p.contacts
               .filter((c) => c.value.trim())
-              .map((c): CvContact => ({ label: c.label.trim(), value: c.value.trim(), url: c.url.trim() || undefined })),
+              .map((c): CvContact => ({ label: c.label.trim(), value: c.value.trim(), url: contactUrl(c.url) || undefined })),
             isPublic: p.isPublic,
             updatedAt: "",
           }
