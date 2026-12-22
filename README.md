@@ -71,7 +71,7 @@ Everything private stays private; what's public is chosen item by item.
 | Notes | Block editor (slash menu, drag handles, checklists, images) that still saves Markdown; on a phone the formatting bar sits above the keyboard; emoji icons, covers, pages inside pages, a trash with restore (a note trashed while open offers it right there) that asks before deleting for good; works offline |
 | Calendar | Events, recurrence, reminders and an ICS feed; subscribe to other calendars by ICS link (Shiftella shifts become Work events, kept in sync every 15 min, read-only here); overdue tasks show on today, and birthdays from People as all-day items (not in the ICS feed) |
 | Budget | Accounts, categories, monthly limits per category, plans, goals, subscriptions and recurring payments; a money-flow (Sankey) chart from income to spending |
-| Weather | Now, the rest of today by the hour and the next days (Open-Meteo, cached) for a chosen place; a Today tile and a line in the morning brief |
+| Weather | Now, the rest of today by the hour and the next days (Open-Meteo, cached) for a chosen place; a Today tile, a line in the morning brief, and osbot's rain / bad-air alerts with their alert windows |
 | Transport | Prague public transport, live from PID (Golemio): save the stops you use (search by name, tick the platforms going your way, optionally only some lines, a label like "Home → work" and the hours it shows on Today); line badges in metro, tram and bus colours, the destination, "4 min" and the delay, refreshed every 30 s; a Today tile, `/bus` in Telegram and a line in the morning brief. Private only; needs a free Golemio key |
 | Documents | Passports, permits, licences and insurance with expiry reminders; a phone scanner that straightens the card and reads dates and MRZ |
 | People | A private address book for staying in touch: photo, tags, birthday (with age when the year is known), how to reach them, how often you want to talk, notes and gift ideas (link, price, given; a gift idea with a link can **Watch price**, and its price then follows the shop's); **Talked today** with an optional note builds a timeline; birthdays in the next 30 days and who is overdue on top, and birthdays in the Calendar. Never public, never in inline mode |
@@ -121,7 +121,10 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
   "🤝 3 things lent out (1 overdue)" line in the weekly review; calendar reminders with
   snooze; a reminder at a task's time (✓ Done, ⏭ Tomorrow, 💤 snooze, each with ↩ Undo); new-feedback and contact-form alerts; `/week` and the Sunday
   review; `/month` and last month's report (with its PDF) on the 1st; the weather in
-  the morning brief, and a short AI "Plan for today" under it (2–4 lines Claude writes once
+  the morning brief; "rain in 30 minutes" alerts (`🌧 Light rain in ~30 min · 16:45–18:00, up to 2 mm · 12°`,
+  ❄️ snow, ⛈ storms, from Open-Meteo's 15-minute forecast) and `😷 Air is getting bad · AQI 85 (very poor) from 18:00`
+  once a day, only inside the alert windows set on the Weather page (weekdays 07:00–09:30 and 16:00–20:00 by default,
+  also the hour before a calendar event with a place, never 22:00–07:00), once per shower, with ↗ Forecast and 🔕 Mute today; and a short AI "Plan for today" under it (2–4 lines Claude writes once
   a day from the brief's calendar, shifts, tasks, habits, weather and money; switch it off in
   Settings → Telegram); on work days (a Work event in the calendar) the shift's closing
   checklist at 22:20, ticked off in Telegram and reset each day (`/closing`); birthdays from
