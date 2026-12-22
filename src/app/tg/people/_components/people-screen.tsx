@@ -81,7 +81,7 @@ function SearchBox({ value, onChange }: { value: string; onChange: (v: string) =
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Find someone: name, tag, number…"
+        placeholder="Name, tag or number"
         enterKeyHint="search"
         autoComplete="off"
         maxLength={100}
