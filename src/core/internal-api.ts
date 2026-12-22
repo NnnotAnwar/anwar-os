@@ -5,6 +5,7 @@ import { z } from "zod"
 import { actAs, loadViewer, type Viewer } from "@/core/auth"
 import { db } from "@/db"
 import { ReplayCache, verifyRequest, type SignatureHeaderNames } from "@/lib/signed-request"
+import { readBodyText } from "@/lib/read-body"
 import { recordError } from "@/modules/ops/errors"
 
 // The wrapper every internal bot API handler (/api/internal/<bot>/*) goes
@@ -50,13 +51,6 @@ async function siteOwner(): Promise<Viewer | null> {
   return id ? loadViewer(id) : null
 }
 
-async function readBody(request: Request, maxBytes: number): Promise<string | null> {
-  const declared = Number(request.headers.get("content-length") ?? 0)
-  if (declared > maxBytes) return null
-  const text = await request.text()
-  return Buffer.byteLength(text) > maxBytes ? null : text
-}
-
 /** Parses `input` with `schema`, turning failures into a 400 the bot can log. */
 export function parseInput<S extends z.ZodType>(schema: S, input: unknown): z.infer<S> {
   const parsed = schema.safeParse(input)
@@ -95,7 +89,7 @@ export function internalApi({ name, secretEnv, deriveSecret, headers, maxBodyByt
       const secret = deriveSecret ? deriveSecret(process.env[secretEnv]) : process.env[secretEnv]
       if (!secret) return json({ error: "not_found" }, 404)
 
-      const raw = await readBody(request, maxBodyBytes)
+      const raw = await readBodyText(request, maxBodyBytes)
       if (raw === null) return json({ error: "too_large" }, 413)
 
       const url = new URL(request.url)

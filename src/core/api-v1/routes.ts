@@ -4,6 +4,7 @@ import { publicErrorMessage } from "@/core/api-tokens/errors"
 import { ApiError, apiRoute, noStore, type ApiContext } from "@/core/api-tokens/route"
 import { hasModule, runModuleAction } from "@/core/module-actions"
 import { InternalApiError } from "@/core/internal-api"
+import { readBodyBytes } from "@/lib/read-body"
 import { quickAdd, quickInput } from "@/modules/budget/bot-api/service"
 import { capture, captureTargets, splitTitle, type CaptureTarget } from "@/modules/osbot/capture"
 import { today } from "@/modules/osbot/service"
@@ -39,15 +40,15 @@ function renderError(request: Request, error: ApiError): Response {
 
 /** JSON object, form fields or a plain-text body (as `text`), as strings. */
 async function readFields(request: Request): Promise<Record<string, string>> {
-  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) throw new ApiError(413, "too_large", "That's too long.")
+  const bytes = await readBodyBytes(request, MAX_BODY_BYTES)
+  if (bytes === null) throw new ApiError(413, "too_large", "That's too long.")
   const type = request.headers.get("content-type") ?? ""
   if (/multipart\/form-data|application\/x-www-form-urlencoded/i.test(type)) {
-    const form = await request.formData().catch(() => null)
+    const form = await new Response(bytes, { headers: { "content-type": type } }).formData().catch(() => null)
     if (!form) throw new ApiError(400, "invalid_body", "Couldn't read the form.")
     return Object.fromEntries([...form.entries()].filter((e): e is [string, string] => typeof e[1] === "string"))
   }
-  const raw = await request.text()
-  if (Buffer.byteLength(raw) > MAX_BODY_BYTES) throw new ApiError(413, "too_large", "That's too long.")
+  const raw = new TextDecoder().decode(bytes)
   if (/json/i.test(type) || /^\s*\{/.test(raw)) {
     let body: unknown
     try {
