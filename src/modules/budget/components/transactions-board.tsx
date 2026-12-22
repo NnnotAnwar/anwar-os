@@ -54,11 +54,20 @@ export function TransactionsBoard({
   const removed = usePendingRemovals()
   const container = useRef<HTMLDivElement>(null)
   const filterRef = useRef<HTMLInputElement | null>(null)
-  const [editor, setEditor] = useState<EditorState>(() => {
+  const fromUrl = (): EditorState => {
     if (openNew) return { mode: "create" }
     const tx = editId ? transactions.find((t) => t.id === editId) : undefined
     return tx ? { mode: "edit", tx } : null
-  })
+  }
+  const [editor, setEditor] = useState<EditorState>(fromUrl)
+  // A link to this same page with ?new or ?edit (search, a loan's or warranty's
+  // Budget link) re-renders the board instead of mounting it: open what it asks for.
+  const [asked, setAsked] = useState(`${openNew}|${editId}`)
+  if (asked !== `${openNew}|${editId}`) {
+    setAsked(`${openNew}|${editId}`)
+    const next = fromUrl()
+    if (next) setEditor(next)
+  }
   const [transfer, setTransfer] = useState(false)
   const openAccounts = accounts.filter((a) => !a.archived)
 
