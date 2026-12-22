@@ -338,8 +338,15 @@ describe("as the site owner: gift ideas and osbot", () => {
     expect(due.json.items.map((i: { id: string }) => i.id)).not.toContain(watch)
     const resumed = await call(routes.pricesResumePOST, "POST", "/api/internal/osbot/prices/resume", { id: watch })
     expect(resumed.json.active).toBe(true)
+    // The card that hadn't gone out before Stop doesn't come back as news…
     due = await call(routes.pricesAlertsDueGET, "GET", "/api/internal/osbot/prices/alerts/due")
-    expect(due.json.items.map((i: { id: string }) => i.id)).toContain(watch)
+    expect(due.json.items.map((i: { id: string }) => i.id)).not.toContain(watch)
+    // …the next drop does.
+    await age(watch)
+    pages.set(shop("alza", "gift"), page(749000))
+    await asOwner(() => actions.check.handler({ id: watch }))
+    due = await call(routes.pricesAlertsDueGET, "GET", "/api/internal/osbot/prices/alerts/due")
+    expect(due.json.items.find((i: { id: string }) => i.id === watch)).toMatchObject({ priceLabel: "7 490 Kč" })
   })
 
   it("a gift idea whose link changed watches the new link; the old watch is kept, stopped", async () => {

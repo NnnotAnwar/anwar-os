@@ -268,6 +268,12 @@ export async function checkDue(now = new Date()): Promise<{ checked: number; due
 
 // --- adding ----------------------------------------------------------------------
 
+/**
+ * A stopped watch, without the alert it hadn't sent yet: Resume, maybe days
+ * later, must not deliver that old price as news.
+ */
+const STOPPED = { active: false, alertPointId: null, alertReason: null } satisfies Partial<typeof w.$inferInsert>
+
 async function activeCount(tx: Tx) {
   const [row] = await tx.select({ n: count() }).from(w).where(eq(w.active, true))
   return Number(row?.n ?? 0)
@@ -286,7 +292,7 @@ export async function addWatch(input: z.infer<typeof createWatchInput> & { giftI
   const { id, duplicate, fresh } = await asViewer(async (tx) => {
     // A gift idea whose link changed: its watch of the old link lets go of it
     // (kept, stopped), or the new link could never be watched (one watch per idea).
-    if (input.giftId) await tx.update(w).set({ giftId: null, active: false }).where(and(eq(w.giftId, input.giftId), ne(w.url, url)))
+    if (input.giftId) await tx.update(w).set({ giftId: null, ...STOPPED }).where(and(eq(w.giftId, input.giftId), ne(w.url, url)))
     const [existing] = await tx.select().from(w).where(eq(w.url, url))
     if (existing) {
       if (input.giftId && existing.giftId && existing.giftId !== input.giftId) {
@@ -332,7 +338,7 @@ async function stopOrResume(id: string, active: boolean): Promise<WatchDetail> {
     }
     await tx
       .update(w)
-      .set(active ? { active, nextCheckAt: row.nextCheckAt < new Date() ? new Date() : row.nextCheckAt } : { active })
+      .set(active ? { active, nextCheckAt: row.nextCheckAt < new Date() ? new Date() : row.nextCheckAt } : STOPPED)
       .where(eq(w.id, id))
   })
   return requireDetail(id)
@@ -470,7 +476,7 @@ export const actions = {
     input: unwatchGiftInput,
     handler: async ({ giftId }): Promise<{ stopped: number }> =>
       asViewer(async (tx) => {
-        const rows = await tx.update(w).set({ active: false }).where(eq(w.giftId, giftId)).returning({ id: w.id })
+        const rows = await tx.update(w).set(STOPPED).where(eq(w.giftId, giftId)).returning({ id: w.id })
         return { stopped: rows.length }
       }),
   }),
