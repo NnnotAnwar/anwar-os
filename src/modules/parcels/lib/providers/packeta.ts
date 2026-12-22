@@ -115,7 +115,7 @@ export function parsePacketa(trackingXml: string, statusXml: string): TrackResul
   const returning = tag(current.result, "isReturning") === "true"
   let status: ParcelStatus = CODES[now.code] ?? records.find((r) => r.status)?.status ?? "pending"
   if (returning && status !== "returned") status = "returned"
-  const events: TrackEvent[] = (records.length ? records : [now]).map(({ code: _code, ...event }) => event)
+  const events: TrackEvent[] = (records.length ? records : [now]).map((r) => ({ day: r.day, time: r.time, status: r.status, text: r.text, location: r.location }))
   const storedUntil = isoDay(tag(current.result, "storedUntil"))
   return {
     ok: true,

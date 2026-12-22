@@ -13,6 +13,10 @@ vi.mock("@/core/module-actions", () => ({
   hasModule: vi.fn(async () => true),
   runModuleAction: vi.fn(async (module: string, name: string, input: unknown) => {
     calls.push({ module, name, input })
+    if (name === "addFromText") {
+      const parcel = { id: "22222222-2222-4222-8222-222222222222", title: "Headphones", carrierLabel: "Zásilkovna", statusLabel: "On the way" }
+      return { parcel, duplicate: false }
+    }
     return name === "create" ? { id: "11111111-1111-4111-8111-111111111111" } : undefined
   }),
 }))
@@ -111,5 +115,33 @@ describe("book and film capture", () => {
   it("are undone through the media module's delete", async () => {
     await undoCapture({ kind: "book", id: "11111111-1111-4111-8111-111111111111" })
     expect(calls).toEqual([{ module: "media", name: "delete", input: { id: "11111111-1111-4111-8111-111111111111" } }])
+  })
+})
+
+describe("parcel capture", () => {
+  it("is offered only for messages with something like a tracking number in them", async () => {
+    const { targets } = await listCaptureTargets()
+    const parcel = targets.find((t) => t.kind === "parcel")!
+    expect(parcel).toMatchObject({ kind: "parcel", label: "Parcel", button: "Save as parcel", needsUrl: false })
+    const re = new RegExp(parcel.pattern!, "i")
+    expect(re.test("Z 123 4567 890 Headphones")).toBe(true)
+    expect(re.test("Buy milk")).toBe(false)
+  })
+
+  it("hands the text to the parcels module and shows title, carrier and status", async () => {
+    const result = await capture({ kind: "parcel", text: "Z 123 4567 890 Headphones" })
+    expect(calls).toEqual([{ module: "parcels", name: "addFromText", input: { text: "Z 123 4567 890 Headphones" } }])
+    expect(result).toEqual({
+      kind: "parcel",
+      id: "22222222-2222-4222-8222-222222222222",
+      title: "Headphones · Zásilkovna · On the way",
+      url: "https://os.example/app/parcels/22222222-2222-4222-8222-222222222222",
+      duplicate: false,
+    })
+  })
+
+  it("is undone through the parcels module's delete", async () => {
+    await undoCapture({ kind: "parcel", id: "22222222-2222-4222-8222-222222222222" })
+    expect(calls).toEqual([{ module: "parcels", name: "delete", input: { id: "22222222-2222-4222-8222-222222222222" } }])
   })
 })

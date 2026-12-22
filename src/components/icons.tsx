@@ -272,3 +272,7 @@ export const Bed = bold(P.Bed)
 export const Train = bold(P.Train)
 export const Ticket = bold(P.Ticket)
 export const Backpack = bold(P.Backpack)
+// parcels
+export const Package = bold(P.Package)
+export const Truck = bold(P.Truck)
+export const Storefront = bold(P.Storefront)

@@ -6,6 +6,8 @@ import { parseQuickAdd } from "@/modules/calendar/lib/quick-add"
 import { wallClock } from "@/modules/calendar/lib/zoned"
 import { EventInputError } from "@/modules/calendar/schema"
 import { InboxInputError } from "@/modules/inbox/actions"
+import { ParcelInputError } from "@/modules/parcels/errors"
+import { TRACKING_HINT } from "@/modules/parcels/lib/extract"
 import { TaskInputError } from "@/modules/tasks/actions"
 import { eventInput, eventWhen } from "./lib/event"
 
@@ -15,7 +17,7 @@ import { eventInput, eventWhen } from "./lib/event"
 // module's own action (runModuleAction), as the owner (actAs in api.ts).
 //
 // Inbox is the default: /save and the first button. /note, /link, /idea,
-// /task and /event in the bot are direct shortcuts to the other targets.
+// /task, /event and /parcel in the bot are direct shortcuts to the other targets.
 // OSBOT_DEFAULT_CAPTURE=<kind> overrides the default without a code change.
 
 export type CaptureResult = {
@@ -37,6 +39,11 @@ export type CaptureTarget = {
   button?: string
   /** Only offered for messages that contain a URL. */
   needsUrl?: boolean
+  /**
+   * Only offered for messages this regular expression finds something in
+   * (case-insensitive; plain syntax that JavaScript and Python read alike).
+   */
+  pattern?: string
   isDefault?: boolean
   save: (input: { text: string; url?: string }) => Promise<CaptureResult>
 }
@@ -71,7 +78,7 @@ async function run<T>(moduleId: string, name: string, input: unknown): Promise<T
     return await runModuleAction<T>(moduleId, name, input)
   } catch (error) {
     if (error instanceof z.ZodError) throw new CaptureError(error.issues[0]?.message ?? "That couldn't be saved.")
-    if (error instanceof InboxInputError || error instanceof TaskInputError || error instanceof EventInputError) {
+    if (error instanceof InboxInputError || error instanceof TaskInputError || error instanceof EventInputError || error instanceof ParcelInputError) {
       throw new CaptureError(error.message)
     }
     throw error
@@ -180,6 +187,28 @@ export const captureTargets: CaptureTarget[] = [
       }
     },
   },
+  {
+    // A tracking number, or a forwarded shipping email / SMS with one in it:
+    // the parcels module finds the number and its carrier, and checks it once.
+    kind: "parcel",
+    module: "parcels",
+    label: "Parcel",
+    pattern: TRACKING_HINT,
+    save: async ({ text }) => {
+      const { parcel, duplicate } = await run<{ parcel: { id: string; title: string; carrierLabel: string; statusLabel: string }; duplicate: boolean }>(
+        "parcels",
+        "addFromText",
+        { text: requireText(text) },
+      )
+      return {
+        kind: "parcel",
+        id: parcel.id,
+        title: `${parcel.title} · ${parcel.carrierLabel} · ${parcel.statusLabel}`,
+        url: `${baseUrl()}/app/parcels/${parcel.id}`,
+        duplicate,
+      }
+    },
+  },
   { kind: "book", module: "media", label: "Book", save: ({ text, url }) => saveMedia("book", text, url) },
   { kind: "film", module: "media", label: "Film", save: ({ text, url }) => saveMedia("film", text, url) },
 ]
@@ -210,6 +239,7 @@ export async function listCaptureTargets(all = captureTargets) {
         label: t.label,
         button: t.button ?? `Save as ${t.label.toLowerCase()}`,
         needsUrl: Boolean(t.needsUrl),
+        ...(t.pattern ? { pattern: t.pattern } : {}),
       })),
   }
 }
