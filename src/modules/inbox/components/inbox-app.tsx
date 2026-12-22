@@ -306,7 +306,8 @@ function Processor({
               </a>
             )}
             {current.files.length > 0 && (
-              <ul aria-label="Attachments" className="flex flex-wrap gap-1.5">
+              // min-w-0: a long file name truncates instead of widening the page.
+              <ul aria-label="Attachments" className="flex min-w-0 flex-wrap gap-1.5">
                 {current.files.map((file) => (
                   <li key={file.id} className="min-w-0 max-w-full">
                     <Link
