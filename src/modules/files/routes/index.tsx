@@ -4,8 +4,10 @@ import { notFound } from "next/navigation"
 import { z } from "zod"
 import { Page, Reveal, SkeletonExit } from "@/components/motion"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Highlight } from "@/components/search/search-parts"
 import { PageHeader } from "@/components/shell/page-header"
 import { requireViewer } from "@/core/auth"
+import { excerptAround } from "@/lib/search-text"
 import { actions } from "../actions"
 import { Breadcrumbs } from "../components/breadcrumbs"
 import { ItemIcon } from "../components/file-type-icon"
@@ -112,7 +114,7 @@ async function SearchResults({ query, locale, timezone }: { query: string; local
     <section className="grid gap-2" aria-labelledby="results-heading">
       <p id="results-heading" className="text-meta text-muted-foreground" role="status">
         {results.length === 0
-          ? `Nothing matches “${query}”. Try a shorter word or a tag.`
+          ? `Nothing matches “${query}”, in names or in the text inside files. Try a shorter word or a tag.`
           : `${results.length} ${results.length === 1 ? "result" : "results"} for “${query}”`}
       </p>
       {results.length > 0 && (
@@ -134,6 +136,17 @@ async function SearchResults({ query, locale, timezone }: { query: string; local
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
+                  {r.kind === "file" && r.contentSnippet && (
+                    // Found by the text inside the file (PDF text or OCR): the passage around the match.
+                    <span className="flex min-w-0 items-start gap-1.5 text-muted-foreground">
+                      <span className="text-micro mt-0.5 shrink-0 rounded-full bg-accent-500/12 px-1.5 py-[3px] text-text-accent dark:bg-accent-400/20">
+                        Contents
+                      </span>
+                      <span className="text-small line-clamp-2 min-w-0 break-words">
+                        <Highlight text={excerptAround(r.contentSnippet, query, 160)} query={query} />
+                      </span>
+                    </span>
+                  )}
                 </span>
                 {r.kind !== "folder" && (
                   <span className="text-small hidden shrink-0 text-right text-muted-foreground tabular-nums sm:block">

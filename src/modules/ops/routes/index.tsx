@@ -6,6 +6,7 @@ import { NAV_TAB, Page, Reveal, SkeletonExit } from "@/components/motion"
 import { PageHeader } from "@/components/shell/page-header"
 import { Skeleton } from "@/components/ui/skeleton"
 import { requireViewer } from "@/core/auth"
+import { actions as filesActions } from "@/modules/files/actions"
 import { osbotStatus } from "@/modules/osbot/service"
 import { actions } from "../actions"
 import { ActivityList } from "../components/activity-list"
@@ -17,6 +18,7 @@ import { NotConnected } from "../components/not-connected"
 import { OpsPanel } from "../components/ops-panel"
 import { RestoreDrillTile } from "../components/restore-drill-tile"
 import { ServerPanel } from "../components/server-panel"
+import { TextSearchTile } from "../components/text-search-tile"
 
 export default function OpsPage() {
   return (
@@ -110,13 +112,14 @@ async function ErrorsSection() {
 async function ServerSection() {
   const viewer = await requireViewer()
   if (viewer.role !== "owner") notFound()
-  const [status, settings, bot, files, drill, indexNow] = await Promise.all([
+  const [status, settings, bot, files, drill, indexNow, text] = await Promise.all([
     actions.server.handler({}),
     actions.alertSettings.handler({}),
     osbotStatus(),
     actions.filesCheck.handler({}),
     actions.restoreDrill.handler({}),
     actions.indexNow.handler({}),
+    filesActions.textOverview.handler({}),
   ])
   const renderedAt = new Date().toISOString()
   return (
@@ -125,6 +128,7 @@ async function ServerSection() {
         <FilesStorageTile initial={files} renderedAt={renderedAt} timezone={viewer.timezone} locale={viewer.locale} />
         <RestoreDrillTile state={drill} renderedAt={renderedAt} timezone={viewer.timezone} locale={viewer.locale} />
         <IndexNowTile state={indexNow} timezone={viewer.timezone} locale={viewer.locale} />
+        <TextSearchTile initial={text} />
       </ServerPanel>
       <AlertSettingsCard
         initial={settings}
