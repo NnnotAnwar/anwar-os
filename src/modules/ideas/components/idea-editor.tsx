@@ -59,6 +59,8 @@ export function IdeaEditor({ idea, timezone, locale }: { idea: Idea | null; time
 
   return (
     <article className="mx-auto grid w-full max-w-3xl gap-4">
+      {/* The title field is the visible heading; screen readers get a page heading too. */}
+      <h1 className="sr-only">Idea</h1>
       <div className="flex min-h-9 items-center gap-2">
         <Link
           href="/app/ideas"

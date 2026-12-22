@@ -157,6 +157,8 @@ export function DocumentEditor(props: Props) {
     <>
       <Breadcrumbs path={props.path} current={shownTitle} />
       <article className="glass grid gap-4 rounded-xl p-4 sm:p-6">
+        {/* The title field is the visible heading; screen readers get a page heading too. */}
+        <h1 className="sr-only">Document</h1>
         <div className="flex min-h-8 flex-wrap items-center gap-2">
           <div className="segmented" role="tablist" aria-label="View">
             {(

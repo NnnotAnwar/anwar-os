@@ -216,6 +216,8 @@ export function MediaEditor({
 
   return (
     <article className="mx-auto grid w-full max-w-3xl gap-4">
+      {/* The title field is the visible heading; screen readers get a page heading too. */}
+      <h1 className="sr-only">Book or film</h1>
       <div className="flex min-h-9 items-center gap-2">
         <Link
           href="/app/media"

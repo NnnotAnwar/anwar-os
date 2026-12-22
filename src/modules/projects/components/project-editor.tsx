@@ -124,6 +124,8 @@ export function ProjectEditor({
 
   return (
     <article className="mx-auto grid w-full max-w-5xl gap-4">
+      {/* The title field is the visible heading; screen readers get a page heading too. */}
+      <h1 className="sr-only">Project</h1>
       <div className="flex min-h-9 flex-wrap items-center gap-2">
         <Link
           href="/app/projects"

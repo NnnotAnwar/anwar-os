@@ -386,6 +386,8 @@ export function NoteEditor(props: Props) {
 
   return (
     <article className="mx-auto grid w-full max-w-3xl gap-4">
+      {/* The title field is the visible heading; screen readers get a page heading too. */}
+      <h1 className="sr-only">Note</h1>
       {/* On a phone the save status gets its own line under the buttons, so a long one never pushes them off screen. */}
       <div className="flex min-h-9 flex-wrap items-center gap-x-2 gap-y-1">
         <Link
