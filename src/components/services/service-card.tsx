@@ -45,14 +45,16 @@ export function ServiceCard(props: ServiceCardProps) {
         aria-haspopup="dialog"
         className={cn(
           "glass press group relative grid h-full w-full content-start gap-2.5 rounded-xl text-left outline-none hover:[--glass-bg:color-mix(in_srgb,var(--glass)_60%,white)] focus-visible:ring-3 focus-visible:ring-ring/50 dark:hover:[--glass-bg:rgb(255_255_255/0.08)]",
-          variant === "tile" ? "justify-items-center p-3 text-center" : "p-3.5",
+          variant === "tile" ? "justify-items-center px-1.5 py-3 text-center" : "p-3.5",
         )}
       >
         <span className="flex size-10 items-center justify-center rounded-lg bg-secondary text-secondary-foreground [&_svg]:size-5">
           {icon}
         </span>
-        <span className="grid min-w-0 gap-0.5">
-          <span className="text-body-strong truncate">{name}</span>
+        <span className="grid w-full min-w-0 gap-0.5">
+          {/* Four tiles share a 360 px phone row: a tile's name of two words takes two
+              lines instead of cutting "Lent & borrowed" to "Lent…". */}
+          <span className={cn("text-body-strong", variant === "tile" && name.includes(" ") ? "line-clamp-2" : "truncate")}>{name}</span>
           {variant === "card" && tagline && (
             <span className="text-caption truncate text-muted-foreground">{tagline}</span>
           )}
