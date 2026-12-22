@@ -62,6 +62,24 @@ describe("layoutFlow", () => {
     expect(housing.anchor.side).toBe("left")
   })
 
+  it("keeps the period's label above every other label when spending is the tallest column", () => {
+    const busy = moneyFlow(
+      [
+        row(6_500_000, cat("salary", "Salary")),
+        row(-1_850_000, cat("housing", "Housing")),
+        row(-320_000, cat("utilities", "Utilities")),
+        row(-128_000, cat("eating", "Eating out")),
+        row(-60_000, cat("transport", "Transport")),
+        row(-30_000, cat("subs", "Subscriptions")),
+      ],
+      { base: "CZK", book, periodLabel: "September 2026", minShare: 0 },
+    )
+    const l = layoutFlow(busy, { width: 296, baseHeight: 320, labels: "inside", maxColumns: 3 })
+    const period = l.nodes.find((n) => n.kind === "period")!
+    // A name's first line reaches about 12 px above its anchor.
+    for (const n of l.nodes.filter((m) => m.kind !== "period")) expect(n.anchor.y - 13, n.id).toBeGreaterThan(period.anchor.y)
+  })
+
   it("is empty without nodes", () => {
     expect(layoutFlow({ nodes: [], links: [] }, { width: 400, baseHeight: 300, labels: "inside" }).nodes).toEqual([])
   })

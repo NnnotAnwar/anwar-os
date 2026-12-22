@@ -208,10 +208,40 @@ describe("moneyFlow", () => {
     expect(node(f, "out:none")!.color).toBeNull()
   })
 
-  it("counts a refund as money in, as the overview does", () => {
+  it("takes a refund off its category's spending, as the overview does", () => {
     const f = flow([row(1_000_000, salary), row(-200_000, food), row(30_000, food)])
-    expect(f.incomeMinor).toBe(1_030_000)
-    expect(node(f, "in:food")!.valueMinor).toBe(30_000)
+    expect(f.incomeMinor).toBe(1_000_000)
+    expect(f.expenseMinor).toBe(170_000)
+    expect(node(f, "out:food")!.valueMinor).toBe(170_000)
+    expect(node(f, "in:food")).toBeUndefined()
+    expectBalanced(f)
+  })
+
+  it("counts a refund larger than the period's spending as money in, and a correction off income", () => {
+    const f = flow([row(1_000_000, salary), row(-50_000, salary), row(-100_000, food), row(250_000, food), row(-80_000, housing)])
+    expect(node(f, "in:salary")!.valueMinor).toBe(950_000)
+    expect(node(f, "in:food")!.valueMinor).toBe(150_000)
+    expect(node(f, "out:food")).toBeUndefined()
+    expect(f.incomeMinor).toBe(1_100_000)
+    expect(f.expenseMinor).toBe(80_000)
+    expectBalanced(f)
+  })
+
+  it("nets subcategories and splits a category only when each of them is spending", () => {
+    const f = flow([row(1_000_000, salary), sub(-300_000, groceries, food), sub(-100_000, bakery, food), sub(20_000, bakery, food)])
+    expect(node(f, "out:food")!.valueMinor).toBe(380_000)
+    expect(node(f, "sub:food:bakery")!.valueMinor).toBe(80_000)
+    expectBalanced(f)
+    const g = flow([row(1_000_000, salary), sub(-300_000, groceries, food), sub(50_000, bakery, food)])
+    expect(node(g, "out:food")!.valueMinor).toBe(250_000)
+    expect(g.nodes.filter((n) => n.column === 3)).toEqual([])
+    expectBalanced(g)
+  })
+
+  it("doesn't net uncategorised money in against uncategorised spending", () => {
+    const f = flow([row(100_000, null), row(-40_000, null)])
+    expect(node(f, "in:none")!.valueMinor).toBe(100_000)
+    expect(node(f, "out:none")!.valueMinor).toBe(40_000)
   })
 
   it("is empty when nothing moved, and income-only when nothing was spent", () => {

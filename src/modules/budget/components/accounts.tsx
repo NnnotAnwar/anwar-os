@@ -2,6 +2,7 @@
 
 import { useState, useTransition, type FormEvent } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Bank, Inbox, PiggyBank, Plus, Trash2, TrendingUp, Wallet } from "@/components/icons"
 import { NAV_FORWARD } from "@/components/motion"
@@ -21,7 +22,20 @@ const kindIcon: Record<AccountKind, typeof Bank> = { cash: Wallet, bank: Bank, s
 type Editing = { mode: "create" } | { mode: "edit"; account: Account } | null
 
 export function AccountsBoard({ accounts, locale, today, openNew }: { accounts: Account[]; locale: string; today: string; openNew: boolean }) {
+  const router = useRouter()
   const [editing, setEditing] = useState<Editing>(openNew ? { mode: "create" } : null)
+  // A link to this same page with ?new re-renders the board instead of mounting it: open the form it asks for.
+  const [askedNew, setAskedNew] = useState(openNew)
+  if (askedNew !== openNew) {
+    setAskedNew(openNew)
+    if (openNew) setEditing({ mode: "create" })
+  }
+
+  function close() {
+    setEditing(null)
+    // Drop ?new so a refresh doesn't reopen the form and the next ?new link counts.
+    if (openNew) router.replace("?", { scroll: false })
+  }
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [, start] = useTransition()
   const open = accounts.filter((a) => !a.archived && !hidden.has(a.id))
@@ -39,7 +53,7 @@ export function AccountsBoard({ accounts, locale, today, openNew }: { accounts: 
   }
 
   function remove(account: Account) {
-    setEditing(null)
+    close()
     removeWithUndo({
       message: `${account.name} deleted`,
       hide: () => setHidden((prev) => new Set(prev).add(account.id)),
@@ -123,13 +137,13 @@ export function AccountsBoard({ accounts, locale, today, openNew }: { accounts: 
           <ul className="glass divide-y divide-hairline overflow-hidden rounded-xl opacity-80">{archived.map(row)}</ul>
         </section>
       )}
-      <Sheet open={editing !== null} onOpenChange={(o) => !o && setEditing(null)} title={editing?.mode === "edit" ? "Edit account" : "New account"}>
+      <Sheet open={editing !== null} onOpenChange={(o) => !o && close()} title={editing?.mode === "edit" ? "Edit account" : "New account"}>
         {editing && (
           <AccountForm
             key={editing.mode === "edit" ? editing.account.id : "new"}
             account={editing.mode === "edit" ? editing.account : null}
             today={today}
-            onDone={() => setEditing(null)}
+            onDone={close}
             onDelete={remove}
           />
         )}

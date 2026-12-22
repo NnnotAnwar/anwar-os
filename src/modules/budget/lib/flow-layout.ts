@@ -107,7 +107,9 @@ export function layoutFlow(flow: Pick<MoneyFlow, "nodes" | "links">, options: La
   // Labels.
   for (const n of placed.values()) {
     const cy = n.y + n.h / 2
-    if (n.kind === "period") n.anchor = { x: n.x + n.w / 2, y: n.y - 10, side: "top" }
+    // In the top margin, above every column: a period bar centred lower than a
+    // taller spending column would put it level with that column's first labels.
+    if (n.kind === "period") n.anchor = { x: n.x + n.w / 2, y: Math.min(n.y, top) - 10, side: "top" }
     else if (labels === "outside") {
       n.anchor = n.column === 0 ? { x: n.x - LABEL_GAP, y: cy, side: "left" } : { x: n.x + n.w + LABEL_GAP, y: cy, side: "right" }
     } else {
