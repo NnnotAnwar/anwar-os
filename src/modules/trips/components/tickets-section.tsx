@@ -260,7 +260,7 @@ function FilePicker({
           ) : results.length === 0 ? (
             <p className="text-meta text-muted-foreground">{query ? "No files match." : "No files yet. Upload one instead."}</p>
           ) : (
-            <ul className="grid gap-0.5">
+            <ul className="grid grid-cols-1 gap-0.5">
               {!query && <li className="text-eyebrow px-2 pb-1 text-muted-foreground">Recent</li>}
               {results.map((file) => {
                 const on = chosen.has(file.id)

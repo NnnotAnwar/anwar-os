@@ -159,7 +159,7 @@ function ChooseDialog({
           <DialogTitle>Documents for this trip</DialogTitle>
           <DialogDescription>Tap the ones you&apos;re taking.</DialogDescription>
         </DialogHeader>
-        <ul className="grid min-h-0 content-start gap-0.5 overflow-y-auto">
+        <ul className="grid min-h-0 grid-cols-1 content-start gap-0.5 overflow-y-auto">
           {options.length === 0 && <li className="text-meta text-muted-foreground">No documents yet. Add them in Documents first.</li>}
           {options.map((doc) => {
             const on = ids.has(doc.id)
