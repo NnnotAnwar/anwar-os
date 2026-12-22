@@ -4,6 +4,7 @@ import { useTransition } from "react"
 import { toast } from "sonner"
 import { Repeat } from "@/components/icons"
 import { Button } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import { generateDue } from "../server-actions"
 
 /** "Generate due": turns every owed recurring payment into transactions, once. */
@@ -16,7 +17,7 @@ export function GenerateDueButton({ count, variant = "default" }: { count: numbe
       disabled={pending || count === 0}
       onClick={() =>
         start(async () => {
-          const result = await generateDue()
+          const result = await safeAction(() => generateDue())
           if (!result.ok) {
             toast.error(result.error)
             return

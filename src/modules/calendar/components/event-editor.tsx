@@ -7,6 +7,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { calendarCategories, categoryInfo } from "../lib/categories"
 import { addDays, compareDates, formatIsoDate, parseIsoDate, parseTime, weekdayOf } from "../lib/zoned"
@@ -159,7 +160,7 @@ function EditorForm({
       endTime: f.allDay ? undefined : f.endTime,
     }
     start(async () => {
-      const result = state.mode === "edit" ? await updateEvent({ id: state.id, ...payload }) : await createEvent(payload)
+      const result = state.mode === "edit" ? await safeAction(() => updateEvent({ id: state.id, ...payload })) : await safeAction(() => createEvent(payload))
       if (result.ok) onClose()
       else setError(result.error)
     })

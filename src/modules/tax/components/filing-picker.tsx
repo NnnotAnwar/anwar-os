@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
 import type { TaxFilingMethod } from "@/db/schema/tax"
+import { safeAction } from "@/lib/optimistic"
 import { filingLabels } from "../lib/labels"
 import { updateYear } from "../server-actions"
 import { chip } from "./bits"
@@ -19,7 +20,7 @@ export function FilingPicker({ year, filing }: { year: number; filing: TaxFiling
     const before = value
     setValue(next)
     start(async () => {
-      const result = await updateYear({ year, filing: next })
+      const result = await safeAction(() => updateYear({ year, filing: next }))
       if (!result.ok) {
         setValue(before)
         toast.error(result.error)

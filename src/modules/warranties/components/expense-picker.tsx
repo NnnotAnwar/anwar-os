@@ -5,6 +5,7 @@ import { Receipt, Search, X } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { formatMoney } from "@/modules/budget/lib/money"
 import { formatDate } from "../lib/dates"
 import type { ExpenseOption } from "../schema"
@@ -65,7 +66,7 @@ function PickerDialog({ open, onOpenChange, onPick }: { open: boolean; onOpenCha
     const timer = setTimeout(
       () =>
         start(async () => {
-          const result = await searchExpenses({ query, limit: 40 })
+          const result = await safeAction(() => searchExpenses({ query, limit: 40 }))
           if (!result.ok) return setError(result.error)
           setError(null)
           setResults(result.value)

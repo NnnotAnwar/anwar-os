@@ -7,6 +7,7 @@ import { ArrowUpRight, Rss } from "@/components/icons"
 import { Field, fieldClass, Toggle } from "@/components/editor-fields"
 import { buttonVariants } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { notePublishingInput, type Note } from "../schema"
 import { setNotePublishing } from "../server-actions"
@@ -74,7 +75,7 @@ export function NotePublishing({
       setError(parsed.error.issues[0]?.message ?? "Check the address and try again.")
       return false
     }
-    const result = await setNotePublishing(parsed.data)
+    const result = await safeAction(() => setNotePublishing(parsed.data))
     if (!result.ok) {
       setError(result.error)
       return false

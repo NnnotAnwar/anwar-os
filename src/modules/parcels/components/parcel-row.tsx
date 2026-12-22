@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { ArrowUpRight, Check } from "@/components/icons"
 import { NAV_FORWARD } from "@/components/motion"
 import { Button } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { cardLine, pickupSoon } from "../lib/summary"
 import type { Parcel } from "../schema"
@@ -21,7 +22,7 @@ export function ParcelRow({ parcel, today }: { parcel: Parcel; today: string }) 
 
   function pickedUp() {
     start(async () => {
-      const result = await setParcelStatus({ id: parcel.id, status: "delivered" })
+      const result = await safeAction(() => setParcelStatus({ id: parcel.id, status: "delivered" }))
       if (!result.ok) return void toast.error(result.error)
       toast.success(`${parcel.title}: picked up · archived`)
     })

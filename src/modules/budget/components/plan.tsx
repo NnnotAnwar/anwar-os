@@ -4,6 +4,7 @@ import { useCallback, useState, useTransition, type FormEvent, type PointerEvent
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { formatMonth } from "../lib/dates"
 import { amountToInput, CURRENCIES, formatMoney, parseAmount } from "../lib/money"
@@ -38,14 +39,14 @@ export function PlanForm({ plan, currentMonth }: { plan: PlanRow | null; current
     if (!s || !m) return setError("Enter amounts as numbers, e.g. 250 000.")
     if (!Number.isFinite(r)) return setError("Enter the return as a percentage, e.g. 7 or 6,5.")
     start(async () => {
-      const result = await savePlan({
+      const result = await safeAction(() => savePlan({
         startingCapitalMinor: s.minor,
         monthlyContributionMinor: m.minor,
         annualReturnBp: Math.round(r * 100),
         horizonYears: Number(years),
         startMonth,
         currency,
-      })
+      }))
       if (!result.ok) return setError(result.error)
       setError(null)
       toast.success("Plan saved")

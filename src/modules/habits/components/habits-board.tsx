@@ -8,6 +8,7 @@ import { fieldClass, Toggle } from "@/components/editor-fields"
 import { Plant, Plus, TelegramLogo } from "@/components/icons"
 import { NAV_FORWARD } from "@/components/motion"
 import { Button } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { describeSchedule } from "../lib/days"
 import type { Habit, HabitsOverview, HabitsSettings, HabitSummary } from "../schema"
@@ -146,7 +147,7 @@ function NudgeSettings({ settings }: { settings: HabitsSettings }) {
 
   function save(next: HabitsSettings) {
     start(async () => {
-      const result = await updateHabitsSettings(next)
+      const result = await safeAction(() => updateHabitsSettings(next))
       if (!result.ok) {
         setEnabled(settings.nudgeEnabled)
         setTime(settings.nudgeTime)
@@ -209,7 +210,7 @@ function ArchivedList({ habits, open }: { habits: Habit[]; open: boolean }) {
               disabled={pending}
               onClick={() =>
                 start(async () => {
-                  const result = await archiveHabit({ id: habit.id, archived: false })
+                  const result = await safeAction(() => archiveHabit({ id: habit.id, archived: false }))
                   if (result.ok) toast.success(`${habit.name} restored`)
                   else toast.error(result.error)
                 })

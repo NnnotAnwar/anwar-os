@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { ChevronLeft, ChevronRight, Plus } from "@/components/icons"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import { cn } from "@/lib/utils"
@@ -232,7 +233,7 @@ export function CalendarApp(props: Props) {
       draft.time ? { start: formatTime(draft.time.start), end: formatTime(draft.time.end) } : undefined,
     )
     startAdding(async () => {
-      const result = await createEvent({ ...fields, title: draft.title, startTime: draft.time ? fields.startTime : undefined, endTime: draft.time ? fields.endTime : undefined })
+      const result = await safeAction(() => createEvent({ ...fields, title: draft.title, startTime: draft.time ? fields.startTime : undefined, endTime: draft.time ? fields.endTime : undefined }))
       if (!result.ok) return setQuickError(result.error)
       setQuick("")
       setQuickError(null)

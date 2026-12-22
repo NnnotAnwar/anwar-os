@@ -22,6 +22,7 @@ import type { Challenge, Solution } from "../pow"
 import { solveChallenge } from "../pow-solver"
 import { feedbackKinds, formatWait, kindLabels, MESSAGE_MAX, MESSAGE_MIN, preview, type FeedbackKind } from "../schema"
 import { getFeedbackChallenge, submitFeedback } from "../submit"
+import { safeAction } from "@/lib/optimistic"
 
 const kinds: Record<FeedbackKind, { icon: AppIcon; hint: string; placeholder: string }> = {
   complaint: {
@@ -130,7 +131,7 @@ export function FeedbackForm() {
           void prepare()
           return
         }
-        const result = await submitFeedback({ kind, message, name, contact, website, solution })
+        const result = await safeAction(() => submitFeedback({ kind, message, name, contact, website, solution }))
         if (result.ok) {
           setSent({ kind, message, contact: Boolean(contact.trim()) })
           setMessage("")
@@ -145,7 +146,7 @@ export function FeedbackForm() {
           setRetryAt(Date.now() + wait * 1000)
           setError({ text: result.error, limit: true })
         } else {
-          setError({ text: result.error, field: result.field })
+          setError({ text: result.error, field: "field" in result ? result.field : undefined })
         }
         // A used or rejected solution can't be sent twice; get the next one ready.
         void prepare()

@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { Plus, Target, Trash2 } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { formatDay } from "../lib/dates"
@@ -153,7 +154,7 @@ function GoalForm({
       savedMinor: accountId ? (goal?.savedMinor ?? 0) : s.minor,
     }
     start(async () => {
-      const result = goal ? await updateGoal({ id: goal.id, ...payload }) : await createGoal(payload)
+      const result = goal ? await safeAction(() => updateGoal({ id: goal.id, ...payload })) : await safeAction(() => createGoal(payload))
       if (!result.ok) return setError(result.error)
       toast.success(goal ? "Goal saved" : "Goal added")
       onDone()

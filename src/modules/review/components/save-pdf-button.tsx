@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { FolderPlus, Loader2Icon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import { saveReportToFiles } from "../server-actions"
 
 /** Saves the month's PDF into Files → Reports, with a toast that opens it. */
@@ -14,7 +15,7 @@ export function SavePdfButton({ month }: { month: string }) {
 
   function save() {
     start(async () => {
-      const result = await saveReportToFiles({ month })
+      const result = await safeAction(() => saveReportToFiles({ month }))
       if (!result.ok) {
         toast.error(result.error)
         return

@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/list/shortcut-hint"
 import type { RowAction } from "@/components/list/swipe-row"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { formatMoney, liveness } from "../lib/stats"
@@ -57,7 +58,7 @@ export function BotsApp({
 
   function addKnown() {
     startAdding(async () => {
-      const res = await addKnownBots()
+      const res = await safeAction(() => addKnownBots())
       if (!res.ok) toast.error(res.error)
       else toast.success(res.value ? `Added ${res.value} ${res.value === 1 ? "bot" : "bots"}` : "Both bots are already here")
     })

@@ -6,6 +6,7 @@ import { fieldClass } from "@/components/editor-fields"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { ItemIcon } from "@/modules/files/components/file-type-icon"
 import { rawHref } from "@/modules/files/lib/links"
@@ -215,7 +216,7 @@ function FilePicker({
     const timer = setTimeout(
       () =>
         start(async () => {
-          const result = await searchWarrantyFiles({ query })
+          const result = await safeAction(() => searchWarrantyFiles({ query }))
           if (!result.ok) return setError(result.error)
           setError(null)
           setResults(result.value)

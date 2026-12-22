@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react"
 import { toast } from "sonner"
 import { Refresh } from "@/components/icons"
 import { Button } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { PERSONAL_REASON, textStatusLine, type FileTextState } from "../lib/text-search"
 import { getFileText, rerunFileText } from "../server-actions"
@@ -39,7 +40,7 @@ export function FileTextStatus({ fileId, initial, readable }: { fileId: string; 
 
   function rerun() {
     startBusy(async () => {
-      const result = await rerunFileText({ id: fileId })
+      const result = await safeAction(() => rerunFileText({ id: fileId }))
       if (!result.ok) return void toast.error(result.error)
       setState(result.value)
     })

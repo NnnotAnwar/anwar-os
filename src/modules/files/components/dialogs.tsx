@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import type { Folder as FolderRow } from "../schema"
 
@@ -80,7 +81,7 @@ function NameForm({
   function submit(e: FormEvent) {
     e.preventDefault()
     start(async () => {
-      const result = await onSubmit(value.trim())
+      const result = await safeAction(() => onSubmit(value.trim()))
       if (result.ok) onDone()
       else setError(result.error ?? "That didn't work. Try again.")
     })
@@ -184,7 +185,7 @@ export function MoveDialog({
 
   function choose(folderId: string | null) {
     start(async () => {
-      const result = await onMove(folderId)
+      const result = await safeAction(() => onMove(folderId))
       if (result.ok) {
         setError(null)
         onOpenChange(false)

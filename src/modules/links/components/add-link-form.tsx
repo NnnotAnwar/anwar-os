@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { Bookmark, BookmarkFilled, Loader2Icon, Plus } from "@/components/icons"
 import { isTyping } from "@/lib/keys"
 import { Button } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { normalizeUrl } from "../schema"
 import { addLink } from "../server-actions"
@@ -45,7 +46,7 @@ export function AddLinkForm({ autoFocus }: { autoFocus?: boolean }) {
     }
     setError(null)
     startTransition(async () => {
-      const result = await addLink({ url: value, readLater })
+      const result = await safeAction(() => addLink({ url: value, readLater }))
       if (!result.ok) {
         setError(result.error)
         return

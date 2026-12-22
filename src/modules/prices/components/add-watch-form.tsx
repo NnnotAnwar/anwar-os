@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Loader2Icon, Plus } from "@/components/icons"
 import { Button } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import { parseAmount } from "@/modules/budget/lib/money"
 import type { AlertMode } from "../schema"
 import { addWatch } from "../server-actions"
@@ -42,7 +43,7 @@ export function AddWatchForm({ asked, autoFocus, full }: { asked: boolean; autoF
     if (mode === "target" && (!parsed || parsed.minor <= 0)) return setError("Enter the target price as a number, e.g. 7500.")
     setError(null)
     start(async () => {
-      const result = await addWatch({ url: url.trim(), alertMode: mode, targetMinor: parsed?.minor ?? null })
+      const result = await safeAction(() => addWatch({ url: url.trim(), alertMode: mode, targetMinor: parsed?.minor ?? null }))
       if (!result.ok) return setError(result.error)
       const { watch, duplicate } = result.value
       setUrl("")

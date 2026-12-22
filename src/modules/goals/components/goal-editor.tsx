@@ -1,7 +1,6 @@
 "use client"
 
 import { useRef, useState, useTransition } from "react"
-import { safeAction } from "@/lib/optimistic"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -10,6 +9,7 @@ import { NAV_BACK } from "@/components/motion"
 import { Field, fieldClass, SaveStatus, Toggle } from "@/components/editor-fields"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { useAutosave } from "@/lib/use-autosave"
 import { cn } from "@/lib/utils"
 import { parseGoalNumber } from "../lib/amount"
@@ -116,7 +116,7 @@ export function GoalEditor({
     if (!id) return
     discard()
     startTransition(async () => {
-      const result = await deleteGoalAndReturn({ id })
+      const result = await safeAction(() => deleteGoalAndReturn({ id }))
       if (result && !result.ok) {
         toast.error(result.error)
         return
@@ -357,7 +357,7 @@ function ProgressCard({
   function log(by: number) {
     startTransition(async () => {
       await flush()
-      const result = await logGoalProgress({ id, by })
+      const result = await safeAction(() => logGoalProgress({ id, by }))
       if (!result.ok) return void toast.error(result.error)
       onProgress(result.goal)
     })
@@ -370,7 +370,7 @@ function ProgressCard({
     if (n === null || n < 0 || n === goal.currentValue) return
     startTransition(async () => {
       await flush()
-      const result = await setGoalProgress({ id, value: n })
+      const result = await safeAction(() => setGoalProgress({ id, value: n }))
       if (!result.ok) return void toast.error(result.error)
       onProgress(result.goal)
     })
@@ -471,7 +471,7 @@ function LinkedCard({ goalId, tasks, projects }: { goalId: string; tasks: GoalTa
     const value = text.trim()
     if (!value) return setError("Write the task first — a few words are enough.")
     startTransition(async () => {
-      const result = await addTaskToGoal({ goalId, text: value })
+      const result = await safeAction(() => addTaskToGoal({ goalId, text: value }))
       if (!result.ok) return setError(result.error)
       setText("")
       setError(null)
@@ -482,7 +482,7 @@ function LinkedCard({ goalId, tasks, projects }: { goalId: string; tasks: GoalTa
 
   function unlink(kind: "task" | "project", id: string, title: string) {
     startTransition(async () => {
-      const result = await linkToGoal(kind === "task" ? { goalId: null, taskId: id } : { goalId: null, projectId: id })
+      const result = await safeAction(() => linkToGoal(kind === "task" ? { goalId: null, taskId: id } : { goalId: null, projectId: id }))
       if (!result.ok) return void toast.error(result.error)
       toast.success(`“${title}” no longer counts towards this goal`)
       router.refresh()

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react"
 import { toast } from "sonner"
+import { actionFailed, safeAction } from "@/lib/optimistic"
 import { Eye, EyeSlash, FileText, GripVertical, Plus, SidebarIcon, Trash2, X } from "@/components/icons"
 import { Field, fieldClass, SaveStatus, Toggle } from "@/components/editor-fields"
 import { Sheet } from "@/components/sheet"
@@ -408,7 +409,7 @@ function EntrySection({ kind, entries, ctx }: { kind: EntryKind; entries: Entry[
     const ids = next.flatMap((i) => (i.id ? [i.id] : []))
     if (ids.length === 0) return
     startTransition(async () => {
-      const result = await reorderCvEntries({ kind, ids })
+      const result = await safeAction(() => reorderCvEntries({ kind, ids }))
       if (!result.ok) toast.error(`Couldn't save the new order of ${label}. Check your connection and try again.`)
     })
   }
@@ -465,19 +466,27 @@ function EntrySection({ kind, entries, ctx }: { kind: EntryKind; entries: Entry[
     setItems((prev) => prev.filter((i) => i.key !== item.key))
     if (!item.id) return
     let undone = false
+    const putBack = () =>
+      setItems((prev) => {
+        const next = [...prev]
+        next.splice(Math.min(index, next.length), 0, { ...item, initial: latest })
+        return next
+      })
     const commitDelete = () => {
-      if (!undone) startTransition(() => deleteCvEntry({ kind, id: item.id! }))
+      if (undone) return
+      startTransition(async () => {
+        const result = await safeAction(() => deleteCvEntry({ kind, id: item.id! }))
+        if (!actionFailed(result)) return
+        putBack()
+        toast.error("Couldn't remove the entry. Check your connection and try again.")
+      })
     }
     toast.success("Entry removed", {
       action: {
         label: "Undo",
         onClick: () => {
           undone = true
-          setItems((prev) => {
-            const next = [...prev]
-            next.splice(Math.min(index, next.length), 0, { ...item, initial: latest })
-            return next
-          })
+          putBack()
         },
       },
       onAutoClose: commitDelete,

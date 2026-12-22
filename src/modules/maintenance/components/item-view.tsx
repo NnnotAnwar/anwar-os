@@ -11,6 +11,7 @@ import { NAV_BACK, NAV_FORWARD } from "@/components/motion"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { amountToInput, CURRENCIES, formatMoney, parseAmount } from "@/modules/budget/lib/money"
@@ -188,7 +189,7 @@ function DoneSheet({
     }
     if (logExpense && !cost) return setError("Enter what it cost to log it in Budget.")
     start(async () => {
-      const result = await markItemDone({ id: item.id, doneOn, cost, note, fileId: file?.id ?? null, logExpense: logExpense && Boolean(cost) })
+      const result = await safeAction(() => markItemDone({ id: item.id, doneOn, cost, note, fileId: file?.id ?? null, logExpense: logExpense && Boolean(cost) }))
       if (!result.ok) return setError(result.error)
       onOpenChange(false)
       setNote("")
@@ -317,7 +318,7 @@ function HistoryCard({ item, budget }: { item: ItemDetail; budget: boolean }) {
 
   function logExpense(entry: LogEntry) {
     start(async () => {
-      const result = await logEntryExpense({ logId: entry.id })
+      const result = await safeAction(() => logEntryExpense({ logId: entry.id }))
       if (!result.ok) return void toast.error(result.error)
       toast.success("Logged in Budget", { action: { label: "Open", onClick: () => router.push(result.value.href) } })
     })

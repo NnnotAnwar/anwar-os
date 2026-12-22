@@ -7,6 +7,7 @@ import { Loader2Icon, Plus, Trash2 } from "@/components/icons"
 import { NAV_BACK, NAV_FORWARD } from "@/components/motion"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { BIRTH_NUMBER_MESSAGE, looksLikeBirthNumber } from "../lib/personal-id"
 import { createYear, deleteYear, updateYear } from "../server-actions"
@@ -18,7 +19,7 @@ export function StartYearButton({ year, variant = "default" }: { year: number; v
 
   function go() {
     start(async () => {
-      const result = await createYear({ year })
+      const result = await safeAction(() => createYear({ year }))
       if (!result.ok) return void toast.error(result.error)
       router.push(`/app/tax/${year}`, { transitionTypes: NAV_FORWARD })
     })
@@ -68,7 +69,7 @@ export function YearNotes({ year, notes }: { year: number; notes: string }) {
     if (looksLikeBirthNumber(next)) return setError(BIRTH_NUMBER_MESSAGE)
     setError(null)
     start(async () => {
-      const result = await updateYear({ year, notes: next })
+      const result = await safeAction(() => updateYear({ year, notes: next }))
       if (!result.ok) setError(result.error)
       else setSaved(next)
     })

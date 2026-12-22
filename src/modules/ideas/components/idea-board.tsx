@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { Plus } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { quickAddIdea } from "../server-actions"
 
 /** One-line capture: type, press Enter, keep going. */
@@ -22,7 +23,7 @@ export function QuickAdd() {
       return
     }
     startTransition(async () => {
-      const result = await quickAddIdea(value)
+      const result = await safeAction(() => quickAddIdea(value))
       if (!result.ok) {
         setError(result.error)
         return

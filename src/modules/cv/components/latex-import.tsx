@@ -6,6 +6,7 @@ import { Upload } from "@/components/icons"
 import { Sheet } from "@/components/sheet"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { defaultChoice, type ImportChoice, type ImportPlan, type PlanEntry, type ProfileField } from "../lib/import-plan"
 import type { Cv, EntryKind } from "../schema"
@@ -104,7 +105,7 @@ export function LatexImport({ open, onOpenChange, onImported }: { open: boolean;
   function submit() {
     if (!current || nothing) return
     start(async () => {
-      const result = await importCvLatex({ source: current.source, ...current.choice })
+      const result = await safeAction(() => importCvLatex({ source: current.source, ...current.choice }))
       if (!result.ok) return setError(result.error)
       const parts = [
         result.created ? `${result.created} ${result.created === 1 ? "entry" : "entries"} added` : "",

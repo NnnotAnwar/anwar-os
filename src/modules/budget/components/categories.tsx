@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { Check, Plus, Trash2 } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { categoryColorNames, colorClass, colorLabels } from "../lib/colors"
@@ -24,7 +25,7 @@ export function CategoriesBoard({ categories }: { categories: Category[] }) {
     const value = !category.archived
     setEditing(null)
     start(async () => {
-      const result = await archiveCategory({ id: category.id, archived: value })
+      const result = await safeAction(() => archiveCategory({ id: category.id, archived: value }))
       if (!result.ok) return void toast.error(result.error)
       toast.success(value ? `${category.name} archived` : `${category.name} is back`, {
         action: { label: "Undo", onClick: () => start(() => void archiveCategory({ id: category.id, archived: !value })) },
@@ -173,7 +174,7 @@ function CategoryForm({
     e.preventDefault()
     const payload = { name, kind, parentId: parentId || null, color }
     start(async () => {
-      const result = current ? await updateCategory({ id: current.id, ...payload }) : await createCategory(payload)
+      const result = current ? await safeAction(() => updateCategory({ id: current.id, ...payload })) : await safeAction(() => createCategory(payload))
       if (!result.ok) return setError(result.error)
       toast.success(current ? "Category saved" : "Category added")
       onDone()

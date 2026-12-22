@@ -24,6 +24,7 @@ import { createToken, revokeToken, type CreatedToken } from "@/core/api-tokens/a
 import type { ApiTokenItem } from "@/core/api-tokens/server"
 import { tokenExpiryOptions } from "@/core/api-tokens/options"
 import { confirmIdentity } from "@/core/auth-actions"
+import { reportFailure, safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 
 /** "Dec 22, 2026" in the owner's zone: the server renders it too, so the browser's zone would mismatch. */
@@ -118,7 +119,7 @@ function ReauthNotice() {
     <div className="flex flex-wrap items-center gap-3 rounded-lg bg-muted/60 p-3">
       <Lock className="size-4 shrink-0 text-muted-foreground" />
       <p className="min-w-0 flex-1 text-meta text-muted-foreground">To create a token, confirm it&apos;s you first.</p>
-      <Button size="lg" className="h-11 md:h-9" onClick={() => startTransition(() => confirmIdentity())} disabled={pending}>
+      <Button size="lg" className="h-11 md:h-9" onClick={() => startTransition(async () => void reportFailure(await safeAction(confirmIdentity)))} disabled={pending}>
         Confirm it&apos;s you
       </Button>
     </div>
@@ -133,7 +134,7 @@ function TokenRow({ token, timeZone, now }: { token: ApiTokenItem; timeZone: str
 
   function revoke() {
     startTransition(async () => {
-      const result = await revokeToken(token.id)
+      const result = await safeAction(() => revokeToken(token.id))
       if (!result.ok) return void toast.error(result.error)
       setOpen(false)
       toast.success(`“${token.name}” is revoked. Anything using it stops working now.`)
@@ -206,9 +207,9 @@ function CreateDialog({
   function submit(event: FormEvent) {
     event.preventDefault()
     startTransition(async () => {
-      const result = await createToken({ name, write, expiry })
+      const result = await safeAction(() => createToken({ name, write, expiry }))
       if (!result.ok) {
-        if (result.reauth) onStale()
+        if ("reauth" in result && result.reauth) onStale()
         return void toast.error(result.error)
       }
       setName("")

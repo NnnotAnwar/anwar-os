@@ -2,9 +2,11 @@
 
 import { useState, useTransition } from "react"
 import Link from "next/link"
+import { toast } from "sonner"
 import { CheckCircle, ChevronRightIcon, X } from "@/components/icons"
 import { dismissHint } from "@/core/services-actions"
 import type { SetupStep } from "@/core/onboarding"
+import { actionFailed, safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 
 /**
@@ -54,7 +56,11 @@ export function GetStarted({ steps }: { steps: SetupStep[] }) {
           onClick={() =>
             startTransition(async () => {
               setHidden(true)
-              await dismissHint("get-started")
+              const result = await safeAction(() => dismissHint("get-started"))
+              if (actionFailed(result)) {
+                setHidden(false)
+                toast.error(result.error)
+              }
             })
           }
           className="flex size-11 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-track md:size-9 focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-4"

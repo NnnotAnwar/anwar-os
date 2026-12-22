@@ -9,6 +9,7 @@ import { ArrowLeft } from "@/components/icons"
 import { NAV_BACK, NAV_FORWARD } from "@/components/motion"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { carrierHints, carrierLabels, detectCarrier, normalizeNumber, NUMBER_SHAPE } from "../lib/carriers"
 import { parcelCarriers, type ParcelCarrier, type ParcelDetail } from "../schema"
@@ -48,13 +49,13 @@ export function ParcelForm({ parcel, autoCarriers }: { parcel: ParcelDetail | nu
     const fields = { number: normalized, label, carrier, pickupPoint, pickupUntil: pickupUntil || null }
     start(async () => {
       if (parcel) {
-        const result = await updateParcel({ id: parcel.id, ...fields })
+        const result = await safeAction(() => updateParcel({ id: parcel.id, ...fields }))
         if (!result.ok) return setError({ field: "form", message: result.error })
         toast.success("Saved")
         router.push(`/app/parcels/${parcel.id}`, { transitionTypes: NAV_BACK })
         return
       }
-      const result = await createParcel(fields)
+      const result = await safeAction(() => createParcel(fields))
       if (!result.ok) return setError({ field: "form", message: result.error })
       const { parcel: saved, duplicate } = result.value
       toast.success(duplicate ? "You're already tracking that one" : `Added · ${saved.statusLabel}`)

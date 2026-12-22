@@ -5,6 +5,7 @@ import { useState, useTransition } from "react"
 import { toast } from "sonner"
 import { Plus } from "@/components/icons"
 import { haptic } from "@/components/telegram/web-app"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { percent, progressLabel } from "@/modules/goals/lib/progress"
 import type { Goal } from "@/modules/goals/schema"
@@ -34,7 +35,7 @@ export function GoalList({ goals: initial, locale }: { goals: Goal[]; locale: st
     haptic(by > 0 ? "success" : "light")
     setPendingId(goal.id)
     start(async () => {
-      const result = await logGoalProgress({ id: goal.id, by })
+      const result = await safeAction(() => logGoalProgress({ id: goal.id, by }))
       setPendingId(null)
       if (!result.ok) {
         haptic("error")
