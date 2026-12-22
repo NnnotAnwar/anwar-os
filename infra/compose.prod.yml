@@ -133,6 +133,11 @@ services:
       ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
       VOICE_MODEL: ${VOICE_MODEL:-}
       VOICE_MONTHLY_LIMIT_MINUTES: ${VOICE_MONTHLY_LIMIT_MINUTES:-}
+      # Parcels: carrier APIs for automatic tracking (Česká pošta needs no key).
+      # Web only. Empty = that carrier is tracked by hand (a tracking link plus
+      # Arrived / Picked up). docs/DEPLOY.md §23, "Parcel tracking".
+      PACKETA_API_PASSWORD: ${PACKETA_API_PASSWORD:-}
+      DHL_API_KEY: ${DHL_API_KEY:-}
       # Shiftella app opens (/app/analytics/shiftella): its usage-export function
       # and the bearer token both sides share. Empty = "Shiftella isn't connected".
       SHIFTELLA_USAGE_URL: ${SHIFTELLA_USAGE_URL:-}
