@@ -215,11 +215,26 @@ export function useAutosave<T>({
     [delay, flush],
   )
 
-  /** Marks the current value as saved without sending it (e.g. after a delete). */
+  /**
+   * Marks the current value as saved without sending it (e.g. before a delete).
+   * Returns an undo for when the delete fails: what wasn't saved counts as
+   * unsaved again and saves on the next pause.
+   */
   const discard = useCallback(() => {
     clearTimeout(timer.current)
-    saved.current = latest.current
-  }, [])
+    const was = saved.current
+    const discarded = latest.current
+    saved.current = discarded
+    return () => {
+      // Taken over or saved since: nothing to give back.
+      if (saved.current !== discarded) return
+      saved.current = was
+      if (gone.current || !hasUnsaved({ latest: latest.current, saved: was, touched: touched.current })) return
+      setStatus({ kind: "dirty" })
+      clearTimeout(timer.current)
+      timer.current = setTimeout(() => void flush(), delay)
+    }
+  }, [delay, flush])
 
   useEffect(() => {
     if (!shortcut) return

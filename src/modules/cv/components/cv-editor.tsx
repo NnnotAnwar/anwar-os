@@ -691,7 +691,10 @@ function EntryRow({
         variant="ghost"
         size="icon-sm"
         onClick={() => {
-          discard()
+          // A saved row stays on the server until the Undo window ends, so its last
+          // edits are saved as it goes (and come back with Undo or a failed delete).
+          // A draft has nothing to keep.
+          if (!idRef.current) discard()
           removed.current = true
           onRemove(value)
         }}
