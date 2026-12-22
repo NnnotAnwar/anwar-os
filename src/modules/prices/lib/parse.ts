@@ -41,15 +41,18 @@ export function availabilityOf(value: unknown): Availability {
 
 /**
  * A structured price to minor units. Numbers as is; schema.org text uses a dot
- * for decimals ("7990.00"); anything else ("7 990,-", "1.299,00 €") goes
- * through the Budget parser. Zero and negatives are no price.
+ * for decimals ("7990.00"), except that one dot before exactly three digits
+ * after a 1–3 digit head groups thousands, as Czech shops write it ("1.299" is
+ * 1 299: no shop price has three decimals); anything else ("7 990,-",
+ * "1.299,00 €") goes through the Budget parser. Zero and negatives are no price.
  */
 export function priceToMinor(value: unknown): number | null {
   let major: number | null = null
   if (typeof value === "number") major = value
   else if (typeof value === "string") {
     const text = decodeEntities(value).trim().replace(/,-$|\.-$/, "")
-    if (/^\d+(\.\d+)?$/.test(text)) major = Number(text)
+    if (/^[1-9]\d{0,2}\.\d{3}$/.test(text)) major = Number(text.replace(".", ""))
+    else if (/^\d+(\.\d+)?$/.test(text)) major = Number(text)
     else {
       const parsed = parseAmount(text)
       if (parsed && parsed.sign !== "-") major = parsed.minor / 100
