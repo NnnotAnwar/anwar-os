@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs"
 import { runInNewContext } from "node:vm"
 import { IDBFactory } from "fake-indexeddb"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { forgetCachedPages } from "./client"
 import { openOutbox } from "./outbox"
 
 const ORIGIN = "https://anwar.example"
@@ -147,9 +148,17 @@ function loadWorker(cacheStorage = new FakeCacheStorage(), indexedDB = new IDBFa
     await Promise.all(waits)
   }
 
+  /** The page's side: what navigator.serviceWorker.controller.postMessage delivers. */
+  const controller = {
+    postMessage(data: unknown, transfer: MessagePort[] = []) {
+      listeners.get("message")!({ data, source: { id: "client-1" }, ports: transfer, waitUntil: () => {} })
+    },
+  }
+
   return {
     caches: cacheStorage,
     indexedDB,
+    controller,
     sync,
     setNetwork: (fn: typeof network) => {
       network = fn
@@ -171,12 +180,12 @@ describe("service worker", () => {
 
   it("updates cleanly: a new version deletes the old version's caches and keeps others", async () => {
     const storage = new FakeCacheStorage()
-    for (const name of ["anwar-os-shell-v1", "anwar-os-static", "anwar-os-pages-v0", "someone-elses-cache"]) await storage.open(name)
+    for (const name of ["anwar-os-shell-v2", "anwar-os-static", "anwar-os-pages-v0", "someone-elses-cache"]) await storage.open(name)
     const sw = loadWorker(storage)
     await sw.lifecycle("install")
     await sw.lifecycle("activate")
-    expect((await storage.keys()).sort()).toEqual(["anwar-os-shell-v2", "someone-elses-cache"])
-    expect(await (await storage.open("anwar-os-shell-v2")).match("/offline.html")).toBeTruthy()
+    expect((await storage.keys()).sort()).toEqual(["anwar-os-shell-v3", "someone-elses-cache"])
+    expect(await (await storage.open("anwar-os-shell-v3")).match("/offline.html")).toBeTruthy()
   })
 
   it("saves a visited app page and serves it, CSP and all, when the network is gone", async () => {
@@ -295,6 +304,30 @@ describe("service worker", () => {
     expect(fetched.sort()).toEqual(["/app", "/app/notes"])
   })
 
+  it("never saves a page under way when the app's sign-out clears the saved pages", async () => {
+    const sw = loadWorker()
+    await sw.lifecycle("install")
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    sw.setNetwork(async (request) => {
+      await gate
+      return html(request.url)
+    })
+    const warming = sw.message({ type: "warm-pages" })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    // What sign-out (clearOfflineData) and the sign-in page do: clear from the page.
+    vi.stubGlobal("navigator", { serviceWorker: { controller: sw.controller } })
+    vi.stubGlobal("caches", sw.caches)
+    try {
+      await forgetCachedPages()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    release()
+    await warming
+    expect(await sw.pages()).toEqual([])
+  })
+
   it("saves the offline pages not opened yet, once each", async () => {
     const sw = loadWorker()
     await sw.lifecycle("install")
@@ -310,6 +343,36 @@ describe("service worker", () => {
     fetched.length = 0
     await sw.message({ type: "warm-pages" })
     expect(fetched).toEqual([])
+  })
+
+  it("saves the styles and scripts of the pages it warms, once each", async () => {
+    const sw = loadWorker()
+    await sw.lifecycle("install")
+    const assets: string[] = []
+    sw.setNetwork(async (request) => {
+      const path = new URL(request.url).pathname
+      if (path.startsWith("/_next/static/")) {
+        assets.push(path)
+        return served("asset", { status: 200, headers: { "cache-control": "public, max-age=31536000, immutable" } })
+      }
+      return served(
+        `<!doctype html><link rel="stylesheet" href="/_next/static/chunks/app.css"/><link rel="preload" href="/_next/static/media/inter-s.p.abc.woff2" as="font"/>` +
+          `<script src="/_next/static/chunks/shared.js" async=""></script><script src="/_next/static/chunks/${path.slice(1).replaceAll("/", "-") || "today"}.js"></script>` +
+          `<script>self.__next_f.push([1,"0:[\\"/_next/static/chunks/lazy.js\\"]"])</script>`,
+        { status: 200, headers: { "content-type": "text/html; charset=utf-8" } },
+      )
+    })
+    await sw.message({ type: "warm-pages" })
+    const cached = [...(await sw.caches.open("anwar-os-static-v1")).entries.keys()].map((u) => new URL(u).pathname)
+    expect(cached).toEqual(expect.arrayContaining(["/_next/static/chunks/app.css", "/_next/static/media/inter-s.p.abc.woff2", "/_next/static/chunks/shared.js", "/_next/static/chunks/lazy.js", "/_next/static/chunks/app-budget.js"]))
+    // Shared assets are fetched once, not once per page.
+    expect(assets.filter((a) => a === "/_next/static/chunks/shared.js")).toHaveLength(1)
+
+    // Offline, a warmed page's assets come from the cache.
+    sw.setNetwork(async () => {
+      throw new TypeError("offline")
+    })
+    expect(await (await sw.fetchEvent("/_next/static/chunks/app.css", { mode: "no-cors" }).response!).text()).toBe("asset")
   })
 
   it("leaves the API, RSC requests and other origins to the browser", async () => {

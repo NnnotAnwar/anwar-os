@@ -208,7 +208,7 @@ test("updating the service worker drops the previous version's caches and keeps 
   test.skip(Boolean(response?.headers()["content-security-policy"]?.includes("'unsafe-eval'")), "production builds only")
   expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0)
   await page.evaluate(async () => {
-    await (await caches.open("anwar-os-shell-v1")).put("/offline.html", new Response("old offline page"))
+    await (await caches.open("anwar-os-shell-v2")).put("/offline.html", new Response("old offline page"))
     await (await caches.open("anwar-os-static")).put("/_next/static/old.js", new Response("old chunk"))
     await (await caches.open("anwar-os-pages-v0")).put("/app", new Response("old page"))
     await new Promise<void>((resolve, reject) => {
@@ -243,9 +243,9 @@ test("updating the service worker drops the previous version's caches and keeps 
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)), { timeout: 15_000 }).toBe(true)
   await expect
     .poll(() => page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith("anwar-os-")).sort()))
-    .toEqual(expect.arrayContaining(["anwar-os-pages-v1", "anwar-os-shell-v2"]))
+    .toEqual(expect.arrayContaining(["anwar-os-pages-v1", "anwar-os-shell-v3"]))
   const names = await page.evaluate(async () => caches.keys())
-  expect(names).not.toContain("anwar-os-shell-v1")
+  expect(names).not.toContain("anwar-os-shell-v2")
   expect(names).not.toContain("anwar-os-static")
   expect(names).not.toContain("anwar-os-pages-v0")
   expect(await page.evaluate(async () => (await (await caches.match("/offline.html"))?.text()) ?? "")).toContain("You're offline")

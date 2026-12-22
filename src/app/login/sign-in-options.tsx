@@ -47,8 +47,9 @@ export function SignInOptions({
     setBusy(null)
     const code = (result?.error as { code?: string } | null | undefined)?.code
     // Dismissed or timed out (NotAllowedError passes through), or replaced by
-    // another ceremony (the autofill request gives way to the button).
-    if (!code || ["AUTH_CANCELLED", "ERROR_CEREMONY_ABORTED", "ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY"].includes(code)) return
+    // another ceremony (the autofill request gives way to the button). A
+    // server error has no code: it gets the generic message below.
+    if (!result?.error || (code && ["AUTH_CANCELLED", "ERROR_CEREMONY_ABORTED", "ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY"].includes(code))) return
     setMessage(
       code === "PASSKEY_NOT_FOUND"
         ? "That passkey isn't registered here anymore. Sign in another way."
@@ -68,7 +69,14 @@ export function SignInOptions({
       // Conditional UI: saved passkeys show up in the email field's autofill.
       if (s.autofill && !autofillStarted.current) {
         autofillStarted.current = true
-        authClient.signIn.passkey({ autoFill: true }).then(finishAutofill)
+        // Offline it throws; the button still works once the connection is back.
+        authClient.signIn.passkey({ autoFill: true }).then((result) => {
+          const code = (result?.error as { code?: string } | null | undefined)?.code
+          // Given way to the button's request, which is still running: leave its
+          // state alone. Without a code it failed before anyone asked for it.
+          if (!result?.data && (!code || code === "ERROR_CEREMONY_ABORTED")) return
+          finishAutofill(result)
+        }, () => undefined)
       }
     })
     return () => {
@@ -79,7 +87,16 @@ export function SignInOptions({
   async function withPasskey() {
     setBusy("passkey")
     setMessage(undefined)
-    finish(await authClient.signIn.passkey())
+    let result: Awaited<ReturnType<typeof authClient.signIn.passkey>>
+    try {
+      result = await authClient.signIn.passkey()
+    } catch {
+      // No connection: the client throws instead of returning an error.
+      setBusy(null)
+      setMessage("Couldn't reach anwar.os. Check your connection and try again.")
+      return
+    }
+    finish(result)
   }
 
   async function withGoogle() {

@@ -23,7 +23,9 @@
  *
  * Assets: /_next/static/ (content-hashed, immutable) and /icons/ are cache
  * first, but only plain public 200s: nothing private or no-store, nothing
- * redirected, nothing that set a cookie.
+ * redirected, nothing that set a cookie. Warming a page also saves the
+ * assets its HTML names (saveAssets), so it works offline without having
+ * been opened.
  *
  * Background Sync (Chromium; iOS has none, the app syncs when it opens):
  * replays the offline outbox (src/lib/offline) with the same contract as
@@ -35,7 +37,7 @@
  * the precache list changes, PAGES_VERSION when saved pages must be dropped
  * (e.g. their markup can't run with new assets), STATIC_VERSION likewise.
  */
-const VERSION = "2"
+const VERSION = "3"
 const PAGES_VERSION = "1"
 const STATIC_VERSION = "1"
 const SHELL_CACHE = `anwar-os-shell-v${VERSION}`
@@ -201,11 +203,14 @@ async function warm() {
     const generation = pagesGeneration
     try {
       const response = await fetch(key, { credentials: "same-origin", redirect: "manual", headers: { Accept: "text/html" } })
+      const page = response.status === 200 ? response.clone() : null
       await remember(response, key, true, generation)
       // Signed out meanwhile: the rest would be fetched without a session.
       if (generation !== pagesGeneration) return
       // Signed out: stop here; remember() dropped the cache.
       if (response.type === "opaqueredirect") return
+      // Nothing has loaded this page's styles and scripts through the worker.
+      if (page && (await cache.match(key))) await saveAssets(await page.text())
     } catch {
       return
     }
@@ -233,6 +238,28 @@ async function cacheFirst(request) {
     trim(cache)
   }
   return response
+}
+
+/**
+ * Puts a saved page's build assets (CSS, scripts, fonts) in the asset cache.
+ * A page saved by warm() was never opened, and the first page of a fresh
+ * install loaded before this worker controlled it, so their assets were only
+ * in the browser's HTTP cache, which iOS may empty: offline the page would
+ * show without styles or not start.
+ */
+async function saveAssets(html) {
+  const urls = new Set(html.match(/\/_next\/static\/[\w\-./]+\.(?:js|css|woff2)\b/g) || [])
+  const cache = await caches.open(STATIC_CACHE)
+  for (const url of urls) {
+    try {
+      if (await cache.match(url)) continue
+      const response = await fetch(url, { credentials: "same-origin" })
+      if (isCacheable(response)) await cache.put(url, response)
+    } catch {
+      return // offline again: the rest can wait
+    }
+  }
+  await trim(cache)
 }
 
 /** Old hashed chunks pile up across deploys; keep the newest entries only. */

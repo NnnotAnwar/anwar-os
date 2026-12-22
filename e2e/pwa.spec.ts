@@ -54,8 +54,10 @@ test("the service worker shows the offline page and caches only assets and the o
   await page.goto("/app/settings").catch(() => {})
   await expect(page.getByRole("heading", { name: "You're offline" })).toBeVisible()
   await context.setOffline(false)
+  // Back online, "Try again" opens the page that couldn't load, not Today.
   await page.getByRole("link", { name: "Try again" }).click()
-  await expect(page).toHaveURL(/\/app$/)
+  await expect(page).toHaveURL(/\/app\/settings$/)
+  await expect(page.getByRole("heading", { name: "You're offline" })).toHaveCount(0)
 })
 
 test("a shared link lands in the inbox by default", async ({ page }) => {
