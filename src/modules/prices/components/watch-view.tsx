@@ -54,7 +54,7 @@ export function WatchView({ watch, timeZone }: { watch: WatchDetail; timeZone: s
 
   const checked = watch.checkedAt ? `Checked ${formatDateTime(watch.checkedAt, timeZone)}` : "Not checked yet"
   return (
-    <article className="mx-auto grid w-full max-w-2xl gap-4">
+    <article className="mx-auto grid w-full max-w-2xl grid-cols-[minmax(0,1fr)] gap-4">
       <div className="flex min-h-9 items-center gap-1">
         <Link href="/app/prices" transitionTypes={NAV_BACK} className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "-ml-2.5 text-muted-foreground max-sm:h-11")}>
           <ArrowLeft />
@@ -77,7 +77,7 @@ export function WatchView({ watch, timeZone }: { watch: WatchDetail; timeZone: s
         </div>
       </div>
 
-      <section className="glass grid gap-4 rounded-xl p-4 [--glass-shadow:var(--shadow-glass-lg)] md:p-6" aria-labelledby="watch-title">
+      <section className="glass grid grid-cols-[minmax(0,1fr)] gap-4 rounded-xl p-4 [--glass-shadow:var(--shadow-glass-lg)] md:p-6" aria-labelledby="watch-title">
         <div className="flex items-start gap-3">
           <ProductImage src={watch.imageUrl} className="size-16 md:size-20" />
           <div className="grid min-w-0 flex-1 gap-1">
