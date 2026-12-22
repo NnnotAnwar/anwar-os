@@ -4,7 +4,7 @@ import { contactKinds, type ContactKind, type ContactMethod } from "@/db/schema/
 import { CURRENCIES } from "@/modules/budget/lib/money"
 import { isValidBirthday, type Birthday, type UpcomingBirthday } from "./lib/birthdays"
 import { MAX_CONTACT_EVERY_DAYS, type ContactStatus } from "./lib/cadence"
-import { isIsoDay } from "./lib/dates"
+import { daysBetween, isIsoDay } from "./lib/dates"
 
 export { contactKinds, CURRENCIES }
 export type { ContactKind, ContactMethod, Birthday }
@@ -93,9 +93,13 @@ export const upcomingInput = z.object({
   days: z.number().int().min(0).max(366).default(30),
 })
 
+/** Up to a year of birthdays at a time (the calendar asks for six weeks). */
+export const MAX_BIRTHDAY_RANGE_DAYS = 366
+
 export const birthdaysInput = z
   .object({ from: isoDay, to: isoDay })
   .refine((r) => r.from <= r.to, { message: "`from` should be on or before `to`.", path: ["to"] })
+  .refine((r) => daysBetween(r.from, r.to) <= MAX_BIRTHDAY_RANGE_DAYS, { message: "Ask for a year of birthdays at most.", path: ["to"] })
 
 export const talkedInput = z.object({
   id: z.uuid(),
