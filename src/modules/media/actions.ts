@@ -9,13 +9,14 @@ import { mediaItems as m } from "@/db/schema"
 import { likeContains } from "@/lib/sql-like"
 import { todayIn } from "@/modules/budget/lib/dates"
 import { NOW_PUBLIC_TAG } from "@/modules/now/schema"
-import { datesFor } from "./lib/dates"
+import { datesFor, notesKeepingFinish } from "./lib/dates"
 import { lookupMedia } from "./lookup"
 import {
   createMediaInput,
   listedOnNow,
   listMediaInput,
   lookupMediaInput,
+  MEDIA_NOTES_MAX,
   mediaIdInput,
   mediaStatuses,
   searchMediaInput,
@@ -95,11 +96,31 @@ async function viewerToday() {
 /** The item's /now-relevant state before a change. Null: not the viewer's or gone. */
 async function before(tx: Tx, id: string) {
   const [row] = await tx
-    .select({ status: m.status, showOnNow: m.showOnNow, startedOn: m.startedOn, finishedOn: m.finishedOn, episode: m.episode })
+    .select({
+      status: m.status,
+      showOnNow: m.showOnNow,
+      startedOn: m.startedOn,
+      finishedOn: m.finishedOn,
+      episode: m.episode,
+      kind: m.kind,
+      notes: m.notes,
+    })
     .from(m)
     .where(eq(m.id, id))
     .for("update")
   return row ?? null
+}
+
+/**
+ * The dates (and notes) a move to `status` writes. Starting a finished item
+ * again keeps its old finish as a line in the notes. Setting the status it
+ * already has (rating something done) fills in no dates.
+ */
+function moveTo(status: MediaStatus, was: NonNullable<Awaited<ReturnType<typeof before>>>, today: string) {
+  if (status === was.status) return {}
+  const dates = datesFor(status, was, today)
+  const notes = notesKeepingFinish(was.notes, was.kind, was, dates, MEDIA_NOTES_MAX)
+  return { ...dates, ...(notes !== was.notes ? { notes } : {}) }
 }
 
 /**
@@ -214,7 +235,7 @@ export const actions = droppingPublicCache(
     }),
     setStatus: defineAction({
       description:
-        "Move a book, film or series to want, in_progress (dated today unless it has a start date), done (dated today unless it has a finish date) or dropped. With done, optionally rate it 1–5 stars.",
+        "Move a book, film or series to want, in_progress (dated today unless it has a start date), done (dated today unless it has a finish date) or dropped. With done, optionally rate it 1–5 stars; done again on something done only rates it, no new dates. Starting a finished item again clears its finish date and adds it to the notes.",
       kind: "write",
       input: setMediaStatusInput,
       handler: async ({ id, status, rating }): Promise<{ item: MediaItem } & NowAware> => {
@@ -224,7 +245,7 @@ export const actions = droppingPublicCache(
           if (!was) throw new MediaInputError(GONE)
           await tx
             .update(m)
-            .set({ status, ...datesFor(status, was, today), ...(rating !== undefined ? { rating } : {}) })
+            .set({ status, ...moveTo(status, was, today), ...(rating !== undefined ? { rating } : {}) })
             .where(eq(m.id, id))
           const [item] = await selectItems(tx, eq(m.id, id), 1)
           return { item: item!, nowPage: listedOnNow(was) || listedOnNow(item!) }
@@ -244,7 +265,7 @@ export const actions = droppingPublicCache(
           const starts = was.status === "want"
           await tx
             .update(m)
-            .set({ ...progress, ...(starts ? { status: "in_progress" as const, ...datesFor("in_progress", was, today) } : {}) })
+            .set({ ...progress, ...(starts ? { status: "in_progress" as const, ...moveTo("in_progress", was, today) } : {}) })
             .where(eq(m.id, id))
           const [item] = await selectItems(tx, eq(m.id, id), 1)
           return { item: item!, nowPage: listedOnNow(was) || listedOnNow(item!) }

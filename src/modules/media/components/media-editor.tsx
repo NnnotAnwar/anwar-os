@@ -2,15 +2,18 @@
 
 import { useRef, useState, useTransition } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { ArrowLeft, ArrowUpRight, Search, Star, StarFill, Trash2 } from "@/components/icons"
+import { pendingRemovals } from "@/components/list/pending"
 import { NAV_BACK } from "@/components/motion"
 import { Field, fieldClass, SaveStatus, Toggle } from "@/components/editor-fields"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { removeWithUndo } from "@/lib/undo-toast"
 import { useAutosave } from "@/lib/use-autosave"
 import { cn } from "@/lib/utils"
-import { datesFor } from "../lib/dates"
+import { datesFor, notesKeepingFinish } from "../lib/dates"
 import { mediaProgress, progressLabel } from "../lib/progress"
 import {
   inProgressVerb,
@@ -28,7 +31,7 @@ import {
   type MediaKind,
   type MediaStatus,
 } from "../schema"
-import { deleteMediaAndReturn, lookupMedia, saveMedia, setMediaOnNow } from "../server-actions"
+import { deleteMedia, lookupMedia, saveMedia, setMediaOnNow } from "../server-actions"
 import { Cover } from "./cover"
 
 type Form = {
@@ -140,9 +143,9 @@ export function MediaEditor({
   timezone: string
   locale: string
 }) {
+  const router = useRouter()
   const idRef = useRef<string | null>(item?.id ?? null)
   const [id, setId] = useState<string | null>(item?.id ?? null)
-  const [pending, startTransition] = useTransition()
 
   const { value, update, status, discard } = useAutosave<Form>({
     initial: toForm(item, defaultKind),
@@ -162,8 +165,13 @@ export function MediaEditor({
   })
 
   function setStatus(next: MediaStatus) {
-    const dates = datesFor(next, { startedOn: value.startedOn || null, finishedOn: value.finishedOn || null }, today)
-    update({ status: next, startedOn: dates.startedOn ?? "", finishedOn: dates.finishedOn ?? "" })
+    if (next === value.status) return
+    const was = { startedOn: value.startedOn || null, finishedOn: value.finishedOn || null }
+    const dates = datesFor(next, was, today)
+    // Starting a finished item again clears its finish: the date stays in the notes.
+    const notes = notesKeepingFinish(value.notes, value.kind, was, dates, MEDIA_NOTES_MAX)
+    update({ status: next, startedOn: dates.startedOn ?? "", finishedOn: dates.finishedOn ?? "", notes })
+    if (notes !== value.notes) toast.info(`The earlier finish date (${was.finishedOn}) is now a line in the notes.`)
   }
 
   function fill(candidate: MediaCandidate) {
@@ -177,16 +185,27 @@ export function MediaEditor({
     })
   }
 
+  /** Like a delete from the list: gone at once, with Undo; the write runs when the Undo window ends. */
   function remove() {
     if (!id) return
-    discard()
-    startTransition(async () => {
-      const result = await deleteMediaAndReturn({ id })
-      if (result && !result.ok) {
-        toast.error(result.error)
-        return
-      }
-      toast.success("Deleted")
+    const name = value.title.trim() || mediaKindLabels[value.kind].one
+    // Back to the view it was in (a finished book to Done), not the default one.
+    const list = value.status === "in_progress" ? "/app/media" : `/app/media?view=${value.status}`
+    removeWithUndo({
+      message: `“${name}” deleted`,
+      hide: () => {
+        pendingRemovals.add(id)
+        router.push(list, { transitionTypes: NAV_BACK })
+      },
+      restore: () => {
+        pendingRemovals.remove(id)
+        router.push(`/app/media/${id}`)
+      },
+      commit: () => {
+        // Leaving already saved what was typed; nothing is left to save once it's gone.
+        discard()
+        return deleteMedia({ id })
+      },
     })
   }
 
@@ -214,7 +233,7 @@ export function MediaEditor({
           className="min-w-0 flex-1"
         />
         {id && (
-          <Button variant="ghost" size="icon" className="max-md:size-11" onClick={remove} disabled={pending} aria-label="Delete">
+          <Button variant="ghost" size="icon" className="max-md:size-11" onClick={remove} aria-label="Delete">
             <Trash2 />
           </Button>
         )}
