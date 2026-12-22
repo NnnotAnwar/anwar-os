@@ -67,7 +67,7 @@ export function QuickAddGoal({ year }: { year: number }) {
             setTitle(e.target.value)
             if (error) setError(null)
           }}
-          placeholder={`A goal for ${year}, e.g. Run a half marathon`}
+          placeholder={`A goal for ${year}`}
           maxLength={120}
           autoComplete="off"
           aria-invalid={Boolean(error)}

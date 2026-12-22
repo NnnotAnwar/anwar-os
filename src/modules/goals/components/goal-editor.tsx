@@ -204,15 +204,17 @@ export function GoalEditor({
         <label htmlFor="goal-title" className="sr-only">
           Goal
         </label>
-        <input
+        {/* A textarea so a long title wraps instead of running out of sight on a phone. */}
+        <textarea
           id="goal-title"
           value={value.title}
-          onChange={(e) => update({ title: e.target.value })}
+          onChange={(e) => update({ title: e.target.value.replace(/\n/g, " ") })}
           placeholder="What do you want to achieve?"
           maxLength={120}
+          rows={1}
           autoFocus={!goal}
           autoComplete="off"
-          className="w-full bg-transparent font-display text-2xl font-bold tracking-tight outline-none placeholder:text-muted-foreground/60"
+          className="field-sizing-content w-full resize-none bg-transparent font-display text-2xl leading-tight font-bold tracking-tight outline-none placeholder:text-muted-foreground/60"
         />
         <Field label="Why it matters" hint="One or two sentences. Read it again when it gets hard.">
           {(fid) => (
