@@ -45,14 +45,31 @@ function eventOf(s: DhlStatus): TrackEvent | null {
   return { ...when, status: statusOf(s), text, location: clean(s.location?.address?.addressLocality, 200) }
 }
 
+/**
+ * When it happened, for ordering: the timestamp itself when it carries an
+ * offset ("…+01:00", "…Z"), else its wall clock read as UTC (no better guess).
+ */
+function instantOf(timestamp: unknown, { day, time }: TrackEvent) {
+  const withZone = typeof timestamp === "string" && /(?:Z|[+-]\d{2}:?\d{2})$/i.test(timestamp.trim()) ? Date.parse(timestamp.trim()) : NaN
+  return Number.isNaN(withZone) ? Date.parse(`${day}T${time ?? "00:00"}:00Z`) : withZone
+}
+
 /** Parses the Unified API's answer. Pure. */
 export function parseDhl(json: unknown): TrackResult {
   const shipment = (json as { shipments?: unknown[] } | null)?.shipments?.[0] as
     | { status?: DhlStatus; events?: DhlStatus[]; estimatedTimeOfDelivery?: unknown }
     | undefined
   if (!shipment || typeof shipment !== "object") return failure("not_found", "DHL doesn't know this number yet.")
-  const events = (Array.isArray(shipment.events) ? shipment.events : []).map(eventOf).filter((e): e is TrackEvent => e !== null)
-  events.sort((a, b) => `${b.day}T${b.time ?? ""}`.localeCompare(`${a.day}T${a.time ?? ""}`))
+  // Newest first by the real moment: a parcel crossing time zones has local
+  // clocks that run out of order (left Leipzig at 01:00, reached New York at
+  // 22:00 the day before). Each event keeps its own local day and time.
+  const events = (Array.isArray(shipment.events) ? shipment.events : [])
+    .flatMap((s) => {
+      const event = eventOf(s)
+      return event ? [{ event, at: instantOf(s.timestamp, event) }] : []
+    })
+    .sort((a, b) => b.at - a.at)
+    .map((e) => e.event)
   const current = shipment.status ?? {}
   const status = statusOf(current) ?? events.find((e) => e.status)?.status ?? "pending"
   if (!events.length) {
