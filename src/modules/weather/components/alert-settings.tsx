@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { BellSlash, Plus, X } from "@/components/icons"
 import { fieldClass, Toggle } from "@/components/editor-fields"
 import { Button } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { MAX_WINDOWS, QUIET_FROM, QUIET_UNTIL, type AlertSettings, type AlertSettingsInput, type TimeWindow } from "../lib/alert-settings"
 import { unmuteAlerts, updateAlertSettings } from "../server-actions"
@@ -45,7 +46,7 @@ export function AlertSettingsCard({ settings, place, mutedToday }: { settings: A
   function save(next: AlertSettingsInput, done: string) {
     setDraft(next)
     start(async () => {
-      const result = await updateAlertSettings(next)
+      const result = await safeAction(() => updateAlertSettings(next))
       if (!result.ok) {
         setDraft(saved)
         toast.error(result.error)
@@ -60,7 +61,7 @@ export function AlertSettingsCard({ settings, place, mutedToday }: { settings: A
 
   function unmute() {
     start(async () => {
-      const result = await unmuteAlerts()
+      const result = await safeAction(() => unmuteAlerts())
       if (!result.ok) return void toast.error(result.error)
       setMuted(false)
       toast.success("Alerts back on for today")

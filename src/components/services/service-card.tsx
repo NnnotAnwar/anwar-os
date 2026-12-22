@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, ChevronRightIcon, Plus, Star, StarFill } from "@
 import { buttonVariants } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { changeService, restoreServices } from "@/core/services-actions"
+import { ACTION_THREW, actionFailed, safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 
 export type ServiceOption = { label: string; href: string; icon?: ReactNode; hint?: string }
@@ -92,10 +93,15 @@ function ServiceSheet({
 
   function change(kind: "pin" | "unpin" | "earlier" | "later") {
     startTransition(async () => {
-      const { previous } = await changeService({ id, change: kind })
+      const result = await safeAction(() => changeService({ id, change: kind }))
+      if (actionFailed(result)) return void toast.error(result.error)
+      const { previous } = result
       if (kind === "pin" || kind === "unpin") {
         toast.success(kind === "pin" ? `${name} added to My services` : `${name} removed from My services`, {
-          action: { label: "Undo", onClick: () => void restoreServices(previous) },
+          action: {
+            label: "Undo",
+            onClick: () => void restoreServices(previous).catch(() => toast.error(ACTION_THREW)),
+          },
         })
       }
     })

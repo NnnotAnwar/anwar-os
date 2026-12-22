@@ -6,6 +6,7 @@ import { Backpack, Check, ListChecks, Plus, RotateCcw, Trash2, X } from "@/compo
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import { cn } from "@/lib/utils"
@@ -41,7 +42,7 @@ export function PackingSection({ tripId, items }: { tripId: string; items: Packi
     const checked = !(ticks.get(item.id) ?? item.checked)
     setTicks((m) => new Map(m).set(item.id, checked))
     start(async () => {
-      const result = await setPacked({ itemId: item.id, checked })
+      const result = await safeAction(() => setPacked({ itemId: item.id, checked }))
       if (!result.ok) {
         setTicks((m) => new Map(m).set(item.id, !checked))
         toast.error(result.error)
@@ -54,7 +55,7 @@ export function PackingSection({ tripId, items }: { tripId: string; items: Packi
     const lines = parseItems(text)
     if (!lines.length) return
     start(async () => {
-      const result = await addPacking({ id: tripId, items: lines })
+      const result = await safeAction(() => addPacking({ id: tripId, items: lines }))
       if (!result.ok) return void toast.error(result.error)
       setText("")
     })
@@ -76,7 +77,7 @@ export function PackingSection({ tripId, items }: { tripId: string; items: Packi
 
   function untickAll() {
     start(async () => {
-      const result = await resetPacking({ id: tripId })
+      const result = await safeAction(() => resetPacking({ id: tripId }))
       if (!result.ok) toast.error(result.error)
       else toast.success("Everything unticked: pack again for the way back")
     })
@@ -170,7 +171,7 @@ export function PackingSection({ tripId, items }: { tripId: string; items: Packi
             const lines = parseItems(pasted)
             if (!lines.length) return
             start(async () => {
-              const result = await addPacking({ id: tripId, items: lines })
+              const result = await safeAction(() => addPacking({ id: tripId, items: lines }))
               // The pasted text never reached the field: keep it there to try again.
               if (!result.ok) {
                 setText(pasted)
@@ -215,10 +216,10 @@ function TemplatesDialog({ open, onClose, tripId, hasItems }: { open: boolean; o
 
   function apply(template: PackingTemplate) {
     start(async () => {
-      const result = await applyTemplate({
+      const result = await safeAction(() => applyTemplate({
         id: tripId,
         template: template.ref,
-      })
+      }))
       if (!result.ok) return void toast.error(result.error)
       toast.success(result.value.added ? `${template.name}: ${result.value.added} added` : `Everything from ${template.name} is already on the list`)
       onClose()
@@ -229,18 +230,18 @@ function TemplatesDialog({ open, onClose, tripId, hasItems }: { open: boolean; o
     e.preventDefault()
     if (!name.trim()) return
     start(async () => {
-      const result = await saveTemplate({ id: tripId, name })
+      const result = await safeAction(() => saveTemplate({ id: tripId, name }))
       if (!result.ok) return void toast.error(result.error)
       toast.success(`Saved as “${result.value.name}”`)
       setName("")
-      const fresh = await listTemplates()
+      const fresh = await safeAction(() => listTemplates())
       if (fresh.ok) setList(fresh.value)
     })
   }
 
   function drop(template: PackingTemplate) {
     start(async () => {
-      const result = await deleteTemplate({ templateId: template.ref })
+      const result = await safeAction(() => deleteTemplate({ templateId: template.ref }))
       if (!result.ok) return void toast.error(result.error)
       setList((l) => l?.filter((t) => t.ref !== template.ref) ?? null)
       toast.success(`Template “${template.name}” deleted`)

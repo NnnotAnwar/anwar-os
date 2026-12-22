@@ -9,6 +9,7 @@ import { ArrowLeft, Plus, Scan } from "@/components/icons"
 import { NAV_BACK, NAV_FORWARD } from "@/components/motion"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { describeReminders, reminderLabel } from "../lib/format"
 import { MAX_REMINDER_DAYS, MAX_REMINDERS, normalizeReminderDays } from "../lib/reminders"
@@ -111,7 +112,7 @@ export function DocumentForm({ document }: { document: DocumentDetail | null }) 
     if (uploading) return setError({ field: "files", message: "Wait for the upload to finish." })
     const payload = { name, kind, expiresOn, issuedOn: issuedOn || null, notes, reminderDays: days, fileIds: files.map((f) => f.id), ...sideIds(files) }
     start(async () => {
-      const result = document ? await updateDocument({ id: document.id, ...payload }) : await createDocument(payload)
+      const result = document ? await safeAction(() => updateDocument({ id: document.id, ...payload })) : await safeAction(() => createDocument(payload))
       if (!result.ok) return setError({ field: "form", message: result.error })
       toast.success(document ? "Document saved" : "Document added")
       router.push(`/app/documents/${result.value.id}`, { transitionTypes: document ? NAV_BACK : NAV_FORWARD })

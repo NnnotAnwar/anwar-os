@@ -8,6 +8,7 @@ import { ArrowLeft, CalendarDays, Camera, MapPin, Pencil, Trash2, X } from "@/co
 import { pendingRemovals } from "@/components/list/pending"
 import { NAV_BACK, NAV_FORWARD } from "@/components/motion"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { rawHref } from "@/modules/files/lib/links"
@@ -66,7 +67,7 @@ export function TripHeader({ trip }: { trip: TripDetail }) {
 
   function clearCover() {
     start(async () => {
-      const result = await setCover({ id: trip.id, fileId: null })
+      const result = await safeAction(() => setCover({ id: trip.id, fileId: null }))
       if (!result.ok) toast.error(result.error)
     })
   }

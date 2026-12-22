@@ -8,6 +8,7 @@ import { ArrowLeft, ExternalLink, Loader2Icon, Refresh, Trash2 } from "@/compone
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { deleteLink, refetchLink, restoreLink, updateLink } from "../server-actions"
 import { domainOf, type Link } from "../schema"
@@ -61,7 +62,7 @@ export function LinkEditor({ link: initial }: { link: Link }) {
     e.preventDefault()
     setError(null)
     startSaving(async () => {
-      const result = await updateLink({ id: link.id, ...draft })
+      const result = await safeAction(() => updateLink({ id: link.id, ...draft }))
       if (!result.ok) return setError(result.error)
       setLink(result.data)
       setDraft(fromLink(result.data))
@@ -72,7 +73,7 @@ export function LinkEditor({ link: initial }: { link: Link }) {
   function refetch() {
     setError(null)
     startFetching(async () => {
-      const result = await refetchLink({ id: link.id })
+      const result = await safeAction(() => refetchLink({ id: link.id }))
       if (!result.ok) return setError(result.error)
       setLink(result.data)
       setDraft((d) => ({ ...d, title: result.data.title, description: result.data.description }))
@@ -82,7 +83,7 @@ export function LinkEditor({ link: initial }: { link: Link }) {
 
   function remove() {
     startDeleting(async () => {
-      const result = await deleteLink({ id: link.id })
+      const result = await safeAction(() => deleteLink({ id: link.id }))
       if (!result.ok) return void toast.error(result.error)
       const deleted = result.data
       router.push("/app/links")
@@ -92,7 +93,7 @@ export function LinkEditor({ link: initial }: { link: Link }) {
           ? {
               label: "Undo",
               onClick: async () => {
-                const back = await restoreLink(deleted)
+                const back = await safeAction(() => restoreLink(deleted))
                 if (!back.ok) toast.error(back.error)
               },
             }

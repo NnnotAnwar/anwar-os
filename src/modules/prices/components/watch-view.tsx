@@ -8,6 +8,7 @@ import { ArrowLeft, ArrowUpRight, ArrowsClockwise, Bell, ChartLine, Gift, Pause,
 import { pendingRemovals } from "@/components/list/pending"
 import { NAV_BACK } from "@/components/motion"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { amountToInput, parseAmount } from "@/modules/budget/lib/money"
@@ -30,7 +31,7 @@ export function WatchView({ watch, timeZone }: { watch: WatchDetail; timeZone: s
 
   function act(fn: () => Promise<{ ok: true; value: WatchDetail } | { ok: false; error: string }>, done: (w: WatchDetail) => string) {
     start(async () => {
-      const result = await fn()
+      const result = await safeAction(fn)
       if (!result.ok) return void toast.error(result.error)
       toast.success(done(result.value))
     })
@@ -192,7 +193,7 @@ function AlertsCard({ watch }: { watch: WatchDetail }) {
     if (mode === "target" && (!parsedTarget || parsedTarget.minor <= 0)) return setError("Enter the target price as a number, e.g. 7500.")
     setError(null)
     start(async () => {
-      const result = await updateWatch({ id: watch.id, alertMode: mode, ...(mode === "target" ? { targetMinor: parsedTarget!.minor } : {}) })
+      const result = await safeAction(() => updateWatch({ id: watch.id, alertMode: mode, ...(mode === "target" ? { targetMinor: parsedTarget!.minor } : {}) }))
       if (!result.ok) return setError(result.error)
       toast.success("Alerts saved")
     })

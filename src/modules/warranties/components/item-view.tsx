@@ -10,6 +10,7 @@ import { pendingRemovals } from "@/components/list/pending"
 import { NAV_BACK, NAV_FORWARD } from "@/components/motion"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { formatMoney } from "@/modules/budget/lib/money"
@@ -142,7 +143,7 @@ function FilesCard({ item }: { item: WarrantyDetail }) {
     if (files.some((f) => f.id === file.id)) return
     setFiles((list) => [...list, { ...file, kind }])
     start(async () => {
-      const result = await attachWarrantyFiles({ id: item.id, files: [{ fileId: file.id, kind }] })
+      const result = await safeAction(() => attachWarrantyFiles({ id: item.id, files: [{ fileId: file.id, kind }] }))
       if (!result.ok) {
         setFiles((list) => list.filter((f) => f.id !== file.id))
         toast.error(result.error)
@@ -154,7 +155,7 @@ function FilesCard({ item }: { item: WarrantyDetail }) {
     const before = file.kind
     setFiles((list) => list.map((f) => (f.id === file.id ? { ...f, kind } : f)))
     start(async () => {
-      const result = await setWarrantyFileKind({ id: item.id, fileId: file.id, kind })
+      const result = await safeAction(() => setWarrantyFileKind({ id: item.id, fileId: file.id, kind }))
       if (!result.ok) {
         setFiles((list) => list.map((f) => (f.id === file.id ? { ...f, kind: before } : f)))
         toast.error(result.error)
@@ -278,7 +279,7 @@ function ClaimDialog({ item, claim, onClose }: { item: WarrantyDetail; claim: Cl
     if (settled && resolvedOn && resolvedOn < claimedOn) return setError("It can't be settled before it was claimed.")
     const fields = { claimedOn, issue, outcome, resolution, resolvedOn: settled ? resolvedOn || null : null }
     start(async () => {
-      const result = existing ? await updateWarrantyClaim({ claimId: existing.id, ...fields }) : await addWarrantyClaim({ id: item.id, ...fields })
+      const result = existing ? await safeAction(() => updateWarrantyClaim({ claimId: existing.id, ...fields })) : await safeAction(() => addWarrantyClaim({ id: item.id, ...fields }))
       if (!result.ok) return setError(result.error)
       toast.success(existing ? "Claim saved" : "Claim logged")
       onClose()

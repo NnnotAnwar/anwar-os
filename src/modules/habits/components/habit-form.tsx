@@ -6,6 +6,7 @@ import { Field, fieldClass } from "@/components/editor-fields"
 import { Sheet } from "@/components/sheet"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { EVERY_DAY, hasDay, toggleDay, WEEKDAY_SHORT, WEEKDAYS, WEEKENDS } from "../lib/days"
 import type { Habit } from "../schema"
@@ -40,7 +41,7 @@ function HabitForm({ habit, onDone }: { habit: Habit | null; onDone: () => void 
     if (weekdays === 0) return setError("Pick at least one day.")
     const payload = { name, emoji, weekdays, reminderTime: reminder || null }
     start(async () => {
-      const result = habit ? await updateHabit({ id: habit.id, ...payload }) : await createHabit(payload)
+      const result = habit ? await safeAction(() => updateHabit({ id: habit.id, ...payload })) : await safeAction(() => createHabit(payload))
       if (!result.ok) return setError(result.error)
       toast.success(habit ? "Habit saved" : "Habit added")
       onDone()

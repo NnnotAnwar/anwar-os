@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { actionFailed, safeAction } from "@/lib/optimistic"
 import { formatTags, parseTags, slugify } from "@/lib/tags"
 import { useAutosave } from "@/lib/use-autosave"
 import { cn } from "@/lib/utils"
@@ -117,7 +118,8 @@ export function ProjectEditor({
     if (!id) return
     discard()
     startTransition(async () => {
-      await deleteProject({ id })
+      const result = await safeAction(() => deleteProject({ id }))
+      if (actionFailed(result)) return void toast.error(result.error)
       toast.success("Project deleted")
     })
   }

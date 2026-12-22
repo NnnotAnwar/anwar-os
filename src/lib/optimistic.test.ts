@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { ACTION_THREW, keepBusy, keepBusyIds, safeAction } from "./optimistic"
+import { redirect } from "next/navigation"
+import { ACTION_THREW, actionFailed, createInFlight, keepBusy, keepBusyIds, safeAction } from "./optimistic"
 
 describe("keepBusy", () => {
   it("drops entries whose write has finished", () => {
@@ -20,6 +21,35 @@ describe("keepBusy", () => {
   })
 })
 
+describe("createInFlight", () => {
+  it("drops a second call made while the first is running, then lets the next one through", async () => {
+    const once = createInFlight()
+    let calls = 0
+    let finish = () => {}
+    const save = () =>
+      once(async () => {
+        calls++
+        await new Promise<void>((resolve) => (finish = resolve))
+        return calls
+      })
+    const first = save()
+    // The double tap, in the same frame: nothing has rendered "saving" yet.
+    await expect(save()).resolves.toBeUndefined()
+    expect(calls).toBe(1)
+    finish()
+    await expect(first).resolves.toBe(1)
+    const third = save()
+    finish()
+    await expect(third).resolves.toBe(2)
+  })
+
+  it("lets the next call through after one that threw", async () => {
+    const once = createInFlight()
+    await expect(once(async () => Promise.reject(new Error("boom")))).rejects.toThrow("boom")
+    await expect(once(async () => "next")).resolves.toBe("next")
+  })
+})
+
 describe("safeAction", () => {
   it("passes the action's own result through", async () => {
     await expect(safeAction(async () => ({ ok: true as const, n: 1 }))).resolves.toEqual({ ok: true, n: 1 })
@@ -34,5 +64,19 @@ describe("safeAction", () => {
       throw new TypeError("Failed to fetch")
     })
     expect(result).toEqual({ ok: false, error: ACTION_THREW })
+  })
+
+  it("lets an action's redirect() reach the router instead of reporting a failure", async () => {
+    await expect(
+      safeAction(async () => {
+        redirect("/app/goals")
+      }),
+    ).rejects.toMatchObject({ digest: expect.stringContaining("NEXT_REDIRECT") })
+  })
+
+  it("tells a failure apart from an action that returns nothing", () => {
+    expect(actionFailed(undefined)).toBe(false)
+    expect(actionFailed({ ok: true })).toBe(false)
+    expect(actionFailed({ ok: false, error: ACTION_THREW })).toBe(true)
   })
 })

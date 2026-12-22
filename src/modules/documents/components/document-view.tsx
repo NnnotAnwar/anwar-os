@@ -9,6 +9,7 @@ import { ArrowLeft, ArrowsClockwise, Bell, BellSlash, History, Paperclip, Pencil
 import { pendingRemovals } from "@/components/list/pending"
 import { NAV_BACK, NAV_FORWARD, scrollBehavior } from "@/components/motion"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { ItemIcon } from "@/modules/files/components/file-type-icon"
@@ -177,7 +178,7 @@ function RenewPanel({ document, onDone }: { document: DocumentDetail; onDone: ()
       // New photos are the new card: they replace both sides. Without any, the current ones stay.
       const sides = sideIds(files)
       const newCard = sides.frontFileId || sides.backFileId ? sides : {}
-      const result = await renewDocument({ id: document.id, expiresOn, issuedOn: issuedOn || null, addFileIds: files.map((f) => f.id), ...newCard })
+      const result = await safeAction(() => renewDocument({ id: document.id, expiresOn, issuedOn: issuedOn || null, addFileIds: files.map((f) => f.id), ...newCard }))
       if (!result.ok) return setError(result.error)
       toast.success(`Renewed · valid until ${formatDate(result.value.expiresOn)}`)
       onDone()

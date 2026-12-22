@@ -16,6 +16,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import { formatRelative } from "@/lib/time"
 import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import type { TrashedNote } from "../schema"
@@ -50,7 +51,7 @@ export function NotesTrash({ notes, locale, now }: { notes: TrashedNote[]; local
   function restore(note: TrashedNote) {
     hide(note.id, true)
     startTransition(async () => {
-      const result = await restoreNote({ id: note.id })
+      const result = await safeAction(() => restoreNote({ id: note.id }))
       if (!result.ok) {
         hide(note.id, false)
         return void toast.error(result.error)
@@ -64,7 +65,7 @@ export function NotesTrash({ notes, locale, now }: { notes: TrashedNote[]; local
   function purge(note: TrashedNote) {
     hide(note.id, true)
     startTransition(async () => {
-      const result = await purgeNotes({ ids: [note.id] })
+      const result = await safeAction(() => purgeNotes({ ids: [note.id] }))
       if (!result.ok) {
         hide(note.id, false)
         return void toast.error(result.error)

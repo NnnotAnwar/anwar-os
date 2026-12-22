@@ -106,7 +106,7 @@ export function LatexImport({ open, onOpenChange, onImported }: { open: boolean;
   function submit() {
     if (!current || nothing) return
     start(async () => {
-      const result = await importCvLatex({ source: current.source, ...current.choice })
+      const result = await safeAction(() => importCvLatex({ source: current.source, ...current.choice }))
       if (!result.ok) return setError(result.error)
       const parts = [
         result.created ? `${result.created} ${result.created === 1 ? "entry" : "entries"} added` : "",

@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { MapPin, Search } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { DEFAULT_PLACE, placeLabel, type Place } from "../lib/places"
 import { choosePlace, findPlaces, resetPlace } from "../server-actions"
 
@@ -20,7 +21,7 @@ export function PlacePicker({ place, saved }: { place: Place; saved: boolean }) 
   function search(event: React.FormEvent) {
     event.preventDefault()
     startSearch(async () => {
-      const res = await findPlaces(query)
+      const res = await safeAction(() => findPlaces(query))
       if (!res.ok) {
         setResults(null)
         setProblem(res.error)
@@ -33,7 +34,7 @@ export function PlacePicker({ place, saved }: { place: Place; saved: boolean }) 
 
   function pick(next: Place) {
     startSave(async () => {
-      const res = await choosePlace(next)
+      const res = await safeAction(() => choosePlace(next))
       if (!res.ok) return void toast.error(res.error)
       setResults(null)
       setQuery("")
@@ -43,7 +44,7 @@ export function PlacePicker({ place, saved }: { place: Place; saved: boolean }) 
 
   function reset() {
     startSave(async () => {
-      const res = await resetPlace()
+      const res = await safeAction(() => resetPlace())
       if (!res.ok) return void toast.error(res.error)
       toast.success(`Back to ${DEFAULT_PLACE.name}`)
     })

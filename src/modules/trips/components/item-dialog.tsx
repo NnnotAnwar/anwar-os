@@ -6,6 +6,7 @@ import { Trash2 } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { daysOf, formatDay } from "../lib/dates"
 import { itemKindLabels, type PlanItem } from "../lib/itinerary"
@@ -141,7 +142,7 @@ function ItemForm({
       notes: d.notes,
     }
     start(async () => {
-      const result = editor.mode === "edit" ? await updateItem({ id: editor.item.id, ...fields }) : await addItem({ tripId, ...fields })
+      const result = editor.mode === "edit" ? await safeAction(() => updateItem({ id: editor.item.id, ...fields })) : await safeAction(() => addItem({ tripId, ...fields }))
       if (result.ok) onClose()
       else setError(result.error)
     })

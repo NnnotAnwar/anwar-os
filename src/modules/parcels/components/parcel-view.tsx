@@ -8,6 +8,7 @@ import { Archive, ArrowLeft, ArrowUpRight, Check, Pencil, Refresh, RotateCcw, St
 import { pendingRemovals } from "@/components/list/pending"
 import { NAV_BACK, NAV_FORWARD } from "@/components/motion"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { dayLabel, relativeDay, untilLabel } from "../lib/dates"
@@ -28,7 +29,7 @@ export function ParcelView({ parcel, checkedLabel }: { parcel: ParcelDetail; che
 
   function run(fn: () => Promise<{ ok: true } | { ok: false; error: string }>, done: string) {
     start(async () => {
-      const result = await fn()
+      const result = await safeAction(fn)
       if (!result.ok) return void toast.error(result.error)
       toast.success(done)
     })

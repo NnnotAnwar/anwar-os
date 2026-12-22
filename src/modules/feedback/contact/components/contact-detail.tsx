@@ -1,7 +1,6 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { safeAction } from "@/lib/optimistic"
 import NextLink from "next/link"
 import { toast } from "sonner"
 import { Archive, ArrowBendUpLeft, ArrowLeft, Check, RotateCcw, Trash2 } from "@/components/icons"
@@ -17,6 +16,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { actionFailed, safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { contactStatusLabels, mailtoHref, replyHref, type ContactMessage, type ContactStatus } from "../schema"
 import { deleteContact, setContactStatus } from "../server-actions"
@@ -108,7 +108,8 @@ export function ContactDetail({ message, timezone, locale }: { message: ContactM
                   busyLabel="Deleting…"
                   onClick={() =>
                     startDeleting(async () => {
-                      await deleteContact({ id: message.id })
+                      const result = await safeAction(() => deleteContact({ id: message.id }))
+                      if (actionFailed(result)) return void toast.error(result.error)
                       toast.success("Message deleted")
                     })
                   }

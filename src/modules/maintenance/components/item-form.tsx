@@ -9,6 +9,7 @@ import { ArrowLeft } from "@/components/icons"
 import { NAV_BACK, NAV_FORWARD } from "@/components/motion"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { amountToInput, CURRENCIES, parseAmount } from "@/modules/budget/lib/money"
 import { categoryLabels, defaultRemindDays } from "../lib/categories"
@@ -110,8 +111,8 @@ export function ItemForm({ item, template, today }: { item: ItemDetail | null; t
     const common = { title, category, schedule: sched, remindDays, cost, link, notes }
     start(async () => {
       const result = item
-        ? await updateItem({ id: item.id, ...common, dueOn: dueOn || undefined })
-        : await createItem({ ...common, dueOn: dueOn || undefined, lastDoneOn: lastDoneOn || undefined, template: template?.id ?? null })
+        ? await safeAction(() => updateItem({ id: item.id, ...common, dueOn: dueOn || undefined }))
+        : await safeAction(() => createItem({ ...common, dueOn: dueOn || undefined, lastDoneOn: lastDoneOn || undefined, template: template?.id ?? null }))
       if (!result.ok) return setError({ field: "form", message: result.error })
       toast.success(item ? "Saved" : `Added · due ${formatDate(result.value.dueOn)}`)
       router.push(`/app/maintenance/${result.value.id}`, { transitionTypes: item ? NAV_BACK : NAV_FORWARD })

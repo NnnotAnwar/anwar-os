@@ -4,6 +4,7 @@ import { useState, useTransition } from "react"
 import { toast } from "sonner"
 import { fieldClass, Toggle } from "@/components/editor-fields"
 import { TelegramLogo } from "@/components/icons"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import type { JournalSettings } from "../schema"
 import { updateJournalSettings } from "../server-actions"
@@ -17,7 +18,7 @@ export function PromptSettings({ settings }: { settings: JournalSettings }) {
 
   function save(next: JournalSettings) {
     start(async () => {
-      const result = await updateJournalSettings(next)
+      const result = await safeAction(() => updateJournalSettings(next))
       if (!result.ok) {
         setEnabled(saved.promptEnabled)
         setTime(saved.promptTime)

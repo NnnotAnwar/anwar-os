@@ -9,6 +9,7 @@ import { ArrowLeft, Camera, Check, X } from "@/components/icons"
 import { NAV_BACK, NAV_FORWARD } from "@/components/motion"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { fold } from "@/modules/budget/lib/quick-add"
 import { amountToInput, parseAmount } from "@/modules/budget/lib/money"
@@ -145,18 +146,18 @@ export function LoanForm({
     const common = { direction, what: what.trim(), amount: value, personId, name: name.trim(), startedOn, note, photoFileId }
     start(async () => {
       const result = loan
-        ? await updateLoan({
+        ? await safeAction(() => updateLoan({
             id: loan.id,
             ...common,
             expectedOn: returnMode === "expected" ? expectedOn : null,
             ...(returnMode === "remind" && remindOn ? { remindOn } : {}),
-          })
-        : await createLoan({
+          }))
+        : await safeAction(() => createLoan({
             ...common,
             addToPeople: !personId && addToPeople,
             expectedOn: returnMode === "expected" ? expectedOn : null,
             remindAfterDays: returnMode === "remind" ? remindDays : undefined,
-          })
+          }))
       if (!result.ok) return setError({ field: "form", message: result.error })
       toast.success(loan ? "Saved" : `Saved · reminder ${formatDate(result.value.remindOn)}`)
       router.push(`/app/loans/${result.value.id}`, { transitionTypes: loan ? NAV_BACK : NAV_FORWARD })

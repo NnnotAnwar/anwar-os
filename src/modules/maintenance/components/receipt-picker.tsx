@@ -5,6 +5,7 @@ import { Camera, FolderOpen, Search, X } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { ItemIcon } from "@/modules/files/components/file-type-icon"
 import { checkUpload, formatBytes } from "@/modules/files/lib/validation"
 import type { ReceiptFile } from "../receipts"
@@ -128,7 +129,7 @@ function FilePicker({ open, onOpenChange, onPick }: { open: boolean; onOpenChang
     const timer = setTimeout(
       () =>
         start(async () => {
-          const result = await searchReceipts({ query })
+          const result = await safeAction(() => searchReceipts({ query }))
           if (!live) return
           if (!result.ok) return setError(result.error)
           setError(null)

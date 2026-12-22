@@ -12,6 +12,7 @@ import { ServiceWorker } from "@/components/pwa/service-worker"
 import { RadioGroupKeys } from "@/components/radio-group-keys"
 import { ThemeSync } from "@/components/theme/theme-sync"
 import { NavLink, TabLink } from "@/components/shell/nav-link"
+import { RefreshOnBack } from "@/components/shell/refresh-on-back"
 import { SearchIconTrigger, SearchTrigger } from "@/components/shell/search-trigger"
 import { UserMenu } from "@/components/shell/user-menu"
 import { Wordmark } from "@/components/shell/wordmark"
@@ -109,6 +110,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
       <CaptureSheet />
       <RadioGroupKeys />
       <ServiceWorker />
+      <RefreshOnBack />
       <Suspense fallback={null}>
         <Offline />
       </Suspense>

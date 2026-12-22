@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import type { Place } from "@/modules/weather/lib/places"
 import { findPlaces } from "@/modules/weather/server-actions"
 import { MAX_DESTINATIONS, type TripDestination } from "../schema"
+import { safeAction } from "@/lib/optimistic"
 
 const same = (a: Place, b: Place) => a.latitude === b.latitude && a.longitude === b.longitude
 
@@ -25,7 +26,7 @@ export function DestinationPicker({ value, onChange }: { value: TripDestination[
 
   function search() {
     start(async () => {
-      const res = await findPlaces(query)
+      const res = await safeAction(() => findPlaces(query))
       if (!res.ok) {
         setResults(null)
         return setProblem(res.error)

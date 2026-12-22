@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import { cn } from "@/lib/utils"
 import { calendarCategories, categoryInfo, type CalendarCategory } from "../lib/categories"
@@ -63,7 +64,7 @@ export function SubscriptionsDialog({ initial }: { initial: Subscription[] }) {
     e.preventDefault()
     if (!url.trim()) return setError("Paste the calendar's link.")
     startAdd(async () => {
-      const result = await subscribeCalendar({ url, category })
+      const result = await safeAction(() => subscribeCalendar({ url, category }))
       if (!result.ok) return setError(result.error)
       setList((l) => [...l, result.value])
       setUrl("")
@@ -89,7 +90,7 @@ export function SubscriptionsDialog({ initial }: { initial: Subscription[] }) {
     const sub = removing
     if (!sub) return
     startRemove(async () => {
-      const result = await removeCalendarSubscription({ id: sub.id })
+      const result = await safeAction(() => removeCalendarSubscription({ id: sub.id }))
       if (!result.ok) return void toast.error(result.error)
       setList((l) => l.filter((x) => x.id !== sub.id))
       setRemoving(null)

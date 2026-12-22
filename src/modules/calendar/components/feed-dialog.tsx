@@ -6,6 +6,7 @@ import { Copy, Refresh, Rss } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import type { FeedInfo } from "../schema"
 import { disableFeed, rotateFeed } from "../server-actions"
@@ -19,7 +20,7 @@ export function FeedDialog({ initial }: { initial: FeedInfo }) {
 
   function rotate() {
     start(async () => {
-      const result = await rotateFeed()
+      const result = await safeAction(() => rotateFeed())
       if (!result.ok) return void toast.error(result.error)
       const replaced = feed !== null
       setFeed(result.value)
@@ -30,7 +31,7 @@ export function FeedDialog({ initial }: { initial: FeedInfo }) {
 
   function turnOff() {
     start(async () => {
-      const result = await disableFeed()
+      const result = await safeAction(() => disableFeed())
       if (!result.ok) return void toast.error(result.error)
       setFeed(null)
       toast.success("Feed turned off")

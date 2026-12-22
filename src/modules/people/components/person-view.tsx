@@ -10,6 +10,7 @@ import { pendingRemovals } from "@/components/list/pending"
 import { NAV_BACK, NAV_FORWARD } from "@/components/motion"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { formatMoney, parseAmount } from "@/modules/budget/lib/money"
@@ -160,7 +161,7 @@ function TalkedForm({ person }: { person: PersonDetail }) {
   function submit(e: FormEvent) {
     e.preventDefault()
     start(async () => {
-      const result = await logTalk({ id: person.id, note })
+      const result = await safeAction(() => logTalk({ id: person.id, note }))
       if (!result.ok) return void toast.error(result.error)
       setNote("")
       if (!result.value.added) return void toast.success("Already in the timeline")
@@ -169,7 +170,7 @@ function TalkedForm({ person }: { person: PersonDetail }) {
         action: {
           label: "Undo",
           onClick: async () => {
-            const undone = await deleteInteraction({ id: entry })
+            const undone = await safeAction(() => deleteInteraction({ id: entry }))
             if (!undone.ok) toast.error(undone.error)
           },
         },
@@ -298,7 +299,7 @@ function GiftRow({ gift, today, watch }: { gift: GiftItem; today: string; watch?
   const watching = !!watch?.active
   function toggleWatch() {
     start(async () => {
-      const result = await setGiftWatch({ id: gift.id, on: !watching })
+      const result = await safeAction(() => setGiftWatch({ id: gift.id, on: !watching }))
       if (!result.ok) return void toast.error(result.error)
       if (!result.value.watching) toast.success("Stopped watching the price")
       else if (result.value.unavailable) toast.warning("Watching, but the price is unavailable", { description: "Check it manually from Price watch." })
@@ -307,13 +308,13 @@ function GiftRow({ gift, today, watch }: { gift: GiftItem; today: string; watch?
   }
   const save = (patch: Record<string, unknown>, done?: string) =>
     start(async () => {
-      const result = await updateGift({ id: gift.id, ...patch })
+      const result = await safeAction(() => updateGift({ id: gift.id, ...patch }))
       if (!result.ok) return void toast.error(result.error)
       if (done) toast.success(done)
     })
   function remove() {
     start(async () => {
-      const result = await deleteGift({ id: gift.id })
+      const result = await safeAction(() => deleteGift({ id: gift.id }))
       if (!result.ok) toast.error(result.error)
     })
   }
@@ -416,7 +417,7 @@ function AddGift({ personId, currency: initialCurrency }: { personId: string; cu
     const parsed = amount.trim() ? parseAmount(amount) : null
     if (amount.trim() && !parsed) return setError("Enter the price as a number, e.g. 1200 or 49.90.")
     start(async () => {
-      const result = await addGift({ personId, idea, url: url.trim() || null, price: parsed ? { minor: parsed.minor, currency } : null })
+      const result = await safeAction(() => addGift({ personId, idea, url: url.trim() || null, price: parsed ? { minor: parsed.minor, currency } : null }))
       if (!result.ok) return setError(result.error)
       setIdea("")
       setUrl("")
@@ -493,7 +494,7 @@ function TimelineCard({ person }: { person: PersonDetail }) {
     e.preventDefault()
     if (!day) return void toast.error("Pick the day you talked.")
     start(async () => {
-      const result = await logTalk({ id: person.id, day, note })
+      const result = await safeAction(() => logTalk({ id: person.id, day, note }))
       if (!result.ok) return void toast.error(result.error)
       setDay("")
       setNote("")
@@ -503,7 +504,7 @@ function TimelineCard({ person }: { person: PersonDetail }) {
 
   function remove(id: string) {
     start(async () => {
-      const result = await deleteInteraction({ id })
+      const result = await safeAction(() => deleteInteraction({ id }))
       if (!result.ok) toast.error(result.error)
     })
   }

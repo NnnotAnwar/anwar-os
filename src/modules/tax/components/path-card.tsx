@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { questions } from "../lib/labels"
 import { verdictFor, type Answers } from "../lib/path"
@@ -23,7 +24,7 @@ export function PathCard({ year, answers: initial, settlementBy }: { year: numbe
     if (key === "employers" && next.employers !== "parallel") next.sideJob = null
     setAnswers(next)
     start(async () => {
-      const result = await updateYear({ year, [key]: next[key] })
+      const result = await safeAction(() => updateYear({ year, [key]: next[key] }))
       if (!result.ok) {
         setAnswers(before)
         toast.error(result.error)
