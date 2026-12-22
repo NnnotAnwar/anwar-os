@@ -38,17 +38,6 @@ export function OpsPanel({ initial, renderedAt }: { initial: AgentService[]; /**
   const [now, setNow] = useState(() => new Date(renderedAt))
   const list = useRef<HTMLUListElement>(null)
 
-  // The page is kept alive when left: a sheet open then (logs, deploy, stop)
-  // would be open again on the next visit. Close them as it hides.
-  useLayoutEffect(
-    () => () => {
-      setLogsFor(null)
-      setDeployFor(null)
-      setStopFor(null)
-    },
-    [],
-  )
-
   // A server refresh (after an action, or coming back to the kept-alive page)
   // brings a new snapshot: take it over, with the clock it was made at.
   const [snapshot, setSnapshot] = useState(initial)
