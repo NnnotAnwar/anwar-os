@@ -34,6 +34,7 @@ from .middleware import OwnerOnlyMiddleware
 from .monthly import MonthlyMemory, monthly_task
 from .ops_alerts import ops_alerts_task
 from .people import people_tasks
+from .prices import prices_task
 from .snooze import ReminderMemory
 from .targets import CaptureTargets
 from .task_reminders import TaskReminderMemory, task_reminders_task
@@ -64,6 +65,7 @@ COMMANDS = [
     BotCommand(command="link", description="Save a link"),
     BotCommand(command="idea", description="Save an idea"),
     BotCommand(command="save", description="Save to the Inbox"),
+    BotCommand(command="watch", description="Watch a product's price: /watch link [price]"),
     BotCommand(command="new", description="Start a new conversation with the assistant"),
     BotCommand(command="help", description="What I can do"),
 ]
@@ -242,6 +244,7 @@ async def _poll_until_stopped(
     loops.append(documents_task(bot, api, config.owner_chat_id))
     loops += people_tasks(bot, api, config.owner_chat_id)
     loops.append(maintenance_task(bot, api, config.owner_chat_id))
+    loops.append(prices_task(bot, api, config.owner_chat_id))
     loops.append(trips_task(bot, api, config.owner_chat_id))
     loops.append(closing_task(bot, api, config.owner_chat_id, ClosingMemory()))
     # Shared with the Snooze button. Not `or`: an empty memory is falsy (it has __len__).
