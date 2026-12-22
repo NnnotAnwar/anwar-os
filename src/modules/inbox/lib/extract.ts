@@ -1,7 +1,10 @@
 // Splitting a captured blob into text + link, and the bits other modules need.
 // Pure and client-safe.
 
-const URL_RE = /https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]]/i
+// A web link, with its scheme or starting "www." (as typed on a phone).
+const URL_RE = /(?:https?:\/\/|(?<![\w.@/])www\.)[^\s<>"']+[^\s<>"'.,;:!?)\]]/i
+
+const withScheme = (link: string) => (/^https?:\/\//i.test(link) ? link : `https://${link}`)
 
 export type Capture = { text: string; url: string | null }
 
@@ -18,7 +21,15 @@ export function splitCapture(text: string, url?: string | null): Capture {
     .replace(/[ \t]+/g, " ")
     .replace(/\s*\n\s*/g, "\n")
     .trim()
-  return { text: rest, url: match[0] }
+  return { text: rest, url: withScheme(match[0]) }
+}
+
+/** The first web link in `text` (https:// added to a "www." one), or null. The text itself is left as it is. */
+export function linkIn(text: string): string | null {
+  const match = URL_RE.exec(text)
+  const link = match ? withScheme(match[0]) : null
+  // Longer than an item's link may be (2,000): left in the text.
+  return link && link.length <= 2000 ? link : null
 }
 
 /** First line as a title (trimmed to `max`), the rest as a body. */

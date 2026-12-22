@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { hostOf, splitCapture, titleAndBody } from "./extract"
+import { hostOf, linkIn, splitCapture, titleAndBody } from "./extract"
 
 describe("splitCapture", () => {
   it("pulls the first link out of the text", () => {
@@ -24,6 +24,19 @@ describe("splitCapture", () => {
 
   it("handles a bare link", () => {
     expect(splitCapture("https://example.com")).toEqual({ text: "", url: "https://example.com" })
+  })
+
+  it("takes a www. link without a scheme as https", () => {
+    expect(splitCapture("Book at www.example.cz/rooms today")).toEqual({ text: "Book at today", url: "https://www.example.cz/rooms" })
+    expect(splitCapture("a.www.bc and nowww.xy, me@www.ab")).toEqual({ text: "a.www.bc and nowww.xy, me@www.ab", url: null })
+  })
+})
+
+describe("linkIn", () => {
+  it("finds the link pasted into an item's text and leaves the text alone", () => {
+    expect(linkIn("Article for later\nhttps://example.com/a")).toBe("https://example.com/a")
+    expect(linkIn("see www.example.com")).toBe("https://www.example.com")
+    expect(linkIn("No link here")).toBeNull()
   })
 })
 
