@@ -1,12 +1,12 @@
 import "server-only"
 import { randomBytes } from "node:crypto"
 import { z } from "zod"
-import { and, asc, eq, gte, ilike, inArray, isNotNull, lt, or } from "drizzle-orm"
+import { and, asc, eq, gte, inArray, isNotNull, lt, or } from "drizzle-orm"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import type { Tx } from "@/db"
 import { calendarEvents, calendarFeedTokens, calendarReminders, calendarSubscriptions, tripsTrips } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import { describeRecurrence, expandEvent, parseRRule } from "./lib/recurrence"
 import {
   listSubscriptions,
@@ -225,7 +225,7 @@ export const actions = {
         const rows = await tx
           .select()
           .from(calendarEvents)
-          .where(or(ilike(calendarEvents.title, pattern), ilike(calendarEvents.location, pattern), ilike(calendarEvents.notes, pattern)))
+          .where(or(foldedLike(calendarEvents.title, pattern), foldedLike(calendarEvents.location, pattern), foldedLike(calendarEvents.notes, pattern)))
           .orderBy(asc(calendarEvents.startAt))
           .limit(limit)
         const now = new Date()

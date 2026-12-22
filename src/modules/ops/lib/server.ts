@@ -1,5 +1,5 @@
 import type { OpsAlertKind } from "@/db/schema/ops"
-import type { AgentService, Offline } from "../schema"
+import { AGENT_UNREACHABLE, type AgentService, type Offline } from "../schema"
 import { formatBytes, formatDuration, needsAttention, serviceStatus } from "./status"
 
 // The Server section of /app/ops and the alerts osbot sends share one set of
@@ -251,11 +251,12 @@ export function evaluateAlerts({ host, offline, certs, services }: AlertInput, n
     add({
       key: "agent",
       kind: "agent",
-      title: offline.reason === "unauthorized" ? "ops-agent refuses web's signature" : "ops-agent is unreachable",
+      title: offline.reason === "unauthorized" ? "ops-agent refuses web's signature" : AGENT_UNREACHABLE.replace(/\.$/, ""),
       detail:
         offline.reason === "unauthorized"
           ? "OPS_AGENT_SECRET differs between web and ops-agent. Server checks are paused."
-          : `${"message" in offline ? offline.message : ""} Server checks are paused until it answers.`.trim(),
+          : // The title already says it can't reach the agent; a timeout or an odd answer adds its own words.
+            `${"message" in offline && offline.message !== AGENT_UNREACHABLE ? offline.message : ""} Server checks are paused until it answers.`.trim(),
     })
   }
 
@@ -333,7 +334,7 @@ export const alertKindLabels: Record<OpsAlertKind, { label: string; description:
   cert: { label: "Certificates", description: `A site's certificate expires in under ${LIMITS.certAlertDays} days` },
   container: { label: "Services", description: "A container is down, unhealthy or restarting" },
   reboot: { label: "Reboot", description: `A reboot has been pending for more than ${LIMITS.rebootAlertHours / 24} days` },
-  agent: { label: "Agent", description: "ops-agent can't be reached, so nothing else can be checked" },
+  agent: { label: "Agent", description: "Can't reach the control panel agent (ops-agent), so nothing else can be checked" },
   files: { label: "Files storage", description: "The weekly check finds lost, damaged or orphaned files, or didn't run" },
   errors: { label: "Errors", description: "A new error in the app or a bot, or a resolved one that came back (a few an hour at most)" },
   drill: { label: "Restore drill", description: "The monthly restore drill failed, or none passed for 35 days" },

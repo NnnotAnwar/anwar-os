@@ -180,7 +180,7 @@ function ReceiptForm({
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Category" htmlFor="rc-category">
-          <select id="rc-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={cn(selectClass, "h-10 md:h-9")}>
+          <select id="rc-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className={cn(selectClass, "md:h-9")}>
             <option value="">Uncategorised</option>
             {groups.expense.map((c) => (
               <option key={c.id} value={c.id}>
@@ -190,7 +190,7 @@ function ReceiptForm({
           </select>
         </Field>
         <Field label="Account" htmlFor="rc-account">
-          <select id="rc-account" value={accountId} onChange={(e) => setAccountId(e.target.value)} className={cn(selectClass, "h-10 md:h-9")} required>
+          <select id="rc-account" value={accountId} onChange={(e) => setAccountId(e.target.value)} className={cn(selectClass, "md:h-9")} required>
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name} · {a.currency}

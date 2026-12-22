@@ -6,6 +6,7 @@ import { ChevronRightIcon, Gift, SearchIcon } from "@/components/icons"
 import { usePendingRemovals } from "@/components/list/pending"
 import { NAV_FORWARD } from "@/components/motion"
 import { Input } from "@/components/ui/input"
+import { foldAccents } from "@/lib/search-text"
 import { cn } from "@/lib/utils"
 import { birthdayWhen, formatBirthday } from "../lib/birthdays"
 import { dueLabel, isOverdue, lastTalkedLabel } from "../lib/cadence"
@@ -30,12 +31,14 @@ export function PeopleList({ people, today, tags }: { people: PersonItem[]; toda
   const [query, setQuery] = useState("")
   const [tag, setTag] = useState<string | null>(null)
   const shown = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    // Accents and case don't matter: "jiri" finds "Jiří".
+    const fold = (text: string) => foldAccents(text).toLowerCase()
+    const q = fold(query.trim())
     return people.filter(
       (p) =>
         !removed.has(p.id) &&
         (!tag || p.tags.includes(tag)) &&
-        (!q || p.name.toLowerCase().includes(q) || p.tags.some((t) => t.includes(q))),
+        (!q || fold(p.name).includes(q) || p.tags.some((t) => fold(t).includes(q))),
     )
   }, [people, removed, query, tag])
 

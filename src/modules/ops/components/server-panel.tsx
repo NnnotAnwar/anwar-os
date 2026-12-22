@@ -104,7 +104,7 @@ export function ServerPanel({
 
       {!host && offline && offline.reason !== "not_configured" && (
         <p className="text-meta glass rounded-xl p-4 text-muted-foreground">
-          Can&apos;t read the server&apos;s vitals: {"message" in offline ? offline.message : "the agent refused the signature."}
+          Can&apos;t read the server&apos;s vitals. {"message" in offline ? offline.message : "The control panel agent refused the signature."}
         </p>
       )}
 

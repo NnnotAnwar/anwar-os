@@ -1,10 +1,10 @@
 import "server-only"
-import { and, desc, eq, ilike, ne, or, sql } from "drizzle-orm"
+import { and, desc, eq, ne, or, sql } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import { contactMessages } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import {
   contactIdInput,
   listContactInput,
@@ -62,10 +62,10 @@ export const contactActions = {
               filter === "open" ? ne(contactMessages.status, "archived") : eq(contactMessages.status, filter),
               pattern
                 ? or(
-                    ilike(contactMessages.message, pattern),
-                    ilike(contactMessages.name, pattern),
-                    ilike(contactMessages.email, pattern),
-                    ilike(contactMessages.company, pattern),
+                    foldedLike(contactMessages.message, pattern),
+                    foldedLike(contactMessages.name, pattern),
+                    foldedLike(contactMessages.email, pattern),
+                    foldedLike(contactMessages.company, pattern),
                   )
                 : undefined,
             ),

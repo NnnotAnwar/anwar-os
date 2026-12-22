@@ -1,13 +1,13 @@
 import "server-only"
 import { droppingPublicCache } from "@/core/public-cache"
 import { NOW_PUBLIC_TAG } from "@/modules/now/schema"
-import { and, asc, eq, ilike, inArray, isNotNull, isNull, sql } from "drizzle-orm"
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import type { Tx } from "@/db"
 import { habitsChecks as c, habitsHabits as h, habitsSettings as s } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import { formatIsoDate, wallClock } from "@/modules/calendar/lib/zoned"
 import { daysBetween, daysOfMonth, isScheduled } from "./lib/days"
 import { bestStreak, currentStreak, recentDays } from "./lib/streak"
@@ -216,7 +216,7 @@ export const actions = droppingPublicCache([NOW_PUBLIC_TAG], {
         const rows = await tx
           .select(columns)
           .from(h)
-          .where(ilike(h.name, likeContains(query)))
+          .where(foldedLike(h.name, likeContains(query)))
           .orderBy(sql`${h.archivedAt} is not null`, asc(h.sortOrder))
           .limit(limit)
         return rows.map(toHabit)

@@ -1,12 +1,12 @@
 import "server-only"
 import { droppingPublicCache } from "@/core/public-cache"
-import { and, desc, eq, ilike, isNotNull, isNull, like, ne, or, sql } from "drizzle-orm"
+import { and, desc, eq, isNotNull, isNull, like, ne, or, sql } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import type { Tx } from "@/db"
 import { filesFiles, notesNotes } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import { slugify } from "@/lib/tags"
 import {
   PUBLIC_NOTES_TAG,
@@ -140,7 +140,7 @@ export const actions = droppingPublicCache([PUBLIC_NOTES_TAG], {
           .where(
             and(
               live,
-              pattern ? or(ilike(notesNotes.title, pattern), ilike(notesNotes.body, pattern)) : undefined,
+              pattern ? or(foldedLike(notesNotes.title, pattern), foldedLike(notesNotes.body, pattern)) : undefined,
               pinned === undefined ? undefined : eq(notesNotes.pinned, pinned),
             ),
           )

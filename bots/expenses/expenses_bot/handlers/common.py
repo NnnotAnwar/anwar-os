@@ -23,7 +23,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import InlineKeyboardMarkup
 
-from .. import categories, keyboards, render
+from .. import categories, counting, keyboards, render
 from ..api import BudgetApi, Category, Expense, Limit, Totals
 from ..periods import Period, now_local, today_local
 
@@ -185,28 +185,10 @@ def card_text(
 # --- overview ----------------------------------------------------------------------
 
 
-def category_rows(rows: Sequence[Expense]) -> list[dict[str, Any]]:
-    """Per (category, currency): total_minor and count, largest first."""
-    groups: dict[tuple[str, str], dict[str, Any]] = {}
-    for row in rows:
-        key = (row["category"], row["currency"])
-        group = groups.setdefault(key, {"category": row["category"], "currency": row["currency"], "total_minor": 0, "n": 0})
-        group["total_minor"] += row["amount_minor"]
-        group["n"] += 1
-    return sorted(groups.values(), key=lambda g: (-g["total_minor"], g["category"]))
-
-
-def currency_totals(rows: Sequence[Expense]) -> dict[str, int]:
-    totals: dict[str, int] = {}
-    for row in rows:
-        totals[row["currency"]] = totals.get(row["currency"], 0) + row["amount_minor"]
-    return totals
-
-
 async def overview_screen(api: BudgetApi, period: Period) -> tuple[str, InlineKeyboardMarkup]:
     previous_period = period.prev
     # One call for both periods: the previous one directly precedes this one.
-    rows = await api.between(previous_period.start, period.end - timedelta(days=1))
+    rows, base = await api.entries_between(previous_period.start, period.end - timedelta(days=1))
     current = [r for r in rows if period.contains(r["occurred_on"])]
     previous = [r for r in rows if previous_period.contains(r["occurred_on"])]
 
@@ -224,10 +206,10 @@ async def overview_screen(api: BudgetApi, period: Period) -> tuple[str, InlineKe
     text = render.overview(
         render.Overview(
             period=period,
-            category_rows=category_rows(current),
-            previous_totals=currency_totals(previous),
+            category_rows=counting.category_rows(current, base),
+            previous_totals=counting.currency_totals(previous, base),
             previous_partial=partial,
-            entries=current if period.kind == "d" else [],
+            entries=counting.day_entries(current, base) if period.kind == "d" else [],
             elapsed_days=elapsed_days,
         )
     )

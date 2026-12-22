@@ -33,7 +33,10 @@ card shows both, `12.00 EUR ≈ 302 CZK`; history and CSV keep the original as w
 amount edit stays in that currency (`15` makes it 15 EUR, re-converted at that day's
 rate; `320 kč` turns it into a plain CZK amount), note edits keep the original. Without a
 ČNB rate (ČNB unreachable and nothing cached) nothing is saved and the bot says so. The
-day/month totals on the card are in CZK: other currencies count at their day's rate.
+day/month totals on the card are in CZK: other currencies count at their day's rate. The
+`/today`, `/week` and `/month` cards count the same way, and like Budget's overview a refund
+(money back in a spending category) lowers what that category spent; top categories are
+Budget's top-level ones, subcategories rolled up. The day card lists a refund as a minus line.
 
 **Income.** Start with a plus: `+25000 salary`, `+500 refund`, `+12 eur refund`, or use
 `/income` (`/income 25000 salary`, or `/income` and then the amount). The category is
@@ -185,7 +188,7 @@ bot's own-database days) get a short "expired" answer instead of spinning.
   | `GET expense?id=` · `POST expense/update` · `POST expense/delete` | cards, edits (amount with an optional `currency`), undo, delete; an expense or an income entry, never a transfer leg |
   | `POST transfer` · `POST transfer/undo` | `/transfer`: Budget's transfer between own accounts (or the accounts to pick from), and its undo |
   | `GET expenses/recent?limit&offset` | history pages |
-  | `GET expenses/range?from&to` | day/week/month overviews, comparisons, CSV |
+  | `GET expenses/range?from&to[&entries=all]` | CSV (expenses); with `entries=all` income entries too, each with its top-level category and base-currency amount: day/week/month overviews and comparisons |
   | `POST heartbeat` | Bots panel + Docker health |
   | `GET subscriptions` | `/subscriptions`: Budget's recurring expenses with next charge and monthly/yearly cost |
   | `GET limits` | `/limits`: this month's category limits with spent, left and status |

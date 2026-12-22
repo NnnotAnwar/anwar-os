@@ -1,11 +1,11 @@
 import "server-only"
-import { and, asc, desc, eq, gte, ilike, lt, lte, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, gte, lt, lte, type SQL } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import type { Tx } from "@/db"
 import { journalEntries as e, journalSettings as s } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import { shiftMonth } from "@/modules/budget/lib/dates"
 import { formatIsoDate, wallClock } from "@/modules/calendar/lib/zoned"
 import { monthStats } from "./lib/days"
@@ -138,7 +138,7 @@ export const actions = {
     handler: async ({ query, from, to, before, limit }): Promise<JournalEntry[]> =>
       asViewer(async (tx) => {
         const where: SQL[] = []
-        if (query) where.push(ilike(e.text, likeContains(query)))
+        if (query) where.push(foldedLike(e.text, likeContains(query)))
         if (from) where.push(gte(e.day, from))
         if (to) where.push(lte(e.day, to))
         if (before) where.push(lt(e.day, before))

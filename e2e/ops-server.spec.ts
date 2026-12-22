@@ -181,3 +181,19 @@ test("switches an alert kind off and on, and mutes alerts with Undo", async ({ p
   await expect(page.getByText("Alerts unmuted")).toBeVisible()
   await expect(alerts.getByRole("button", { name: "1 h" })).toBeVisible()
 })
+
+test("an open log sheet is closed after Back and Forward", async ({ page }) => {
+  // Into Ops by a client-side navigation: Next then keeps the page alive (hidden) when you leave.
+  await page.goto("/app")
+  await expect(async () => {
+    await page.evaluate(() => (window as unknown as { next: { router: { push: (href: string) => void } } }).next.router.push("/app/ops"))
+    await expect(page).toHaveURL(/\/app\/ops$/, { timeout: 2_000 })
+  }).toPass()
+  await page.getByRole("list", { name: "Services" }).getByRole("button", { name: "Logs" }).first().click()
+  await expect(page.getByRole("dialog", { name: /^Logs · / })).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(/\/app$/)
+  await page.goForward()
+  await expect(page.getByRole("list", { name: "Services" })).toBeVisible()
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+})

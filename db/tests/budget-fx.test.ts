@@ -414,3 +414,38 @@ describe("budget refunds", () => {
     expect(l.items.find((x) => x.categoryId === food)).toMatchObject({ spentMinor: 0, leftMinor: 100000, status: "ok" })
   })
 })
+
+describe("budget refunds in other currencies", () => {
+  const month = "2004-09"
+
+  beforeAll(async () => {
+    stubCnb()
+    await asAlice(() => actions.ensureSetup.handler({}))
+    const account = async (name: string, currency: string) =>
+      (
+        await admin`
+          insert into budget_accounts (owner_id, name, currency, opening_balance_minor, opened_on)
+          values (${alice}, ${name}, ${currency}, 0, '2004-01-01') returning id`
+      )[0]!.id as string
+    const eur = await account("Net EUR", "EUR")
+    const xts = await account("Net XTS", "XTS")
+    const food = (await admin`select id from budget_categories where owner_id = ${alice} and name = 'Food' and kind = 'expense'`)[0]!.id
+    const add = (acc: string, amount: number, day: string) =>
+      admin`
+        insert into budget_transactions (owner_id, account_id, category_id, amount_minor, occurred_on, note)
+        values (${alice}, ${acc}, ${food}, ${amount}, ${day}, 'net fx test')`
+    await add(eur, -1000, "2004-09-01") // 10 EUR spent…
+    await add(eur, 400, "2004-09-02") // …4 EUR of it back
+    await add(xts, -999, "2004-09-03") // no rate anywhere
+    await add(xts, 300, "2004-09-06")
+  })
+
+  it("nets the per-currency notes like the totals: a refund lowers its category's spending there too", async () => {
+    const [o, f] = await asAlice(() => Promise.all([actions.overview.handler({ month }), actions.moneyFlow.handler({ month, details: true })]))
+    expect(o.expenseMinor).toBe(15000)
+    expect(o.incomeMinor).toBe(0)
+    expect(o.convertedCurrencies).toEqual([{ currency: "EUR", incomeMinor: 0, expenseMinor: 600, baseIncomeMinor: 0, baseExpenseMinor: 15000 }])
+    expect(o.otherCurrencies).toEqual([{ currency: "XTS", incomeMinor: 0, expenseMinor: 699 }])
+    expect(f.unconverted).toEqual([{ currency: "XTS", incomeMinor: 0, expenseMinor: 699 }])
+  })
+})

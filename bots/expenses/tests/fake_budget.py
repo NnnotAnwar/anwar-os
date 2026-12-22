@@ -213,28 +213,41 @@ class FakeBudget:
             "accountName": self.account(t.account_id).name,
         }
 
+    def counted(self, t: Txn) -> tuple[str, int]:
+        """(currency, signed minor) a transaction counts with in totals: converted to CZK when there's a rate."""
+        if t.currency in RATES and self.rates_up:
+            return "CZK", self.convert(t.amount_minor, t.currency, "CZK")
+        return t.currency, t.amount_minor
+
+    def net_totals(self, txns: list[Txn]) -> tuple[dict[str, int], dict[str, int]]:
+        """(spent, received) per currency, each category netted first (Budget's lib/net.ts)."""
+        nets: dict[tuple[str, str], int] = {}
+        for t in txns:
+            currency, minor = self.counted(t)
+            key = (currency, t.category_id or ("none:in" if minor > 0 else "none:out"))
+            nets[key] = nets.get(key, 0) + minor
+        spent: dict[str, int] = {}
+        received: dict[str, int] = {}
+        for (currency, _), net in nets.items():
+            if net < 0:
+                spent[currency] = spent.get(currency, 0) - net
+            elif net > 0:
+                received[currency] = received.get(currency, 0) + net
+        return spent, received
+
+    def range_json(self, t: Txn) -> dict[str, Any]:
+        """A range item: the expense, its top-level category (categories here are flat) and its CZK amount."""
+        currency, minor = self.counted(t)
+        names = {**self.categories, **self.income}
+        base = abs(minor) if currency == "CZK" else None
+        return {**self.expense_json(t), "groupId": t.category_id, "groupName": names.get(t.category_id) if t.category_id else None, "baseAmountMinor": base}
+
     def totals(self) -> dict[str, Any]:
         today = today_local()
-        day: dict[str, int] = {}
-        month: dict[str, int] = {}
-        income: dict[str, int] = {}
-
-        def add(into: dict[str, int], t: Txn, minor: int) -> None:
-            currency = t.currency
-            if currency in RATES and self.rates_up:
-                minor, currency = self.convert(minor, currency, "CZK"), "CZK"
-            into[currency] = into.get(currency, 0) + minor
-
-        for t in self.entries():
-            if (t.occurred_on.year, t.occurred_on.month) != (today.year, today.month):
-                continue
-            if t.amount_minor > 0:
-                add(income, t, t.amount_minor)
-                continue
-            add(month, t, -t.amount_minor)
-            if t.occurred_on == today:
-                add(day, t, -t.amount_minor)
-        return {"today": today.isoformat(), "month": f"{today:%Y-%m}", "day": day, "monthTotals": month, "monthIncome": income}
+        month = [t for t in self.entries() if (t.occurred_on.year, t.occurred_on.month) == (today.year, today.month)]
+        spent, income = self.net_totals(month)
+        day, _ = self.net_totals([t for t in month if t.occurred_on == today])
+        return {"today": today.isoformat(), "month": f"{today:%Y-%m}", "day": day, "monthTotals": spent, "monthIncome": income}
 
     def limit_json(self, category_id: str, month: tuple[int, int]) -> dict[str, Any] | None:
         name = self.categories.get(category_id)
@@ -501,8 +514,9 @@ class FakeBudget:
             return {"items": [self.expense_json(t) for t in rows[offset : offset + limit]], "total": len(rows)}
         if (method, path) == ("GET", "/expenses/range"):
             first, last = date.fromisoformat(query["from"]), date.fromisoformat(query["to"])
-            rows = sorted((t for t in self.expenses() if first <= t.occurred_on <= last), key=lambda t: (t.occurred_on, t.created_at))
-            return {"items": [self.expense_json(t) for t in rows], "truncated": False}
+            pool = self.entries() if query.get("entries") == "all" else self.expenses()
+            rows = sorted((t for t in pool if first <= t.occurred_on <= last), key=lambda t: (t.occurred_on, t.created_at))
+            return {"items": [self.range_json(t) for t in rows], "truncated": False, "baseCurrency": "CZK"}
         if (method, path) == ("POST", "/transfer"):
             return self.transfer(body)
         if (method, path) == ("POST", "/transfer/undo"):

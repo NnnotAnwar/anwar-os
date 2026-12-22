@@ -32,8 +32,27 @@ test("private pages send signed-out visitors to sign in, and back afterwards", a
 })
 
 test("two-factor: set up TOTP, sign in with a code, then with a backup code once", async ({ page, context }) => {
-  await signInWithPassword(page, user, "/app/settings")
-  await expect(page).toHaveURL(/\/app\/settings$/)
+  await signInWithPassword(page, user)
+  await expect(page).toHaveURL(/\/app$/)
+  // Into Settings by a client-side navigation: Next then keeps the page alive (hidden) when you leave.
+  await expect(async () => {
+    await page.evaluate(() => (window as unknown as { next: { router: { push: (href: string) => void } } }).next.router.push("/app/settings"))
+    await expect(page).toHaveURL(/\/app\/settings$/, { timeout: 2_000 })
+  }).toPass()
+
+  // Leaving half-way through setup forgets the key, the backup codes and the typed password.
+  await page.getByRole("button", { name: "Set up authenticator" }).click()
+  await page.getByLabel("Confirm your password").fill(user.password)
+  await page.getByRole("button", { name: "Continue" }).click()
+  const abandoned = (await page.locator("p", { hasText: "Enter this key manually" }).locator("code").textContent())!.trim()
+  const shown = (s: string) => page.evaluate((s) => document.body.innerHTML.includes(s), s)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/app$/)
+  await expect.poll(() => shown(abandoned)).toBe(false)
+  await page.goForward()
+  await expect(page.getByRole("button", { name: "Set up authenticator" })).toBeVisible()
+  expect(await shown(abandoned)).toBe(false)
+  await expect(page.getByLabel("Confirm your password")).toHaveCount(0)
 
   await page.getByRole("button", { name: "Set up authenticator" }).click()
   await page.getByLabel("Confirm your password").fill(user.password)

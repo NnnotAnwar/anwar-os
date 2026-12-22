@@ -1,11 +1,11 @@
 import "server-only"
 import { droppingPublicCache } from "@/core/public-cache"
-import { and, asc, desc, eq, ilike, like, min, ne, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, like, min, ne, or, sql } from "drizzle-orm"
 import { asViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import type { Tx } from "@/db"
 import { projectsProjects as p } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import { slugify } from "@/lib/tags"
 import {
   PUBLIC_PROJECTS_TAG,
@@ -84,7 +84,7 @@ export const actions = droppingPublicCache([PUBLIC_PROJECTS_TAG], {
         const rows = await tx
           .select(projectColumns)
           .from(p)
-          .where(and(mine, pattern ? or(ilike(p.title, pattern), ilike(p.summary, pattern), ilike(p.body, pattern)) : undefined))
+          .where(and(mine, pattern ? or(foldedLike(p.title, pattern), foldedLike(p.summary, pattern), foldedLike(p.body, pattern)) : undefined))
           .orderBy(asc(p.sortOrder), desc(p.createdAt))
           .limit(limit)
         return rows.map(toProject)

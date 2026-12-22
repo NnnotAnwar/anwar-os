@@ -19,6 +19,14 @@ describe("weeklyBars", () => {
     expect(bars.reduce((s, b) => s + b.views, 0)).toBe(daily.reduce((s, d) => s + d.views, 0))
   })
 
+  it("with average, shows each run's average day, so a short first run isn't a dip", () => {
+    const bars = weeklyBars(days(16), true)
+    expect(bars.map((b) => b.views)).toEqual([2 /* 1.5 */, 6, 13])
+    expect(bars.map((b) => b.per)).toEqual(["/day", "/day", "/day"])
+    expect(weeklyBars(days(8), true)[0]).toMatchObject({ views: 1, label: "1 Jan" })
+    expect(weeklyBars(days(8), true)[0]!.per).toBeUndefined()
+  })
+
   it("is empty for no days", () => {
     expect(weeklyBars([])).toEqual([])
   })

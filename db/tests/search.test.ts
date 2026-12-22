@@ -1,6 +1,7 @@
 // Global search end to end against Postgres: `pnpm test:db`.
-//  - the search migration (0031) applies cleanly (and again: it's idempotent) and its
-//    trigram indexes serve infix ILIKE;
+//  - the search migrations (0031, and 0108 which rebuilds its trigram indexes on
+//    the accent-folded text) apply cleanly (and again: they're idempotent) and the
+//    indexes serve the folded infix LIKE every module search uses;
 //  - runSearch() finds the viewer's rows in every module, amounts included,
 //    within the per-module limits;
 //  - nobody else's rows leak: the site owner's published links, ideas,
@@ -39,9 +40,11 @@ function as<T>(viewer: string, fn: (sql: postgres.TransactionSql) => Promise<T>)
 }
 
 async function applySearchSql() {
-  const text = await readFile(new URL("../migrations/0031_search_trgm_indexes.sql", import.meta.url), "utf8")
-  for (const statement of text.split("--> statement-breakpoint")) {
-    if (statement.replace(/--.*$/gm, "").trim()) await admin.unsafe(statement)
+  for (const file of ["0031_search_trgm_indexes.sql", "0108_search_unaccent.sql"]) {
+    const text = await readFile(new URL(`../migrations/${file}`, import.meta.url), "utf8")
+    for (const statement of text.split("--> statement-breakpoint")) {
+      if (statement.replace(/--.*$/gm, "").trim()) await admin.unsafe(statement)
+    }
   }
 }
 
@@ -110,31 +113,35 @@ afterAll(async () => {
   await Promise.all([admin.end(), app.end()])
 })
 
-describe("search migration 0031", () => {
+describe("search migrations 0031 and 0108", () => {
   it("is idempotent", async () => {
     await expect(applySearchSql()).resolves.toBeUndefined()
   })
 
-  it("creates the trigram and amount indexes", async () => {
-    const rows = await admin`select indexname from pg_indexes where schemaname = 'public' and indexname like '%trgm_idx' or indexname = 'budget_transactions_owner_abs_amount_idx'`
+  it("leaves the folded trigram and amount indexes, not the raw ones", async () => {
+    const rows = await admin`
+      select indexname from pg_indexes
+      where schemaname = 'public' and (indexname like '%trgm_idx' or indexname like '%fold_idx' or indexname = 'budget_transactions_owner_abs_amount_idx')`
     const names = rows.map((r) => r.indexname)
     expect(names).toEqual(
       expect.arrayContaining([
-        "notes_notes_title_trgm_idx",
-        "notes_notes_body_trgm_idx",
-        "files_documents_body_trgm_idx",
-        "budget_transactions_note_trgm_idx",
+        "notes_notes_title_fold_idx",
+        "notes_notes_body_fold_idx",
+        "files_files_name_fold_idx",
+        "files_documents_body_fold_idx",
+        "budget_transactions_note_fold_idx",
         "budget_transactions_owner_abs_amount_idx",
       ]),
     )
+    expect(names.filter((n) => n.endsWith("_trgm_idx"))).toEqual([])
   })
 
-  it("lets the planner answer infix ILIKE from a trigram index", async () => {
+  it("lets the planner answer folded infix LIKE from a trigram index", async () => {
     const plan = await admin.begin(async (sql) => {
       await sql`set local enable_seqscan = off`
-      return sql`explain select id from notes_notes where body ilike ${`%${marker}%`}`
+      return sql`explain select id from notes_notes where app.search_fold(body) like app.search_fold(${`%${marker}%`})`
     })
-    expect(plan.map((r) => r["QUERY PLAN"]).join("\n")).toContain("notes_notes_body_trgm_idx")
+    expect(plan.map((r) => r["QUERY PLAN"]).join("\n")).toContain("notes_notes_body_fold_idx")
   })
 })
 

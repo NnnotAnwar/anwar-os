@@ -1,11 +1,11 @@
 import "server-only"
 import { droppingPublicCache } from "@/core/public-cache"
-import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm"
+import { and, desc, eq, inArray, or, sql } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import { ideasIdeas as i } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import {
   PUBLIC_IDEAS_TAG,
   createIdeaInput,
@@ -60,9 +60,9 @@ export const actions = droppingPublicCache([PUBLIC_IDEAS_TAG], {
               status?.length ? inArray(i.status, status) : undefined,
               pattern
                 ? or(
-                    ilike(i.title, pattern),
-                    ilike(i.body, pattern),
-                    sql`exists (select 1 from unnest(${i.tags}) t where t ilike ${pattern})`,
+                    foldedLike(i.title, pattern),
+                    foldedLike(i.body, pattern),
+                    sql`exists (select 1 from unnest(${i.tags}) t where app.search_fold(t) like app.search_fold(${pattern}))`,
                   )
                 : undefined,
             ),

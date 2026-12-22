@@ -1,9 +1,9 @@
 import "server-only"
-import { and, desc, eq, ilike, ne, or, sql } from "drizzle-orm"
+import { and, desc, eq, ne, or, sql } from "drizzle-orm"
 import { asViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import { feedbackItems } from "@/db/schema"
-import { likeContains } from "@/lib/sql-like"
+import { foldedLike, likeContains } from "@/lib/sql-like"
 import {
   feedbackIdInput,
   listFeedbackInput,
@@ -62,9 +62,9 @@ export const actions = {
               filter === "inbox" ? ne(feedbackItems.status, "spam") : eq(feedbackItems.status, filter),
               pattern
                 ? or(
-                    ilike(feedbackItems.message, pattern),
-                    ilike(feedbackItems.name, pattern),
-                    ilike(feedbackItems.contact, pattern),
+                    foldedLike(feedbackItems.message, pattern),
+                    foldedLike(feedbackItems.name, pattern),
+                    foldedLike(feedbackItems.contact, pattern),
                   )
                 : undefined,
             ),

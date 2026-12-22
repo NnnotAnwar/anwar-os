@@ -757,6 +757,13 @@
       "when": 1797906705119,
       "tag": "0107_maintenance_undo_state",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1797909973044,
+      "tag": "0108_search_unaccent",
+      "breakpoints": true
     }
   ]
 }

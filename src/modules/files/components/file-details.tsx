@@ -3,19 +3,20 @@
 import { useState, useTransition, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Download, Trash2 } from "@/components/icons"
+import { ArrowUpRight, Download, Trash2 } from "@/components/icons"
 import { NAV_BACK } from "@/components/motion"
 import { pendingRemovals } from "@/components/list/pending"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { removeWithUndo } from "@/lib/undo-toast"
+import { cn } from "@/lib/utils"
 import { folderHref, rawHref } from "../lib/links"
-import { normalizeTags } from "../lib/validation"
+import { normalizeTags, previewKind } from "../lib/validation"
 import type { FileItem } from "../schema"
 import { deleteFile, updateFile } from "../server-actions"
 
-/** Name, description and tags for one file, plus download and delete. */
+/** Name, description and tags for one file, plus open (in a new tab), download and delete. */
 export function FileDetails({ file }: { file: FileItem }) {
   const router = useRouter()
   const [name, setName] = useState(file.name)
@@ -97,7 +98,14 @@ export function FileDetails({ file }: { file: FileItem }) {
         <Button type="submit" disabled={!dirty || saving}>
           Save changes
         </Button>
-        <a href={rawHref(file.id, "download")} className={buttonVariants({ variant: "outline" })}>
+        {previewKind(file.mime) && (
+          // A tab of its own: iOS shows every page of a PDF there, not only the first.
+          <a href={rawHref(file.id, "inline")} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "outline" }), "max-md:h-11")}>
+            <ArrowUpRight />
+            Open
+          </a>
+        )}
+        <a href={rawHref(file.id, "download")} className={cn(buttonVariants({ variant: "outline" }), "max-md:h-11")}>
           <Download />
           Download
         </a>

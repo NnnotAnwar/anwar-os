@@ -144,7 +144,7 @@ function Overview({ s, span }: { s: ShiftellaSummary; span: ShiftellaSpan }) {
           <Stat label="Signed in" value={pct(s.signedInShare)} hint="of devices" />
           {busiest.devices > 0 && <Stat label="Busiest day" value={`${formatDay(busiest.day)} · ${num(busiest.devices)}`} />}
         </div>
-        <DailyBars daily={s.days.map((d) => ({ day: d.day, views: d.devices }))} noun={["device", "devices"]} zone="Prague" />
+        <DailyBars daily={s.days.map((d) => ({ day: d.day, views: d.devices }))} noun={["device", "devices"]} zone="Prague" average />
       </section>
 
       <div className="grid items-start gap-4 md:grid-cols-2">
