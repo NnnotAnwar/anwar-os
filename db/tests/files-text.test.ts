@@ -264,6 +264,25 @@ describe("the indexer", () => {
     expect(await textOf(file.id)).toMatchObject({ status: "indexed" })
   })
 
+  it("renaming a folder to Documents wipes its files' text; renaming it back reads them again", { timeout: 60_000 }, async () => {
+    const [docs] = await as(alice, (sql) => sql`select id from files_folders where name = ${DOCUMENTS_FOLDER} and parent_id is null`)
+    const [scans] = await as(alice, (sql) => sql`insert into files_folders (name) values ('Scans') returning id`)
+    const file = await upload("lease.png", fixture, "image/png", scans!.id)
+    await waitForIndexer()
+    expect(await textOf(file.id)).toMatchObject({ status: "indexed" })
+    try {
+      await asAlice(() => actions.renameFolder.handler({ id: docs!.id, name: "Old documents" }))
+      await asAlice(() => actions.renameFolder.handler({ id: scans!.id, name: DOCUMENTS_FOLDER }))
+      expect(await textOf(file.id)).toMatchObject({ status: "skipped", content: "", reason: PERSONAL_REASON })
+      await asAlice(() => actions.renameFolder.handler({ id: scans!.id, name: "Scans" }))
+      await waitForIndexer()
+      expect(await textOf(file.id)).toMatchObject({ status: "indexed" })
+    } finally {
+      await asAlice(() => actions.renameFolder.handler({ id: docs!.id, name: DOCUMENTS_FOLDER }))
+      await waitForIndexer()
+    }
+  })
+
   it("backfills files that were never read, and reports progress", { timeout: 60_000 }, async () => {
     const key = `${alice}/${randomUUID()}`
     storage.objects.set(key, { bytes: fixture, mime: "image/png" })

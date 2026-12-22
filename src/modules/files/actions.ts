@@ -232,8 +232,8 @@ export const actions = {
     description: "Rename a folder.",
     kind: "write",
     input: renameFolderInput,
-    handler: ({ id, name }): Promise<void> =>
-      asViewer(async (tx) => {
+    handler: async ({ id, name }): Promise<void> => {
+      const requeued = await asViewer(async (tx) => {
         try {
           const rows = await tx.update(filesFolders).set({ name }).where(eq(filesFolders.id, id)).returning({ id: filesFolders.id })
           if (!rows.length) throw new FilesError("That folder no longer exists.")
@@ -241,7 +241,12 @@ export const actions = {
           if (isUniqueViolation(error)) throw new FilesError(`There's already a folder called “${name}” next to it.`)
           throw error
         }
-      }),
+        // A top-level folder renamed to Documents makes its scans personal
+        // (their text goes); renamed away from it, they're read again.
+        return refreshPersonalText(tx, { folderId: id })
+      })
+      if (requeued) queueFileText()
+    },
   }),
   move: defineAction({
     description:
