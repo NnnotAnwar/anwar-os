@@ -84,11 +84,11 @@ export function Checklist({
   }
 
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       {shown.length === 0 ? (
         <p className="text-meta text-muted-foreground">No papers on the list. Add the ones you need below.</p>
       ) : (
-        <ul className="grid gap-1.5" aria-label="Papers">
+        <ul className="grid grid-cols-1 gap-1.5" aria-label="Papers">
           {shown.map((item) => (
             <PaperRow
               key={item.id}
@@ -219,7 +219,7 @@ function PaperRow({
           <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
         </summary>
 
-        <div className="grid gap-3 pb-3">
+        <div className="grid grid-cols-1 gap-3 pb-3">
           {(item.czech || item.hint) && (
             <div className="grid gap-1">
               {item.czech && <p className="text-caption font-medium">{item.czech}</p>}
@@ -236,7 +236,7 @@ function PaperRow({
           </div>
 
           {item.files.length > 0 && (
-            <ul className="grid gap-1" aria-label={`Files of ${item.title}`}>
+            <ul className="grid grid-cols-1 gap-1" aria-label={`Files of ${item.title}`}>
               {item.files.map((file) => (
                 <li key={file.id} className="flex min-h-11 items-center gap-1 rounded-lg bg-background/60 pr-1">
                   <a
@@ -260,11 +260,11 @@ function PaperRow({
           )}
 
           {uploads.length > 0 && (
-            <ul className="grid gap-1.5" aria-live="polite" aria-label="Uploads">
+            <ul className="grid grid-cols-1 gap-1.5" aria-live="polite" aria-label="Uploads">
               {uploads.map((u) => {
                 const pct = u.size ? Math.round((u.loaded / u.size) * 100) : 100
                 return (
-                  <li key={u.id} className="grid gap-1 rounded-lg bg-background/60 px-3 py-2">
+                  <li key={u.id} className="grid grid-cols-1 gap-1 rounded-lg bg-background/60 px-3 py-2">
                     <div className="flex items-center gap-2">
                       {u.error && <TriangleAlertIcon className="size-3.5 shrink-0 text-destructive" aria-label="Failed" />}
                       <span className="text-meta min-w-0 flex-1 truncate">{u.name}</span>
