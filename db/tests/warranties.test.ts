@@ -28,6 +28,7 @@ const routes = await import("@/modules/warranties/osbot-routes")
 const { warrantyPOST } = await import("@/modules/warranties/bot-route")
 const { actions } = await import("@/modules/warranties/actions")
 const { actAs, loadViewer } = await import("@/core/auth")
+const { addDaysIso, todayIn } = await import("@/modules/budget/lib/dates")
 
 const admin = postgres(process.env.MIGRATION_DATABASE_URL!, { max: 1, onnotice: () => {} })
 const app = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} })
@@ -352,19 +353,23 @@ describe("as the site owner: Budget, osbot and the expense bot", () => {
         insert into auth."user" (id, name, email, email_verified, role)
         values (${owner}, 'Owner', ${`${owner}@test.local`}, true, 'owner')`
     }
-    // Ends in 28 days: its 30-day card was due two days ago (whatever the owner's zone), so it goes late.
+    // Dates count from the owner's today, not the database's current_date (UTC):
+    // the two differ for an hour or two around midnight in Prague.
+    const today = todayIn((await loadViewer(owner))!.timezone)
+    const day = (n: number) => addDaysIso(today, n)
+    // Ends in 28 days: its 30-day card was due two days ago, so it goes late.
     ;[{ id: due }] = await admin<{ id: string }[]>`
       insert into warranties_items (owner_id, name, shop, purchased_on, ends_on, warranty_months, reminders_from)
-      values (${owner}, ${`Dyson ${marker}`}, 'Alza', current_date - 700, current_date + 28, null, '2020-01-01') returning id`
+      values (${owner}, ${`Dyson ${marker}`}, 'Alza', ${day(-700)}, ${day(28)}, null, '2020-01-01') returning id`
     // Same, but added today: the passed stage is never sent.
     ;[{ id: quiet }] = await admin<{ id: string }[]>`
       insert into warranties_items (owner_id, name, purchased_on, ends_on, reminders_from)
-      values (${owner}, ${`Fresh ${marker}`}, current_date - 700, current_date + 28, current_date + 1) returning id`
+      values (${owner}, ${`Fresh ${marker}`}, ${day(-700)}, ${day(28)}, ${day(1)}) returning id`
     // Claimed: never reminded.
     ;[{ id: claimed }] = await admin<{ id: string }[]>`
       insert into warranties_items (owner_id, name, purchased_on, ends_on, reminders_from)
-      values (${owner}, ${`Claimed ${marker}`}, current_date - 700, current_date + 28, '2020-01-01') returning id`
-    await admin`insert into warranties_claims (owner_id, item_id, claimed_on, issue) values (${owner}, ${claimed}, current_date - 1, 'x')`
+      values (${owner}, ${`Claimed ${marker}`}, ${day(-700)}, ${day(28)}, '2020-01-01') returning id`
+    await admin`insert into warranties_claims (owner_id, item_id, claimed_on, issue) values (${owner}, ${claimed}, ${day(-1)}, 'x')`
     ;[{ id: account }] = await admin<{ id: string }[]>`
       insert into budget_accounts (owner_id, name, currency) values (${owner}, ${`Shop ${marker}`}, 'CZK') returning id`
     expense = await insertExpense(owner, account, -249000, `Datart ${marker} · 99.00 EUR`, "2026-12-01")
