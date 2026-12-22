@@ -11,6 +11,11 @@ export type AutosaveStatus =
   | { kind: "saved"; at: string }
   | { kind: "error"; message: string }
 
+/** What flush() says: saved, or why not (the same text the status line shows). */
+export type FlushResult = { ok: true } | { ok: false; error: string }
+
+const OFFLINE = "Changes weren't saved. Check your connection; they retry on the next edit."
+
 type Options<T> = {
   initial: T
   /** Last saved time of the initial value, or null for a draft that was never saved. */
@@ -36,7 +41,7 @@ export function useAutosave<T>({ initial, initialSavedAt, save, validate, delay 
 
   const latest = useRef(initial)
   const saved = useRef(initialSavedAt ? initial : null)
-  const inFlight = useRef<Promise<void> | null>(null)
+  const inFlight = useRef<Promise<FlushResult> | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const saveRef = useRef(save)
   const validateRef = useRef(validate)
@@ -45,35 +50,39 @@ export function useAutosave<T>({ initial, initialSavedAt, save, validate, delay 
     validateRef.current = validate
   })
 
-  const flush = useCallback(async (): Promise<void> => {
+  /** Saves now. Says whether the current value is saved, or why it isn't (invalid, or the save failed). */
+  const flush = useCallback(async (): Promise<FlushResult> => {
     clearTimeout(timer.current)
     while (inFlight.current) await inFlight.current
     const snapshot = latest.current
-    if (saved.current !== null && JSON.stringify(snapshot) === JSON.stringify(saved.current)) return
+    if (saved.current !== null && JSON.stringify(snapshot) === JSON.stringify(saved.current)) return { ok: true }
     const problem = validateRef.current?.(snapshot) ?? null
     if (problem) {
       setStatus(saved.current === null ? { kind: "idle" } : { kind: "error", message: problem })
-      return
+      return { ok: false, error: problem }
     }
 
     setStatus({ kind: "saving" })
-    const run = async () => {
+    const run = async (): Promise<FlushResult> => {
       try {
         const result = await saveRef.current(snapshot)
         if (!result.ok) {
           setStatus({ kind: "error", message: result.error })
-          return
+          return { ok: false, error: result.error }
         }
         saved.current = snapshot
         setStatus(latest.current === snapshot ? { kind: "saved", at: result.updatedAt } : { kind: "dirty" })
+        return { ok: true }
       } catch {
-        setStatus({ kind: "error", message: "Changes weren't saved. Check your connection; they retry on the next edit." })
+        setStatus({ kind: "error", message: OFFLINE })
+        return { ok: false, error: OFFLINE }
       }
     }
-    inFlight.current = run().finally(() => {
+    const running = run().finally(() => {
       inFlight.current = null
     })
-    return inFlight.current
+    inFlight.current = running
+    return running
   }, [])
 
   const update = useCallback(

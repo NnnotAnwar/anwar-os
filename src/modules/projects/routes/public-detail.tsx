@@ -61,7 +61,9 @@ async function CaseStudy({ params }: Pick<Props, "params">) {
   return (
     // Keyed by project so previous / next between case studies slides too.
     <Page key={project.id}>
-      <article className="grid gap-4">
+      {/* One shrinkable column: a code block or a long word in the case study
+          scrolls or wraps inside its card instead of widening the page on phones. */}
+      <article className="grid grid-cols-1 gap-4">
         <JsonLd nodes={projectJsonLd(project, getSiteUrl().toString())} />
         <Link
           href="/projects"
@@ -128,8 +130,8 @@ async function CaseStudy({ params }: Pick<Props, "params">) {
 
         {toc.length > 0 && <CaseStudyToc items={toc} variant="inline" />}
 
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
-          <section className="glass rounded-xl p-4 text-[15px] md:p-8" aria-label="Case study">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
+          <section className="glass rounded-xl p-4 text-[15px] wrap-break-word md:p-8" aria-label="Case study">
             {project.body.trim() ? (
               <Markdown source={project.body} outline className="max-w-prose" />
             ) : (

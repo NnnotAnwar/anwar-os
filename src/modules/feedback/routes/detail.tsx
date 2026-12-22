@@ -1,3 +1,4 @@
+import { FreshEachVisit } from "@/components/fresh-each-visit"
 import { cache, Suspense } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -30,7 +31,13 @@ async function Loader({ params }: Pick<PageProps<"/app/feedback/[id]">, "params"
   const { id } = await params
   const [viewer, item] = await Promise.all([requireViewer(), getItem(id)])
   if (!item) notFound()
-  return <FeedbackDetail key={item.id} item={item} timezone={viewer.timezone} locale={viewer.locale} />
+  // Each link visit starts from the saved item (Next keeps a left page alive:
+  // a status changed on the list since would show as it was).
+  return (
+    <FreshEachVisit>
+      <FeedbackDetail key={item.id} item={item} timezone={viewer.timezone} locale={viewer.locale} />
+    </FreshEachVisit>
+  )
 }
 
 function DetailSkeleton() {

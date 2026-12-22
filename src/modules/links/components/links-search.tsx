@@ -11,6 +11,18 @@ export function LinksSearch({ initialQuery }: { initialQuery: string }) {
   const pathname = usePathname()
   const params = useSearchParams()
   const [value, setValue] = useState(initialQuery)
+  // The page stays alive between visits: a link back to the list without ?q=
+  // must empty the box too. Only queries this box didn't send itself reset it,
+  // so the echo of what's being typed never overwrites newer keystrokes.
+  const [sent, setSent] = useState(initialQuery)
+  const [shown, setShown] = useState(initialQuery)
+  if (initialQuery !== shown) {
+    setShown(initialQuery)
+    if (initialQuery !== sent) {
+      setValue(initialQuery)
+      setSent(initialQuery)
+    }
+  }
   const [pending, startTransition] = useTransition()
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
@@ -26,6 +38,7 @@ export function LinksSearch({ initialQuery }: { initialQuery: string }) {
       else search.delete("q")
       search.delete("add")
       const qs = search.toString()
+      setSent(q)
       startTransition(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }))
     }, 200)
   }

@@ -53,7 +53,13 @@ export function EditDocumentPage({ params }: PageProps<"/app/documents/[id]/edit
 async function Edit({ params }: Pick<PageProps<"/app/documents/[id]/edit">, "params">) {
   const document = await getDocument((await params).id)
   if (!document) notFound()
-  return <DocumentForm key={document.id} document={document} />
+  // Each link visit starts from the saved document (Next keeps a left page
+  // alive, so the form would show the values from the last visit).
+  return (
+    <FreshEachVisit>
+      <DocumentForm key={document.id} document={document} />
+    </FreshEachVisit>
+  )
 }
 
 /** /app/documents/new */

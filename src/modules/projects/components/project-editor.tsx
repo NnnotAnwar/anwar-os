@@ -110,7 +110,7 @@ export function ProjectEditor({
   /** Toggles save at once instead of waiting for the typing pause. */
   function setFlag(patch: Partial<Pick<Form, "isPublic" | "featured">>, message: string) {
     update(patch)
-    void flush().then(() => toast.success(message))
+    void flush().then((r) => (r.ok ? toast.success(message) : toast.error(r.error)))
   }
 
   function remove() {

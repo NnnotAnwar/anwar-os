@@ -47,7 +47,9 @@ async function Article({ params }: Pick<Props, "params">) {
 
   return (
     <Page key={note.id}>
-      <article className="mx-auto grid w-full max-w-3xl gap-4">
+      {/* One shrinkable column: a code block or a long word in the note scrolls
+          or wraps inside its card instead of widening the page on phones. */}
+      <article className="mx-auto grid w-full max-w-3xl grid-cols-1 gap-4">
         <JsonLd nodes={noteJsonLd(note, getSiteUrl().toString())} />
         <Link
           href="/writing"
@@ -74,7 +76,7 @@ async function Article({ params }: Pick<Props, "params">) {
           )}
         </header>
 
-        <section className="glass rounded-xl p-4 text-[15px] md:p-8" aria-label="Article">
+        <section className="glass rounded-xl p-4 text-[15px] wrap-break-word md:p-8" aria-label="Article">
           {note.body.trim() ? (
             <Markdown source={note.body} outline breaks className="max-w-prose" />
           ) : (

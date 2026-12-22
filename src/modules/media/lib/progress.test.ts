@@ -89,6 +89,16 @@ describe("datesFor", () => {
     expect(datesFor("dropped", empty, today)).toEqual(empty)
   })
 
+  it("drops an earlier finish when something finished is started again today", () => {
+    // done on 1 Dec → back to want → start: the start can't land after the finish.
+    expect(datesFor("in_progress", { startedOn: null, finishedOn: "2026-12-01" }, today)).toEqual({ startedOn: today, finishedOn: null })
+    // An undated re-read keeps its old start and finish.
+    expect(datesFor("in_progress", { startedOn: "2026-11-01", finishedOn: "2026-12-01" }, today)).toEqual({
+      startedOn: "2026-11-01",
+      finishedOn: "2026-12-01",
+    })
+  })
+
   it("never finishes before a start in the future", () => {
     expect(datesFor("done", { startedOn: "2027-01-05", finishedOn: null }, today).finishedOn).toBe("2027-01-05")
   })

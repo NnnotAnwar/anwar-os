@@ -348,7 +348,7 @@ function ProgressCard({
   elapsed: number | null
   locale: string
   /** Saves a just-typed target first, so the server counts against it. */
-  flush: () => Promise<void>
+  flush: () => Promise<unknown>
   onProgress: (goal: Goal) => void
   onStatus: (status: GoalStatus, message: string) => void
   disabled: boolean

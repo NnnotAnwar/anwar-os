@@ -13,9 +13,12 @@ export function CvSheet({ cv, actions, className }: { cv: Cv; actions?: ReactNod
   const skillGroups = groupSkills(cv.skills)
 
   return (
+    // One shrinkable column, and long strings (an email, a profile URL, a long
+    // name) may break anywhere: otherwise one of them widens the nested grids and
+    // the sheet's text runs past the card's edge on a 360 px phone.
     <article
       className={cn(
-        "cv-sheet glass mx-auto grid w-full max-w-3xl gap-7 rounded-xl p-5 [--glass-shadow:var(--shadow-glass-lg)] sm:p-8 md:p-10",
+        "cv-sheet glass mx-auto grid w-full max-w-3xl grid-cols-1 gap-7 rounded-xl p-5 wrap-anywhere [--glass-shadow:var(--shadow-glass-lg)] sm:p-8 md:p-10",
         className,
       )}
     >
