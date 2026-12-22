@@ -1,5 +1,6 @@
 "use client"
 
+import { useRouter } from "next/navigation"
 import { useId, useRef, useState, useTransition } from "react"
 import { toast } from "sonner"
 import { CheckCircle } from "@/components/icons"
@@ -28,6 +29,21 @@ export function QuickNote() {
   const [saving, startSaving] = useTransition()
   const noteId = useRef<string | null>(null)
   const bodyField = useRef<HTMLTextAreaElement>(null)
+
+  // The page stays alive between visits: opening Quick note again from Today
+  // showed the last "Note saved" instead of an empty note. A new visit after a
+  // save starts over; a draft not saved yet stays.
+  const { bfcacheId } = useRouter()
+  const [visit, setVisit] = useState(bfcacheId)
+  if (visit !== bfcacheId) {
+    setVisit(bfcacheId)
+    if (saved) {
+      noteId.current = null
+      setTitle("")
+      setBody("")
+      setSaved(null)
+    }
+  }
 
   const empty = !title.trim() && !body.trim()
 
