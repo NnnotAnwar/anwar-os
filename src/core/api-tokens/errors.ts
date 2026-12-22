@@ -10,6 +10,7 @@ import { BlockedUrlError } from "@/modules/links/url-guard"
 import { CaptureError } from "@/modules/osbot/capture"
 import { SlugTakenError } from "@/modules/projects/actions"
 import { TaskInputError } from "@/modules/tasks/actions"
+import { TransportInputError, TransportOffError } from "@/modules/transport/actions"
 
 // Errors a module action throws on purpose, with a message meant for the
 // person (or model) that sent the input. Anything else is a bug or an outage:
@@ -26,6 +27,8 @@ const PUBLIC_ERRORS = [
   SlugTakenError,
   StorageNotConfiguredError,
   TaskInputError,
+  TransportInputError,
+  TransportOffError,
 ]
 
 /** Postgres: "cannot execute … in a read-only transaction". */
