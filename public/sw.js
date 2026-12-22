@@ -289,20 +289,42 @@ function storeOp(db, mode, op) {
   })
 }
 
-/** Same as removeSent() in src/lib/offline/outbox.ts: one transaction, so an amend can't slip in between. */
-function removeSent(db, sent) {
+/**
+ * Reads the item and writes `change(item)` back in one transaction, so an
+ * amend or a discard can't slip in between: "delete" deletes it, an object
+ * replaces it, anything else leaves it. Nothing happens when the item is
+ * gone. Resolves to what `change` returned (null when the item was gone).
+ */
+function updateItem(db, id, change) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(OUTBOX_STORE, "readwrite")
     const store = tx.objectStore(OUTBOX_STORE)
-    const read = store.get(sent.id)
+    const read = store.get(id)
+    let result = null
     read.onsuccess = () => {
-      const item = read.result
-      if (item && JSON.stringify(item.payload) === JSON.stringify(sent.payload)) store.delete(sent.id)
+      if (!read.result) return
+      result = change(read.result)
+      if (result === "delete") store.delete(id)
+      else if (result && typeof result === "object") store.put(result)
     }
-    tx.oncomplete = () => resolve()
+    tx.oncomplete = () => resolve(result)
     tx.onerror = () => reject(tx.error)
     tx.onabort = () => reject(tx.error)
   })
+}
+
+/** Same as removeSent() in src/lib/offline/outbox.ts: false when it changed while on its way. */
+async function removeSent(db, sent) {
+  const result = await updateItem(db, sent.id, (item) =>
+    JSON.stringify(item.payload) === JSON.stringify(sent.payload) ? "delete" : "changed",
+  )
+  return result !== "changed"
+}
+
+/** Same as markFailed() in src/lib/offline/outbox.ts: on the item as it is now, never bringing back a discarded one. */
+function markFailed(db, id, error) {
+  const at = new Date().toISOString()
+  return updateItem(db, id, (item) => ({ ...item, status: "failed", error, attempts: item.attempts + 1, lastAttemptAt: at }))
 }
 
 async function tellClients() {
@@ -315,7 +337,10 @@ async function replayOutbox() {
     const db = await openOutbox()
     try {
       const items = (await storeOp(db, "readonly", (s) => s.index("seq").getAll())).filter((i) => i.status === "pending")
-      for (const item of items) {
+      for (let index = 0; index < items.length; index++) {
+        // Discarded or typed into since the list was read: send it as it is now, or not at all.
+        const item = await storeOp(db, "readonly", (s) => s.get(items[index].id))
+        if (!item || item.status !== "pending") continue
         let response
         try {
           response = await fetch(`/api/sync/${item.kind}`, {
@@ -335,8 +360,8 @@ async function replayOutbox() {
           // not JSON
         }
         if (response.ok && body && body.ok === true) {
-          // Not if it changed while on its way (a note typed into): it stays to be sent again.
-          await removeSent(db, item)
+          // Changed while on its way (a note typed into): the server has an older version, so send it again.
+          if (!(await removeSent(db, item))) index--
           continue
         }
         if (response.status === 401) break
@@ -345,9 +370,7 @@ async function replayOutbox() {
           throw new Error(`server ${response.status}`)
         }
         const message = (body && typeof body.message === "string" && body.message) || "The server didn't accept this. Edit it in the app or discard it."
-        await storeOp(db, "readwrite", (s) =>
-          s.put({ ...item, status: "failed", error: message, attempts: item.attempts + 1, lastAttemptAt: new Date().toISOString() }),
-        )
+        await markFailed(db, item.id, message)
       }
     } finally {
       db.close()
