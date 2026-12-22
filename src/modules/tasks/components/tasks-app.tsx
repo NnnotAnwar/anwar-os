@@ -303,9 +303,9 @@ export function TasksApp({
         dueToday={view === "today"}
         placeholder={
           view === "lists" && data.selectedListId
-            ? `Add to ${listName(data.selectedListId)} — try “fri !high”`
+            ? `Add to ${listName(data.selectedListId)} — try “fri”`
             : view === "today"
-              ? "Add for today — try “10:00 !high #List”"
+              ? "Add for today — try “10:00”"
               : undefined
         }
         onAdded={onAdded}
