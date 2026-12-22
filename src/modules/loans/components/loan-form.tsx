@@ -244,7 +244,9 @@ export function LoanForm({
                 </p>
               ) : (
                 name.trim() &&
-                !loan && (
+                !loan &&
+                // While People has names that fit, offer those first.
+                suggestions.length === 0 && (
                   <Toggle checked={addToPeople} onChange={setAddToPeople} label={`Also add “${name.trim()}” to People`} description="So it shows on their page." />
                 )
               )}

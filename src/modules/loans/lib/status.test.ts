@@ -13,7 +13,7 @@ const today = "2026-12-22"
 
 describe("loanState", () => {
   it("counts from the reminder day without an agreed return day", () => {
-    expect(loanState(loan(), today)).toEqual({ tone: "later", label: "30 Dec", detail: "Reminder on 30 Dec", dueOn: "2026-12-30", daysLeft: 8 })
+    expect(loanState(loan(), today)).toEqual({ tone: "later", label: "In 8 days", detail: "Reminder on 30 Dec", dueOn: "2026-12-30", daysLeft: 8 })
   })
 
   it("counts from the agreed day when there is one, even after ⏰ moved the reminder on", () => {
@@ -29,7 +29,7 @@ describe("loanState", () => {
   })
 
   it("puts the year on a day in another year", () => {
-    expect(loanState(loan({ remindOn: "2027-02-01" }), today).label).toBe("1 Feb 2027")
+    expect(loanState(loan({ remindOn: "2027-02-01" }), today)).toMatchObject({ label: "In 41 days", detail: "Reminder on 1 Feb 2027" })
   })
 
   it("describes closed loans", () => {

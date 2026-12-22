@@ -6,6 +6,7 @@ import { NAV_FORWARD } from "@/components/motion"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
+import { formatShortDate } from "../lib/dates"
 import type { LoanItem } from "../schema"
 import { LoanIcon, StatusChip, whoLine } from "./bits"
 import { useLoanActions } from "./use-loan-actions"
@@ -17,7 +18,9 @@ import { useLoanActions } from "./use-loan-actions"
 export function LoanRow({ loan, showWho = true }: { loan: LoanItem; showWho?: boolean }) {
   const { pending, returned, writtenOff, snooze, reopen } = useLoanActions()
   const open = loan.status === "out"
-  const meta = [showWho ? whoLine(loan.direction, loan.name) : loan.direction === "lent" ? "Lent" : "Borrowed", loan.state.detail].join(" · ")
+  // Closed: the chip already says Returned / Written off, so just the day.
+  const when = open ? loan.state.detail : loan.closedOn ? formatShortDate(loan.closedOn) : ""
+  const meta = [showWho ? whoLine(loan.direction, loan.name) : loan.direction === "lent" ? "Lent" : "Borrowed", when].filter(Boolean).join(" · ")
   return (
     <li className={cn("glass flex min-h-16 items-center gap-1 rounded-xl p-1.5 pl-3 md:gap-2 md:pl-4", pending && "opacity-70")}>
       <Link

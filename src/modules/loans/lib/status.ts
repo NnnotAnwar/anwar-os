@@ -48,7 +48,7 @@ export function loanState(loan: StatusInput, today: string): LoanState {
   if (left === 0) return { ...base, tone: "today", label: "Due today" }
   if (left === 1) return { ...base, tone: "soon", label: "Tomorrow" }
   if (left <= SOON_DAYS) return { ...base, tone: "soon", label: `In ${days(left)}` }
-  return { ...base, tone: "later", label: dayLabel(dueOn, today) }
+  return { ...base, tone: "later", label: `In ${days(left)}` }
 }
 
 /** Overdue first (most overdue first), then soonest; closed ones newest first. */

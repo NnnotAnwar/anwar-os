@@ -73,7 +73,7 @@ async function Loans({ searchParams }: Pick<PageProps<"/app/loans">, "searchPara
         <Empty />
       ) : (
         <>
-          <nav aria-label="Lent & borrowed views" className="-mx-1 overflow-x-auto px-1 pb-1">
+          <nav aria-label="Lent & borrowed views" className="-mx-1 overflow-x-auto overflow-y-hidden px-1 pb-1">
             <ul className="segmented">
               {views.map((key) => (
                 <li key={key}>
