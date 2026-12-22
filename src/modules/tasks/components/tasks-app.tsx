@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Kbd } from "@/components/ui/kbd"
+import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import { cn } from "@/lib/utils"
@@ -141,7 +142,7 @@ export function TasksApp({
 
   function commitOrder(ids: string[]) {
     setOrder(ids)
-    void reorderTasks({ ids }).then((r) => {
+    void safeAction(() => reorderTasks({ ids })).then((r) => {
       if (!r.ok) {
         setOrder(null)
         toast.error(r.error)
@@ -166,9 +167,9 @@ export function TasksApp({
   useEffect(() => {
     if (openNew) quickRef.current?.focus()
     if (openTaskId && !data.tasks.some((t) => t.id === openTaskId)) {
-      void getTask({ id: openTaskId }).then((r) => {
+      void safeAction(() => getTask({ id: openTaskId })).then((r) => {
         if (r.ok && r.value) setEditing(r.value)
-        else if (r.ok) toast.error("That task no longer exists.")
+        else toast.error(r.ok ? "That task no longer exists." : r.error)
       })
     }
     // Run when the link changes, not when the list refreshes.

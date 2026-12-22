@@ -26,7 +26,7 @@ export function StopEditor({ stop, onDone }: { stop?: SavedStop; onDone?: () => 
   useEffect(() => {
     if (!stop) return
     let cancelled = false
-    void findStops(stop.name).then((res) => {
+    void safeAction(() => findStops(stop.name)).then((res) => {
       if (cancelled) return
       const found = res.ok ? res.value.find((g) => g.platforms.some((p) => stop.stopIds.includes(p.id))) : undefined
       setGroup(
@@ -147,7 +147,7 @@ function StopForm({ group, stop, onChange, onDone }: { group: StopMatch; stop?: 
 
   useEffect(() => {
     let cancelled = false
-    void platformPreview(group.platforms.map((p) => p.id)).then((res) => {
+    void safeAction(() => platformPreview(group.platforms.map((p) => p.id))).then((res) => {
       if (!cancelled) setPreviews(new Map(res.ok ? res.value.map((p) => [p.id, p]) : []))
     })
     return () => {

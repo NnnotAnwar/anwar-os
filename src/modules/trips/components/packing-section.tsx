@@ -204,7 +204,7 @@ function TemplatesDialog({ open, onClose, tripId, hasItems }: { open: boolean; o
   useEffect(() => {
     if (!open) return
     let live = true
-    void listTemplates().then((result) => {
+    void safeAction(() => listTemplates()).then((result) => {
       if (!live) return
       if (result.ok) setList(result.value)
       else toast.error(result.error)

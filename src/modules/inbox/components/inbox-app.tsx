@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Kbd } from "@/components/ui/kbd"
 import { isTyping, useAfterG } from "@/lib/keys"
-import { safeAction } from "@/lib/optimistic"
+import { reportFailure, safeAction } from "@/lib/optimistic"
 import { formatRelative } from "@/lib/time"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
@@ -254,7 +254,7 @@ function Processor({
     const edited = drafts[current.id]
     if (edited === undefined || edited.trim() === current.text || (!edited.trim() && !current.url)) return
     // The draft stays on screen either way; a failed save says so instead of passing silently.
-    void updateInboxItem({ id: current.id, text: edited }).then((r) => !r.ok && toast.error(r.error))
+    void safeAction(() => updateInboxItem({ id: current.id, text: edited })).then(reportFailure)
   }
 
   const nowDate = new Date(now)
