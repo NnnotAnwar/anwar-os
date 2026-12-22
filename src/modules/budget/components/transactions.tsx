@@ -119,7 +119,18 @@ export function QuickAdd({
           disabled={accounts.length === 0}
         />
         <ReceiptScanButton accounts={accounts} locale={locale} />
-        <Button type="submit" size="lg" disabled={pending || accounts.length === 0} className="h-10 md:h-9">
+        <Button
+          type="submit"
+          size="lg"
+          disabled={pending || accounts.length === 0}
+          className="h-10 md:h-9"
+          // Keep the focus (and the phone's keyboard) in the field: a phone won't
+          // bring the keyboard back for a focus() after the save, so the next entry
+          // would go nowhere.
+          onMouseDown={(e) => {
+            if (document.activeElement === input.current) e.preventDefault()
+          }}
+        >
           <Plus />
           Add
         </Button>
