@@ -1,7 +1,6 @@
 "use server"
 
 import { revalidatePath, updateTag } from "next/cache"
-import { redirect } from "next/navigation"
 import { NOW_PUBLIC_TAG } from "@/modules/now/schema"
 import { actions, MediaInputError } from "./actions"
 import {
@@ -109,7 +108,7 @@ export async function setMediaOnNow(input: { id: string; value: boolean }): Prom
   }
 }
 
-/** Called when the Undo toast expires, so a mistaken delete costs nothing. */
+/** Called when the Undo toast expires (list or editor), so a mistaken delete costs nothing. */
 export async function deleteMedia(input: { id: string }): Promise<MediaWriteResult> {
   const parsed = mediaIdInput.safeParse(input)
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) }
@@ -120,13 +119,6 @@ export async function deleteMedia(input: { id: string }): Promise<MediaWriteResu
   } catch {
     return { ok: false, error: "It wasn't deleted. Check your connection and try again." }
   }
-}
-
-/** From the editor: delete and go back to the list (a failure stays put and says why). */
-export async function deleteMediaAndReturn(input: { id: string }): Promise<MediaWriteResult> {
-  const result = await deleteMedia(input)
-  if (!result.ok) return result
-  redirect("/app/media")
 }
 
 /** "Find a book / film / series" in the editor. A source that's down answers `unavailable`, never an error. */

@@ -4,7 +4,8 @@ import { useState, useTransition } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { CheckCircle, Hourglass, MoreHorizontal, Play, Plus, Trash2, X } from "@/components/icons"
+import { CheckCircle, Hourglass, MoreHorizontal, Play, Plus, Star, StarFill, Trash2, X } from "@/components/icons"
+import { usePendingRemovals } from "@/components/list/pending"
 import { NAV_FORWARD } from "@/components/motion"
 import { Button } from "@/components/ui/button"
 import {
@@ -16,29 +17,33 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
-import { countLine, groupByYear, mediaProgress, nextEpisode, progressLabel, stars } from "../lib/progress"
-import { inProgressVerb, mediaKindLabels, mediaStatusLabels, type MediaItem, type MediaStatus, type MediaYearCount } from "../schema"
+import { byRating, countItems, countLine, groupByYear, mediaProgress, nextEpisode, progressLabel, ratingLine, stars } from "../lib/progress"
+import { inProgressVerb, MEDIA_RATING_MAX, mediaKindLabels, mediaStatusLabels, type MediaItem, type MediaStatus } from "../schema"
 import { deleteMedia, setMediaProgress, setMediaStatus } from "../server-actions"
 import { Cover } from "./cover"
 
 /**
  * One view of the list (in progress, want, done, dropped) as cards. Done is
- * grouped by the year things were finished, each year with its tally. Status
- * moves and deletes apply on the spot and roll back when they fail.
+ * grouped by the year things were finished, each year with the tally and
+ * average rating of what's listed, or sorted by rating. Status moves, ratings
+ * and deletes apply on the spot and roll back when they fail.
  */
 export function MediaList({
   items: initial,
   grouped,
-  years,
+  sort = "recent",
   locale,
 }: {
   items: MediaItem[]
-  /** Done: group by finish year with `years`' counts. */
+  /** Done: group by finish year (Recent), or one list by rating (Top rated). */
   grouped: boolean
-  years: MediaYearCount[]
+  sort?: "recent" | "rating"
   locale: string
 }) {
-  const [items, setItems] = useState(initial)
+  const [all, setItems] = useState(initial)
+  // Deleted from the editor, waiting for its Undo to run out.
+  const removed = usePendingRemovals()
+  const items = removed.size ? all.filter((i) => !removed.has(i.id)) : all
   // New data from the server (after a save elsewhere) replaces the local copy.
   const [synced, setSynced] = useState(initial)
   if (initial !== synced) {
@@ -51,7 +56,7 @@ export function MediaList({
   const leave = (id: string) => setItems((all) => all.filter((i) => i.id !== id))
 
   function remove(item: MediaItem) {
-    const before = items
+    const before = all
     removeWithUndo({
       message: `“${item.title}” deleted`,
       hide: () => leave(item.id),
@@ -72,18 +77,23 @@ export function MediaList({
   )
 
   if (!grouped) return <ul className="grid gap-3 md:grid-cols-2">{items.map(card)}</ul>
+  if (sort === "rating") return <ul className="grid gap-3 md:grid-cols-2">{byRating(items).map(card)}</ul>
 
   return (
     <div className="grid gap-6">
       {groupByYear(items).map((group) => {
-        const count = group.year === null ? null : years.find((y) => y.year === group.year)
+        // From what's listed, so a search or a kind filter narrows the counts too.
+        const rating = ratingLine(group.items)
         return (
           <section key={group.year ?? "undated"} aria-labelledby={`media-year-${group.year ?? "undated"}`} className="grid gap-3">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
               <h2 id={`media-year-${group.year ?? "undated"}`} className="text-heading font-display tabular-nums">
                 {group.year ?? "No finish date"}
               </h2>
-              {count && <p className="text-meta text-muted-foreground tabular-nums">{countLine(count)}</p>}
+              <p className="text-meta text-muted-foreground tabular-nums">
+                {countLine(countItems(group.items))}
+                {rating && <span className="text-text-accent">{` · ${rating}`}</span>}
+              </p>
             </div>
             <ul className="grid gap-3 md:grid-cols-2">{group.items.map(card)}</ul>
           </section>
@@ -120,7 +130,10 @@ function MediaCard({
       const result = await setMediaStatus({ id: item.id, status })
       if (!result.ok) return void toast.error(result.error)
       onChange(result.item)
+      // Starting a finished item again clears its finish date; the server keeps it in the notes.
+      const cleared = item.finishedOn && !result.item.finishedOn
       toast.success(message, {
+        description: cleared ? `The earlier finish date (${item.finishedOn}) is now a line in its notes.` : undefined,
         action:
           status === "done"
             ? { label: "Rate it", onClick: () => router.push(`/app/media/${item.id}`) }
@@ -219,6 +232,7 @@ function MediaCard({
           )}
           {meta && <span>{meta}</span>}
         </p>
+        {item.status === "done" && item.rating === null && <QuickRating item={item} onRated={onChange} />}
         {progress?.kind === "pages" && progress.ratio !== null && (
           <div
             role="progressbar"
@@ -252,5 +266,62 @@ function MediaCard({
         )}
       </div>
     </article>
+  )
+}
+
+/**
+ * Five stars on an unrated done card: rate it from the list. Shows the pick at
+ * once and goes back to unrated if the save fails. The editor keeps its own
+ * control (and clearing a rating).
+ */
+function QuickRating({ item, onRated }: { item: MediaItem; onRated: (item: MediaItem) => void }) {
+  const [picked, setPicked] = useState<number | null>(null)
+  const [pending, startTransition] = useTransition()
+
+  function rate(rating: number) {
+    setPicked(rating)
+    startTransition(async () => {
+      try {
+        const result = await setMediaStatus({ id: item.id, status: "done", rating })
+        if (!result.ok) {
+          setPicked(null)
+          return void toast.error(result.error)
+        }
+        onRated(result.item)
+      } catch {
+        setPicked(null)
+        toast.error("The rating wasn't saved. Check your connection and try again.")
+      }
+    })
+  }
+
+  return (
+    <div role="radiogroup" aria-label={`Rate ${item.title}`} className="-mb-1.5 -ml-2.5 flex items-center md:-ml-1.5">
+      {Array.from({ length: MEDIA_RATING_MAX }, (_, i) => i + 1).map((n) => {
+        const on = picked !== null && n <= picked
+        const Icon = on ? StarFill : Star
+        return (
+          <button
+            key={n}
+            type="button"
+            role="radio"
+            aria-checked={picked === n}
+            aria-label={`${n} of ${MEDIA_RATING_MAX}`}
+            disabled={pending}
+            onClick={() => rate(n)}
+            className={cn(
+              "flex size-11 items-center justify-center rounded-lg outline-none hover:bg-track hover:text-text-accent focus-visible:ring-3 focus-visible:ring-ring/50 md:size-8",
+              on ? "text-text-accent" : "text-muted-foreground/60",
+            )}
+          >
+            <Icon className="size-5 md:size-4" />
+          </button>
+        )
+      })}
+      {/* No room beside five 44 px stars on the narrowest phones. */}
+      <span className="text-caption ml-1 whitespace-nowrap text-muted-foreground max-[389px]:hidden">
+        {pending ? "Saving…" : "Rate it"}
+      </span>
+    </div>
   )
 }

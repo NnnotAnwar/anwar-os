@@ -82,6 +82,26 @@ export function tally(year: number, years: readonly MediaYearCount[]): MediaYear
   return years.find((y) => y.year === year) ?? { year, book: 0, film: 0, series: 0 }
 }
 
+/** How many of `items` there are per kind: a year group's tally from what's listed (a search narrows it). */
+export function countItems(items: readonly Pick<MediaItem, "kind">[]): Pick<MediaYearCount, MediaKind> {
+  const count = { book: 0, film: 0, series: 0 }
+  for (const item of items) count[item.kind]++
+  return count
+}
+
+/** "★ 4.2 avg · 18 rated"; null when none of `items` has a rating. */
+export function ratingLine(items: readonly Pick<MediaItem, "rating">[]): string | null {
+  const rated = items.flatMap((i) => (i.rating === null ? [] : [i.rating]))
+  if (!rated.length) return null
+  const avg = rated.reduce((a, b) => a + b, 0) / rated.length
+  return `★ ${avg.toFixed(1)} avg · ${rated.length} rated`
+}
+
+/** Highest rating first, unrated last; ties keep the order given (the latest finish first). */
+export function byRating<T extends Pick<MediaItem, "rating">>(items: readonly T[]): T[] {
+  return [...items].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
+}
+
 /** "★★★★☆" for 4 of 5; "" when unrated. */
 export function stars(rating: number | null, max = 5): string {
   if (rating === null) return ""

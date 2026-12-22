@@ -1,6 +1,49 @@
 import { describe, expect, it } from "vitest"
-import { countLine, groupByYear, mediaProgress, nextEpisode, progressLabel, stars, tally, yearLine } from "./progress"
-import { datesFor } from "./dates"
+import { byRating, countItems, countLine, groupByYear, mediaProgress, nextEpisode, progressLabel, ratingLine, stars, tally, yearLine } from "./progress"
+import { datesFor, notesKeepingFinish } from "./dates"
+
+describe("year group tallies and ratings", () => {
+  it("counts what's listed per kind", () => {
+    expect(countItems([{ kind: "book" }, { kind: "film" }, { kind: "book" }])).toEqual({ book: 2, film: 1, series: 0 })
+    expect(countLine(countItems([]))).toBe("nothing yet")
+  })
+
+  it("averages only rated items, to one decimal", () => {
+    expect(ratingLine([{ rating: 5 }, { rating: 4 }, { rating: null }, { rating: 4 }])).toBe("★ 4.3 avg · 3 rated")
+    expect(ratingLine([{ rating: 3 }])).toBe("★ 3.0 avg · 1 rated")
+    expect(ratingLine([{ rating: null }])).toBeNull()
+    expect(ratingLine([])).toBeNull()
+  })
+
+  it("sorts by rating, highest first, unrated last, keeping the given order on ties", () => {
+    const items = [
+      { id: "a", rating: null },
+      { id: "b", rating: 3 },
+      { id: "c", rating: 5 },
+      { id: "d", rating: 3 },
+      { id: "e", rating: 1 },
+    ]
+    expect(byRating(items).map((i) => i.id)).toEqual(["c", "b", "d", "e", "a"])
+    expect(items.map((i) => i.id)).toEqual(["a", "b", "c", "d", "e"])
+  })
+})
+
+describe("notesKeepingFinish", () => {
+  it("moves a cleared finish date to the end of the notes", () => {
+    expect(notesKeepingFinish("Loved it.\n", "book", { finishedOn: "2025-03-01" }, { finishedOn: null }, 5000)).toBe(
+      "Loved it.\nRead before, finished 2025-03-01.",
+    )
+    expect(notesKeepingFinish("", "film", { finishedOn: "2025-03-01" }, { finishedOn: null }, 5000)).toBe(
+      "Watched before, finished 2025-03-01.",
+    )
+  })
+
+  it("leaves the notes alone when no finish was cleared or the line doesn't fit", () => {
+    expect(notesKeepingFinish("x", "book", { finishedOn: null }, { finishedOn: null }, 5000)).toBe("x")
+    expect(notesKeepingFinish("x", "book", { finishedOn: "2025-03-01" }, { finishedOn: "2025-03-01" }, 5000)).toBe("x")
+    expect(notesKeepingFinish("x".repeat(4990), "book", { finishedOn: "2025-03-01" }, { finishedOn: null }, 5000)).toBe("x".repeat(4990))
+  })
+})
 
 const none = { currentPage: null, totalPages: null, season: null, episode: null }
 
