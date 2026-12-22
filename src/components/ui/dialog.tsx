@@ -71,6 +71,7 @@ function DialogContent({
   sheet?: boolean
 }) {
   const dismiss = React.useRef<HTMLButtonElement>(null)
+  const focusedBefore = React.useRef<HTMLElement | null>(null)
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -81,8 +82,10 @@ function DialogContent({
           sheet && "sheet max-sm:top-auto max-sm:bottom-0 max-sm:max-h-[92svh] max-sm:max-w-full max-sm:translate-y-0 max-sm:overflow-y-auto max-sm:overscroll-contain max-sm:rounded-b-none max-sm:pt-0 max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))]",
           className
         )}
+        finalFocus={() => returnFocusTo(focusedBefore.current)}
         {...props}
       >
+        <RememberFocus targetRef={focusedBefore} />
         {sheet && (
           <>
             <SheetHandle onDismiss={() => dismiss.current?.click()} />
@@ -109,6 +112,47 @@ function DialogContent({
       </DialogPrimitive.Popup>
     </DialogPortal>
   )
+}
+
+/**
+ * The last few elements that had the focus, newest last. Base UI returns the
+ * focus on close to the element focused when the popup mounted, but a field
+ * with autoFocus inside (the capture sheet's) has taken the focus by then; that
+ * field is gone on close, so the focus fell to <body> instead of going back
+ * where it was. RememberFocus picks the newest one outside the popup instead.
+ */
+const recentFocus: HTMLElement[] = []
+if (typeof document !== "undefined") {
+  document.addEventListener(
+    "focusin",
+    (e) => {
+      if (!(e.target instanceof HTMLElement)) return
+      recentFocus.push(e.target)
+      if (recentFocus.length > 5) recentFocus.shift()
+    },
+    true,
+  )
+  // A click on empty page drops the focus to <body>: nothing to go back to then.
+  document.addEventListener("focusout", (e) => {
+    if (e.relatedTarget === null) setTimeout(() => document.activeElement === document.body && (recentFocus.length = 0))
+  })
+}
+
+/** Notes, as the dialog opens, where to send the focus back to on close. */
+function RememberFocus({ targetRef }: { targetRef: React.RefObject<HTMLElement | null> }) {
+  const marker = React.useRef<HTMLSpanElement>(null)
+  React.useLayoutEffect(() => {
+    const popup = marker.current?.closest("[data-slot=dialog-content]")
+    targetRef.current = recentFocus.findLast((el) => el.isConnected && el !== document.body && !popup?.contains(el)) ?? null
+  }, [targetRef])
+  return <span ref={marker} hidden />
+}
+
+/** finalFocus: back to that element; Base UI's default (true) if it's gone; nowhere (false) if the focus already moved on outside any dialog. */
+function returnFocusTo(before: HTMLElement | null): HTMLElement | boolean {
+  const active = document.activeElement
+  if (active && active !== document.body && !active.closest("[data-slot=dialog-content]")) return false
+  return before?.isConnected ? before : true
 }
 
 /**
