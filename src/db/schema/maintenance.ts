@@ -95,7 +95,7 @@ export const maintenanceItems = pgTable(
 
 /**
  * The history: each Done or Skip, with the due date of the cycle it closed
- * (Undo puts it back), what it cost, a note, a receipt from Files (deleting
+ * and the item's snooze and reminder start before it (Undo puts them back), what it cost, a note, a receipt from Files (deleting
  * the file just unlinks it) and the Budget transaction "Log expense" made.
  */
 export const maintenanceLog = pgTable(
@@ -113,6 +113,9 @@ export const maintenanceLog = pgTable(
     note: text("note").notNull().default(""),
     fileId: uuid("file_id").references(() => filesFiles.id, { onDelete: "set null" }),
     budgetTransactionId: uuid("budget_transaction_id"),
+    /** The item's snooze and reminder start before this Done or Skip: Undo puts them back. Null on older entries. */
+    snoozedUntilBefore: date("snoozed_until_before", { mode: "string" }),
+    remindersFromBefore: date("reminders_from_before", { mode: "string" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

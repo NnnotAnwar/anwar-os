@@ -260,7 +260,7 @@ export const actions = {
     },
   }),
   birthdays: defineAction({
-    description: "Every birthday from `from` to `to` (YYYY-MM-DD, inclusive), by date: the person, the day and the age they turn when known.",
+    description: "Every birthday from `from` to `to` (YYYY-MM-DD, inclusive; up to a year apart), by date: the person, the day and the age they turn when known.",
     kind: "read",
     input: birthdaysInput,
     handler: async ({ from, to }): Promise<BirthdayOccurrence[]> => {

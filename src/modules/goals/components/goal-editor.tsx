@@ -11,6 +11,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useAutosave } from "@/lib/use-autosave"
 import { cn } from "@/lib/utils"
+import { parseGoalNumber } from "../lib/amount"
 import { goalProgress } from "../lib/progress"
 import { goalStatusLabels, type Goal, type GoalDetail, type GoalProject, type GoalStatus, type GoalTask } from "../schema"
 import {
@@ -37,12 +38,6 @@ function toForm(goal: GoalDetail | null, year: number): Form {
     target: goal?.targetValue != null ? String(goal.targetValue) : "",
     unit: goal?.targetUnit ?? "",
   }
-}
-
-/** "12,5" and "12.5" both mean twelve and a half. */
-export function parseAmount(text: string) {
-  const n = Number(text.trim().replace(",", "."))
-  return text.trim() && Number.isFinite(n) ? n : null
 }
 
 /** Whole numbers stay whole; no grouping, so the field reads back as typed. */
@@ -91,7 +86,7 @@ export function GoalEditor({
     validate: (v) => {
       if (!v.title.trim()) return "A goal needs a title before it can save."
       if (v.measure === "number") {
-        const n = parseAmount(v.target)
+        const n = parseGoalNumber(v.target)
         if (n === null || n <= 0) return "Enter a target above zero, e.g. 20."
       }
       return null
@@ -101,7 +96,7 @@ export function GoalEditor({
         title: v.title,
         why: v.why,
         year: v.year,
-        targetValue: v.measure === "number" ? parseAmount(v.target) : null,
+        targetValue: v.measure === "number" ? parseGoalNumber(v.target) : null,
         targetUnit: v.measure === "number" ? v.unit : "",
       })
       if (!result.ok) return result
@@ -145,7 +140,7 @@ export function GoalEditor({
   }
 
   // What the progress card shows, from the form as typed: no save round trip.
-  const typedTarget = value.measure === "number" ? parseAmount(value.target) : null
+  const typedTarget = value.measure === "number" ? parseGoalNumber(value.target) : null
   const target = typedTarget !== null && typedTarget > 0 ? typedTarget : null
   const shown: Goal | null = id
     ? {
@@ -367,7 +362,7 @@ function ProgressCard({
 
   function commitDraft() {
     if (draft === null) return
-    const n = parseAmount(draft)
+    const n = parseGoalNumber(draft)
     setDraft(null)
     if (n === null || n < 0 || n === goal.currentValue) return
     startTransition(async () => {

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useTransition, type FormEvent } from "react"
+import { useLayoutEffect, useState, useTransition, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Copy, DeviceMobile, KeyIcon, Lock, Plus, Robot } from "@/components/icons"
@@ -26,32 +26,54 @@ import { tokenExpiryOptions } from "@/core/api-tokens/options"
 import { confirmIdentity } from "@/core/auth-actions"
 import { cn } from "@/lib/utils"
 
-const dateFormat = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" })
+/** "Dec 22, 2026" in the owner's zone: the server renders it too, so the browser's zone would mismatch. */
+const dateFormat = (timeZone: string) => new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric", timeZone })
 const fieldLabel = "text-eyebrow text-muted-foreground"
 const selectClass =
   "text-body h-11 w-full max-md:text-base rounded-lg border border-field-border bg-field px-2.5 outline-none focus-visible:border-accent-500 focus-visible:ring-3 focus-visible:ring-accent-500/20 md:h-9"
 
-function ago(iso: string, now = Date.now()) {
+function ago(iso: string, timeZone: string, now = Date.now()) {
   const minutes = Math.round((now - new Date(iso).getTime()) / 60_000)
   if (minutes < 2) return "just now"
   if (minutes < 60) return `${minutes} minutes ago`
   const hours = Math.round(minutes / 60)
   if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`
-  return dateFormat.format(new Date(iso))
+  return dateFormat(timeZone).format(new Date(iso))
 }
 
-export function ApiTokens({ tokens, fresh, siteUrl }: { tokens: ApiTokenItem[]; fresh: boolean; siteUrl: string }) {
+export function ApiTokens({
+  tokens,
+  fresh,
+  siteUrl,
+  timeZone,
+}: {
+  tokens: ApiTokenItem[]
+  fresh: boolean
+  siteUrl: string
+  timeZone: string
+}) {
   const [creating, setCreating] = useState(false)
   const [created, setCreated] = useState<CreatedToken | null>(null)
   const [refusedAsStale, setRefusedAsStale] = useState(false)
   const reauthNeeded = !fresh || refusedAsStale
+
+  // Next keeps a page you left alive, state and all: forget the revealed
+  // token (and close the dialogs) once the page is hidden, so Back, Forward
+  // or a later visit never shows the secret again.
+  useLayoutEffect(
+    () => () => {
+      setCreating(false)
+      setCreated(null)
+    },
+    [],
+  )
 
   return (
     <div className="grid gap-4">
       {tokens.length ? (
         <ul className="grid" aria-label="API tokens">
           {tokens.map((token) => (
-            <TokenRow key={token.id} token={token} />
+            <TokenRow key={token.id} token={token} timeZone={timeZone} />
           ))}
         </ul>
       ) : (
@@ -99,7 +121,7 @@ function ReauthNotice() {
   )
 }
 
-function TokenRow({ token }: { token: ApiTokenItem }) {
+function TokenRow({ token, timeZone }: { token: ApiTokenItem; timeZone: string }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [pending, startTransition] = useTransition()
@@ -116,9 +138,9 @@ function TokenRow({ token }: { token: ApiTokenItem }) {
   }
 
   const meta = [
-    `Created ${dateFormat.format(new Date(token.createdAt))}`,
-    token.lastUsedAt ? `used ${ago(token.lastUsedAt)}` : "never used",
-    token.expired ? "expired" : token.expiresAt ? `expires ${dateFormat.format(new Date(token.expiresAt))}` : "no expiry",
+    `Created ${dateFormat(timeZone).format(new Date(token.createdAt))}`,
+    token.lastUsedAt ? `used ${ago(token.lastUsedAt, timeZone)}` : "never used",
+    token.expired ? "expired" : token.expiresAt ? `expires ${dateFormat(timeZone).format(new Date(token.expiresAt))}` : "no expiry",
   ].join(" · ")
 
   return (

@@ -234,7 +234,10 @@ describe("maintenance actions (as a signed-in viewer)", () => {
   it("won't take Bob's file as a receipt, a future day, or undo an older entry", async () => {
     await expect(asAlice(() => actions.done.handler({ id: aliceItem, cost: null, note: "", fileId: bobFile, logExpense: false }))).rejects.toThrow(/no longer in Files/)
     await expect(asAlice(() => actions.done.handler({ id: aliceItem, doneOn: "2999-01-01", cost: null, note: "", fileId: null, logExpense: false }))).rejects.toThrow(/future/)
-    const first = await asAlice(() => actions.done.handler({ id: aliceItem, cost: null, note: "", fileId: null, logExpense: false }))
+    // A day apart: the same Done twice within seconds is a double tap, logged once.
+    const { today } = (await asAlice(() => actions.get.handler({ id: aliceItem })))!
+    const yesterday = new Date(Date.parse(`${today}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
+    const first = await asAlice(() => actions.done.handler({ id: aliceItem, doneOn: yesterday, cost: null, note: "", fileId: null, logExpense: false }))
     const second = await asAlice(() => actions.done.handler({ id: aliceItem, cost: null, note: "", fileId: null, logExpense: false }))
     await expect(asAlice(() => actions.undo.handler({ logId: first.logId! }))).rejects.toThrow(/latest/)
     await asAlice(() => actions.undo.handler({ logId: second.logId! }))
@@ -254,6 +257,10 @@ describe("maintenance actions (as a signed-in viewer)", () => {
     const finished = await asAlice(() => actions.done.handler({ id: once.id, cost: null, note: "", fileId: null, logExpense: false }))
     expect(finished.item.completedOn).toBe(finished.today)
     expect(finished.item.status.tone).toBe("done")
+    // A repeat within seconds is a double tap and gets the same entry back; a later Done is refused.
+    const again = await asAlice(() => actions.done.handler({ id: once.id, cost: null, note: "", fileId: null, logExpense: false }))
+    expect(again.logId).toBe(finished.logId)
+    await admin`update maintenance_log set created_at = created_at - interval '1 minute' where id = ${finished.logId!}`
     await expect(asAlice(() => actions.done.handler({ id: once.id, cost: null, note: "", fileId: null, logExpense: false }))).rejects.toThrow(/already done/)
     const { items } = await asAlice(() => actions.list.handler({ query: marker, includeDone: false, limit: 50 }))
     expect(items.map((i) => i.id)).not.toContain(once.id)
@@ -268,6 +275,46 @@ describe("maintenance actions (as a signed-in viewer)", () => {
     expect(moved).toMatchObject({ dueOn: "2030-06-01", snoozedUntil: null })
     const [row] = await admin`select reminders_from::text as d from maintenance_items where id = ${aliceItem}`
     expect(row!.d).not.toBe("2020-01-01")
+  })
+
+  it("Undo of Done or Skip puts back the snooze and the reminder start it had", async () => {
+    await admin`update maintenance_items set snoozed_until = '2030-04-20', reminders_from = '2026-01-02' where id = ${aliceItem}`
+    const state = async () =>
+      (await admin`select due_on::text as due, snoozed_until::text as snoozed, reminders_from::text as from from maintenance_items where id = ${aliceItem}`)[0]
+    const before = await state()
+    const done = await asAlice(() => actions.done.handler({ id: aliceItem, cost: null, note: "", fileId: null, logExpense: false }))
+    await asAlice(() => actions.undo.handler({ logId: done.logId! }))
+    expect(await state()).toEqual(before)
+    const skipped = await asAlice(() => actions.skip.handler({ id: aliceItem, note: "" }))
+    await asAlice(() => actions.undo.handler({ logId: skipped.logId! }))
+    expect(await state()).toEqual(before)
+  })
+
+  it("Undo of a Snooze puts back the snooze before it", async () => {
+    await admin`update maintenance_items set snoozed_until = current_date + 3 where id = ${aliceItem}`
+    const [{ d: earlier }] = (await admin`select snoozed_until::text as d from maintenance_items where id = ${aliceItem}`) as unknown as [{ d: string }]
+    const snoozed = await asAlice(() => actions.snooze.handler({ id: aliceItem, period: "month" }))
+    expect(snoozed.previousSnooze).toBe(earlier)
+    const undone = await asAlice(() => actions.unsnooze.handler({ id: aliceItem, restore: snoozed.previousSnooze }))
+    expect(undone.item.snoozedUntil).toBe(earlier)
+    await asAlice(() => actions.unsnooze.handler({ id: aliceItem }))
+    expect((await asAlice(() => actions.get.handler({ id: aliceItem })))!.snoozedUntil).toBeNull()
+  })
+
+  it("a double tap on Done logs it once", async () => {
+    const [{ n: logsBefore }] = (await admin`select count(*)::int as n from maintenance_log where item_id = ${aliceItem}`) as unknown as [{ n: number }]
+    const [{ d: dueBefore }] = (await admin`select due_on::text as d from maintenance_items where id = ${aliceItem}`) as unknown as [{ d: string }]
+    const taps = await Promise.allSettled(
+      [0, 1].map(() => asAlice(() => actions.done.handler({ id: aliceItem, cost: null, note: "", fileId: null, logExpense: false }))),
+    )
+    const [{ n: logsAfter }] = (await admin`select count(*)::int as n from maintenance_log where item_id = ${aliceItem}`) as unknown as [{ n: number }]
+    expect(logsAfter - logsBefore).toBe(1)
+    const ok = taps.filter((t) => t.status === "fulfilled")
+    expect(ok.length).toBeGreaterThanOrEqual(1)
+    const logId = (ok[0] as PromiseFulfilledResult<{ logId: string | null }>).value.logId!
+    await asAlice(() => actions.undo.handler({ logId }))
+    const [{ d: dueAfter }] = (await admin`select due_on::text as d from maintenance_items where id = ${aliceItem}`) as unknown as [{ d: string }]
+    expect(dueAfter).toBe(dueBefore)
   })
 
   it("lists, finds by category and never shows Bob's", async () => {

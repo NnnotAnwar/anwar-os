@@ -134,6 +134,28 @@ describe("DHL", () => {
     ])
   })
 
+  it("orders events by the real moment across time zones, keeping each one's local time", () => {
+    const result = parseDhl({
+      shipments: [
+        {
+          status: { statusCode: "transit", description: "Arrived in New York" },
+          events: [
+            { timestamp: "2026-12-19T18:00:00+01:00", description: "Picked up", location: { address: { addressLocality: "Leipzig" } } },
+            { timestamp: "2026-12-20T01:00:00+01:00", description: "Departed Leipzig", location: { address: { addressLocality: "Leipzig" } } },
+            // 03:00 UTC on the 20th: after leaving Leipzig, though its local clock says the 19th.
+            { timestamp: "2026-12-19T22:00:00-05:00", description: "Arrived in New York", location: { address: { addressLocality: "New York" } } },
+          ],
+        },
+      ],
+    })
+    if (!result.ok) throw new Error("expected ok")
+    expect(result.events.map((e) => [e.day, e.time, e.text])).toEqual([
+      ["2026-12-19", "22:00", "Arrived in New York"],
+      ["2026-12-20", "01:00", "Departed Leipzig"],
+      ["2026-12-19", "18:00", "Picked up"],
+    ])
+  })
+
   it("maps delivered, failures, pick-up and returns", () => {
     const with_ = (status: object) => parseDhl({ shipments: [{ status: { timestamp: "2026-12-21T10:00:00Z", ...status } }] })
     expect(with_({ statusCode: "delivered", description: "Delivered" })).toMatchObject({ status: "delivered" })

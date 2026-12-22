@@ -11,6 +11,8 @@ export type PasskeyItem = { id: string; name: string; createdAt: string; synced:
 
 export type SignInMethods = {
   email: string
+  /** The owner's time zone, for the dates shown (rendered on the server and in the browser alike). */
+  timezone: string
   /** Signed in recently enough to add or change a sign-in method. */
   fresh: boolean
   /** Identifies the current session, so client state resets after signing in again. */
@@ -57,6 +59,7 @@ export async function getSignInMethods(): Promise<SignInMethods> {
 
   return {
     email: user.email,
+    timezone: user.timezone ?? "Europe/Prague",
     fresh: Date.now() - new Date(session.createdAt).getTime() < FRESH_AGE_SECONDS * 1000,
     sessionKey: session.id,
     hasPassword: accounts.some((a) => a.providerId === "credential"),

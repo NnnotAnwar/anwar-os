@@ -120,6 +120,12 @@ export const snoozeInput = z.object({
   until: isoDay.optional(),
 })
 
+export const unsnoozeInput = z.object({
+  id: z.uuid(),
+  /** Undo of a Snooze: put back the snooze it had before (snooze's previousSnooze); omitted or null = no snooze. */
+  restore: isoDay.nullable().optional(),
+})
+
 export const logIdInput = z.object({ logId: z.uuid() })
 
 export const updateLogInput = z.object({

@@ -1,5 +1,5 @@
 import "server-only"
-import { and, asc, desc, eq, ilike, inArray, isNull, max, or, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, gt, ilike, inArray, isNull, max, or, sql, type SQL } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
@@ -37,6 +37,7 @@ import {
   skipInput,
   snoozeInput,
   updateItemInput,
+  unsnoozeInput,
   updateLogInput,
   upcomingInput,
   type ActionResult,
@@ -165,6 +166,30 @@ async function requireRow(tx: Tx, id: string) {
   return row
 }
 
+/** The row, locked until the transaction ends: Done, Skip, Snooze and Undo of one item take turns. */
+async function lockRow(tx: Tx, id: string): Promise<ItemRow> {
+  const [row] = await tx.select(columns).from(m).where(eq(m.id, id)).for("update")
+  if (!row) throw new MaintenanceInputError("That item doesn't exist anymore.")
+  return row
+}
+
+/**
+ * The same Done or Skip (same day) logged moments ago: a double tap or a
+ * resent request, which gets that entry back instead of a second one.
+ */
+async function justLogged(tx: Tx, itemId: string, kind: LogEntry["kind"], doneOn: string) {
+  const [twin] = await tx
+    .select({ id: l.id })
+    .from(l)
+    .where(and(eq(l.itemId, itemId), eq(l.kind, kind), eq(l.doneOn, doneOn), gt(l.createdAt, sql`now() - interval '10 seconds'`)))
+    .orderBy(desc(l.createdAt))
+    .limit(1)
+  return twin?.id ?? null
+}
+
+/** What Undo of a Done or Skip puts back besides the due date. */
+const stateBefore = (row: ItemRow) => ({ snoozedUntilBefore: row.snoozedUntil, remindersFromBefore: row.remindersFrom })
+
 async function itemOf(tx: Tx, id: string, today: string) {
   const row = await requireRow(tx, id)
   return toItem(row, today, (await lastDone(tx, [id])).get(id) ?? null)
@@ -281,8 +306,10 @@ export async function markDone(input: z.infer<typeof doneInput>): Promise<Action
   const doneOn = input.doneOn ?? today
   if (doneOn > today) throw new MaintenanceInputError("It can't be done in the future: pick today or an earlier day.")
   if (input.logExpense && !input.cost) throw new MaintenanceInputError("Enter what it cost to log it in Budget.")
-  const { logId, title } = await asViewer(async (tx) => {
-    const row = await requireRow(tx, input.id)
+  const { logId, title, repeated } = await asViewer(async (tx) => {
+    const row = await lockRow(tx, input.id)
+    const twin = await justLogged(tx, row.id, "done", doneOn)
+    if (twin) return { logId: twin, title: row.title, repeated: true }
     if (row.completedOn) throw new MaintenanceInputError("That one-off is already done.")
     await checkFile(tx, input.fileId)
     const next = nextAfterDone(scheduleOf(row), row.dueOn, doneOn)
@@ -298,18 +325,19 @@ export async function markDone(input: z.infer<typeof doneInput>): Promise<Action
           currency: input.cost?.currency ?? null,
           note: input.note,
           fileId: input.fileId,
+          ...stateBefore(row),
         })
         .returning({ id: l.id })
       await tx
         .update(m)
         .set({ dueOn: next ?? row.dueOn, completedOn: next ? null : doneOn, snoozedUntil: null, remindersFrom: today })
         .where(eq(m.id, row.id))
-      return { logId: entry!.id, title: row.title }
+      return { logId: entry!.id, title: row.title, repeated: false }
     })
   })
   let expense: ActionResult["expense"] = null
   let expenseError: string | undefined
-  if (input.logExpense && input.cost) {
+  if (input.logExpense && input.cost && !repeated) {
     try {
       expense = await recordExpense(title, input.cost, doneOn)
       await asViewer((tx) => tx.update(l).set({ budgetTransactionId: expense!.id }).where(eq(l.id, logId)))
@@ -322,17 +350,20 @@ export async function markDone(input: z.infer<typeof doneInput>): Promise<Action
 }
 
 /** A week or a month from today, or until a given day. Shared by the app and osbot. */
-export async function snoozeItem(input: z.infer<typeof snoozeInput>): Promise<ActionResult & { until: string; label: string; time: string }> {
+export async function snoozeItem(
+  input: z.infer<typeof snoozeInput>,
+): Promise<ActionResult & { until: string; label: string; time: string; previousSnooze: string | null }> {
   const today = await viewerToday()
   const until = input.until ?? (input.period === "month" ? addMonthsIso(today, 1) : addDaysIso(today, 7))
   if (until <= today) throw new MaintenanceInputError("Snooze until a day after today.")
   if (until > addDaysIso(today, 366)) throw new MaintenanceInputError("Snooze up to a year ahead.")
-  await asViewer(async (tx) => {
-    const row = await requireRow(tx, input.id)
+  const previousSnooze = await asViewer(async (tx) => {
+    const row = await lockRow(tx, input.id)
     if (row.completedOn) throw new MaintenanceInputError("That one-off is already done.")
     await tx.update(m).set({ snoozedUntil: until }).where(eq(m.id, row.id))
+    return row.snoozedUntil
   })
-  return { ...(await result(input.id, today, null)), until, label: formatShortDate(until), time: REMINDER_TIME }
+  return { ...(await result(input.id, today, null)), until, label: formatShortDate(until), time: REMINDER_TIME, previousSnooze }
 }
 
 export const actions = {
@@ -474,11 +505,16 @@ export const actions = {
     handler: async ({ id, note }): Promise<ActionResult> => {
       const today = await viewerToday()
       const logId = await asViewer(async (tx) => {
-        const row = await requireRow(tx, id)
+        const row = await lockRow(tx, id)
+        const twin = await justLogged(tx, row.id, "skipped", today)
+        if (twin) return twin
         if (row.completedOn) throw new MaintenanceInputError("That one-off is already done.")
         const next = nextAfterSkip(scheduleOf(row), row.dueOn, today)
         if (!next) throw new MaintenanceInputError("A one-off can't be skipped: snooze it, change its date or delete it.")
-        const [entry] = await tx.insert(l).values({ itemId: id, kind: "skipped", doneOn: today, dueOn: row.dueOn, note }).returning({ id: l.id })
+        const [entry] = await tx
+          .insert(l)
+          .values({ itemId: id, kind: "skipped", doneOn: today, dueOn: row.dueOn, note, ...stateBefore(row) })
+          .returning({ id: l.id })
         await tx.update(m).set({ dueOn: next, snoozedUntil: null, remindersFrom: today }).where(eq(m.id, id))
         return entry!.id
       })
@@ -493,32 +529,55 @@ export const actions = {
     handler: (input) => snoozeItem(input),
   }),
   unsnooze: defineAction({
-    description: "Clear a maintenance item's snooze: it counts from its due date again.",
+    description:
+      "Clear a maintenance item's snooze: it counts from its due date again. To undo a snooze, pass restore = the previousSnooze snooze returned (the snooze it had before, or null).",
     kind: "write",
-    input: itemIdInput,
-    handler: async ({ id }): Promise<ActionResult> => {
+    input: unsnoozeInput,
+    handler: async ({ id, restore }): Promise<ActionResult> => {
       const today = await viewerToday()
       await asViewer(async (tx) => {
-        await requireRow(tx, id)
-        await tx.update(m).set({ snoozedUntil: null }).where(eq(m.id, id))
+        await lockRow(tx, id)
+        await tx.update(m).set({ snoozedUntil: restore ?? null }).where(eq(m.id, id))
       })
       return result(id, today, null)
     },
   }),
   undo: defineAction({
     description:
-      "Undo the latest Done or Skip of a maintenance item (by its history entry's id): the entry is removed, the item is due on the date it had before, and an expense it logged in Budget is deleted.",
+      "Undo the latest Done or Skip of a maintenance item (by its history entry's id): the entry is removed, the item is due on the date it had before, with the snooze and reminders it had, and an expense it logged in Budget is deleted.",
     kind: "write",
     input: logIdInput,
     handler: async ({ logId }): Promise<ActionResult> => {
       const today = await viewerToday()
       const { itemId, budgetTransactionId } = await asViewer(async (tx) => {
-        const [entry] = await tx.select({ itemId: l.itemId, dueOn: l.dueOn, budgetTransactionId: l.budgetTransactionId }).from(l).where(eq(l.id, logId))
+        const [found] = await tx.select({ itemId: l.itemId }).from(l).where(eq(l.id, logId))
+        if (!found) throw new MaintenanceInputError("That entry is already gone.")
+        await lockRow(tx, found.itemId)
+        // Read again under the lock: a Done or Undo running at the same time has finished by now.
+        const [entry] = await tx
+          .select({
+            itemId: l.itemId,
+            dueOn: l.dueOn,
+            budgetTransactionId: l.budgetTransactionId,
+            snoozedUntilBefore: l.snoozedUntilBefore,
+            remindersFromBefore: l.remindersFromBefore,
+          })
+          .from(l)
+          .where(eq(l.id, logId))
         if (!entry) throw new MaintenanceInputError("That entry is already gone.")
         const [latest] = await tx.select({ id: l.id }).from(l).where(eq(l.itemId, entry.itemId)).orderBy(desc(l.createdAt)).limit(1)
         if (latest?.id !== logId || !entry.dueOn) throw new MaintenanceInputError("Only the latest Done or Skip can be undone.")
         await tx.delete(l).where(eq(l.id, logId))
-        await tx.update(m).set({ dueOn: entry.dueOn, completedOn: null, snoozedUntil: null }).where(eq(m.id, entry.itemId))
+        await tx
+          .update(m)
+          .set({
+            dueOn: entry.dueOn,
+            completedOn: null,
+            snoozedUntil: entry.snoozedUntilBefore,
+            // Entries from before these were kept leave the reminders as they are.
+            ...(entry.remindersFromBefore ? { remindersFrom: entry.remindersFromBefore } : {}),
+          })
+          .where(eq(m.id, entry.itemId))
         return entry
       })
       if (budgetTransactionId && (await hasModule("budget"))) {
