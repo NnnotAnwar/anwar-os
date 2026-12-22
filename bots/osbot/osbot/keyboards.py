@@ -369,13 +369,20 @@ def ask_prompt_reply() -> ForceReply:
     return ForceReply(force_reply=True, input_field_placeholder=texts.ASK_PLACEHOLDER)
 
 
-def confirm_keyboard(cards: list[dict], url: str | None) -> InlineKeyboardMarkup | None:
-    """✅ Confirm / ✖️ Cancel for every card of the step at once, then the chat in the app."""
+def confirm_keyboard(cards: list[dict], url: str | None, *, all_shown: bool = True) -> InlineKeyboardMarkup | None:
+    """✅ Confirm / ✖️ Cancel for every card of the step at once, then the chat in the app.
+
+    A tap decides every card of the step (the web app has no "only these"), so
+    when the message can't show them all (`texts.card_view`), there is no
+    ✅ Confirm: the owner never approves a change they didn't see. ✖️ Cancel
+    stays (declining changes nothing), and the chat in the app shows them all.
+    """
     first = str(cards[0]["id"]) if cards else ""
     if not first or len(AskCb(action="y", card=first).pack().encode()) > 64:
         return _rows([url_button("↗ Answer in the app", url)])
     many = len(cards) > 1
+    confirm = _button("✅ Confirm all" if many else "✅ Confirm", AskCb(action="y", card=first)) if all_shown else None
     return _rows(
-        [_button("✅ Confirm all" if many else "✅ Confirm", AskCb(action="y", card=first)), _button("✖️ Cancel all" if many else "✖️ Cancel", AskCb(action="n", card=first))],
+        [confirm, _button("✖️ Cancel all" if many else "✖️ Cancel", AskCb(action="n", card=first))],
         [url_button("↗ Open chat", url)],
     )

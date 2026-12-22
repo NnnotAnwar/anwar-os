@@ -199,7 +199,27 @@ async def test_many_long_cards_still_fit_one_message_and_say_how_many_more():
     assert shown_length(card.text) <= TELEGRAM_LIMIT
     assert card.text.startswith("<i>Confirm these 12 changes?</i>")
     assert "✏️ <b>Update note 0</b>" in card.text
-    assert card.text.rstrip().endswith("more in the app</i>")
+    assert card.text.endswith(f" more in the app. {texts.CONFIRM_IN_APP}</i>")
+    # A tap decides every card of the step: no Confirm for changes the owner can't see here.
+    assert [b[0] for b in buttons(card.reply_markup)] == ["✖️ Cancel all", "↗ Open chat"]
+
+
+async def test_one_card_too_long_to_show_whole_is_confirmed_in_the_app():
+    huge = {**CARD, "details": [{"label": f"Line {k}", "value": "word " * 80} for k in range(20)]}
+    tg = assistant_tg(assistant=AsyncMock(return_value=reply("", status="awaiting_confirmation", cards=[huge])))
+    await tg.send("/ask Rewrite my note")
+    card = tg.session.last("SendMessage")
+    assert shown_length(card.text) <= texts.CARD_ROOM
+    assert card.text.endswith(f"…\n\n<i>{texts.CONFIRM_IN_APP}</i>")
+    assert [b[0] for b in buttons(card.reply_markup)] == ["✖️ Cancel", "↗ Open chat"]
+
+
+async def test_cards_that_all_fit_keep_confirm_all():
+    cards = [long_card(n) for n in range(2)]
+    tg = assistant_tg(assistant=AsyncMock(return_value=reply("", status="awaiting_confirmation", cards=cards)))
+    await tg.send("/ask Tidy two notes")
+    card = tg.session.last("SendMessage")
+    assert all(f"Update note {n}</b>" in card.text for n in range(2)) and "more in the app" not in card.text
     assert [b[0] for b in buttons(card.reply_markup)] == ["✅ Confirm all", "✖️ Cancel all", "↗ Open chat"]
 
 

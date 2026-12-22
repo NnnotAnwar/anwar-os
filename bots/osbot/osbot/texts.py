@@ -478,10 +478,16 @@ def ask_refusal(code: str, message: str | None) -> str | None:
 CARD_ROOM = 3500
 
 
-def card_text(cards: list[dict[str, Any]]) -> str:
-    """The confirm cards of one step as one message: what will change, field by field.
+# Under a confirm card that doesn't show every change (no ✅ Confirm then: a tap decides them all).
+CONFIRM_IN_APP = "Open the chat to confirm"
 
-    Too many to show: the first ones and "+3 more in the app" (↗ Open chat shows them all).
+
+def card_view(cards: list[dict[str, Any]]) -> tuple[str, bool]:
+    """The confirm cards of one step as one message: what will change, field by field,
+    and whether it shows all of it (False: the keyboard offers no ✅ Confirm).
+
+    Too many to show: the first ones and "+3 more in the app. Open the chat to confirm".
+    One card too long on its own: its start, "…" and the same hint.
     """
     parts = []
     for card in cards:
@@ -491,12 +497,16 @@ def card_text(cards: list[dict[str, Any]]) -> str:
             lines.append(f"{esc(detail.get('label', ''))}: {esc(truncate(str(detail.get('value', '')), 300))}")
         parts.append("\n".join(lines))
     head = "Confirm this change?" if len(cards) == 1 else f"Confirm these {len(cards)} changes?"
-    for shown in range(len(parts), 0, -1):
+    whole = f"<i>{head}</i>\n\n" + "\n\n".join(parts)
+    if not parts or shown_length(whole) <= CARD_ROOM:
+        return (whole if parts else f"<i>{head}</i>"), True
+    for shown in range(len(parts) - 1 or 1, 0, -1):
         body = f"<i>{head}</i>\n\n" + "\n\n".join(parts[:shown])
-        more = f"\n\n<i>+{len(parts) - shown} more in the app</i>" if shown < len(parts) else ""
+        hidden = len(parts) - shown
+        more = f"\n\n<i>+{hidden} more in the app. {CONFIRM_IN_APP}</i>" if hidden else f"\n\n<i>{CONFIRM_IN_APP}</i>"
         if shown == 1 or shown_length(body + more) <= CARD_ROOM:
-            return fit(body, CARD_ROOM, tail=more)  # one card can be long on its own
-    return f"<i>{head}</i>"
+            return fit(body, CARD_ROOM, tail=more), False  # one card can be long on its own
+    raise AssertionError("unreachable: the loop ends at one card")
 
 
 def result_lines(results: list[dict[str, Any]]) -> str:

@@ -95,7 +95,8 @@ async def _show(message: types.Message, reply: dict[str, Any]) -> None:
     for chunk in chunks:
         await answer_html(message, chunk)
     if cards:
-        await answer_html(message, texts.card_text(cards), confirm_keyboard(cards, reply.get("url")))
+        text, all_shown = texts.card_view(cards)
+        await answer_html(message, text, confirm_keyboard(cards, reply.get("url"), all_shown=all_shown))
 
 
 async def ask(message: types.Message, question: str, api: OsbotApi, asking: asyncio.Lock, image: bytes | None = None) -> None:
