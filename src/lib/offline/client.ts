@@ -363,8 +363,37 @@ export async function restoreItem(item: OutboxItem) {
 // Sign-out
 // ---------------------------------------------------------------------------
 
+/** How long to wait for the service worker to confirm it dropped the saved pages. */
+const FORGET_TIMEOUT_MS = 1000
+
+/**
+ * Tells the service worker to drop its saved pages. Deleting the cache from
+ * here alone isn't enough: a page the worker is fetching right now (warming
+ * the offline pages, or the page being opened) would be saved again after it.
+ * The worker skips those saves once it has been told (public/sw.js).
+ */
+function tellWorkerToForget(): Promise<void> {
+  const worker = typeof navigator === "undefined" ? undefined : navigator.serviceWorker?.controller
+  if (!worker) return Promise.resolve()
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, FORGET_TIMEOUT_MS)
+    const channel = new MessageChannel()
+    channel.port1.onmessage = () => {
+      clearTimeout(timer)
+      resolve()
+    }
+    try {
+      worker.postMessage({ type: "forget-pages" }, [channel.port2])
+    } catch {
+      clearTimeout(timer)
+      resolve()
+    }
+  })
+}
+
 /** Deletes the cached app pages (they show the signed-in user's data). */
 export async function forgetCachedPages() {
+  await tellWorkerToForget()
   if (typeof caches === "undefined") return
   try {
     for (const key of await caches.keys()) if (key.startsWith(PAGES_CACHE_PREFIX)) await caches.delete(key)

@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs"
 import { runInNewContext } from "node:vm"
 import { IDBFactory } from "fake-indexeddb"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { forgetCachedPages } from "./client"
 import { openOutbox } from "./outbox"
 
 const ORIGIN = "https://anwar.example"
@@ -147,9 +148,17 @@ function loadWorker(cacheStorage = new FakeCacheStorage(), indexedDB = new IDBFa
     await Promise.all(waits)
   }
 
+  /** The page's side: what navigator.serviceWorker.controller.postMessage delivers. */
+  const controller = {
+    postMessage(data: unknown, transfer: MessagePort[] = []) {
+      listeners.get("message")!({ data, source: { id: "client-1" }, ports: transfer, waitUntil: () => {} })
+    },
+  }
+
   return {
     caches: cacheStorage,
     indexedDB,
+    controller,
     sync,
     setNetwork: (fn: typeof network) => {
       network = fn
@@ -293,6 +302,30 @@ describe("service worker", () => {
     expect(await sw.pages()).toEqual([])
     // …and warming stopped there: the rest would load without a session.
     expect(fetched.sort()).toEqual(["/app", "/app/notes"])
+  })
+
+  it("never saves a page under way when the app's sign-out clears the saved pages", async () => {
+    const sw = loadWorker()
+    await sw.lifecycle("install")
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    sw.setNetwork(async (request) => {
+      await gate
+      return html(request.url)
+    })
+    const warming = sw.message({ type: "warm-pages" })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    // What sign-out (clearOfflineData) and the sign-in page do: clear from the page.
+    vi.stubGlobal("navigator", { serviceWorker: { controller: sw.controller } })
+    vi.stubGlobal("caches", sw.caches)
+    try {
+      await forgetCachedPages()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    release()
+    await warming
+    expect(await sw.pages()).toEqual([])
   })
 
   it("saves the offline pages not opened yet, once each", async () => {
