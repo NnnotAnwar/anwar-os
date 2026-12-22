@@ -4,7 +4,13 @@
 // instead of saying "Check your connection" on every keystroke.
 import { randomBytes } from "node:crypto"
 import postgres from "postgres"
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
+
+// Outside Next there is no cache to revalidate.
+vi.mock("next/cache", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/cache")>()),
+  revalidatePath: vi.fn(),
+}))
 
 process.env.BETTER_AUTH_URL ??= "http://127.0.0.1:3303"
 
@@ -15,6 +21,8 @@ const media = await import("@/modules/media/actions")
 const projects = await import("@/modules/projects/actions")
 const ideas = await import("@/modules/ideas/actions")
 const cv = await import("@/modules/cv/actions")
+const feedback = await import("@/modules/feedback/server-actions")
+const contact = await import("@/modules/feedback/contact/server-actions")
 const { createIdeaInput } = await import("@/modules/ideas/schema")
 const { createMediaInput } = await import("@/modules/media/schema")
 const { projectInput } = await import("@/modules/projects/schema")
@@ -104,5 +112,16 @@ describe("saving an item that was deleted", () => {
       ])
     })
     for (const error of errors) expect(error).toBeInstanceOf(ItemGoneError)
+  })
+
+  it("feedback and contact: a status change on a deleted item fails, so no success toast with Undo", async () => {
+    const id = "00000000-0000-4000-8000-000000000000"
+    const results = await asOwner(() =>
+      Promise.all([feedback.setFeedbackStatus({ id, status: "done" }), contact.setContactStatus({ id, status: "archived" })]),
+    )
+    expect(results).toEqual([
+      { ok: false, error: "This feedback no longer exists." },
+      { ok: false, error: "This message no longer exists." },
+    ])
   })
 })

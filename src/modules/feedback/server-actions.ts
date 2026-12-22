@@ -18,11 +18,13 @@ function refresh() {
 export async function setFeedbackStatus(input: {
   id: string
   status: FeedbackStatus
-}): Promise<Result<FeedbackStatus | null>> {
+}): Promise<Result<FeedbackStatus>> {
   const parsed = setStatusInput.safeParse(input)
   if (!parsed.success) return { ok: false, error: "Pick one of the listed statuses." }
   try {
     const previous = await actions.setStatus.handler(parsed.data)
+    // Deleted in another tab or by the bot: nothing changed, so no "Marked …" toast with Undo.
+    if (previous === null) return { ok: false, error: "This feedback no longer exists." }
     refresh()
     return { ok: true, data: previous }
   } catch {
