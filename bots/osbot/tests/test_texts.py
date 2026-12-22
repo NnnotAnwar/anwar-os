@@ -31,6 +31,16 @@ def test_relative_all_day():
     assert texts.relative(NOW + timedelta(days=3), NOW, all_day=True) == "in 3 days"
 
 
+def test_relative_all_day_counts_calendar_days():
+    # An all-day event on Tue 17 Nov starts at midnight Prague time (23:00 UTC on the 16th).
+    start = datetime(2026, 11, 16, 23, 0, tzinfo=UTC)
+    # "15 min before" fires at 23:45 on Monday; "12 h before" at noon. Both are the day before.
+    assert texts.relative(start, start - timedelta(minutes=15), all_day=True) == "tomorrow"
+    assert texts.relative(start, start - timedelta(hours=12), all_day=True) == "tomorrow"
+    assert texts.relative(start, start, all_day=True) == "today"
+    assert texts.relative(start, start - timedelta(days=2, minutes=15), all_day=True) == "in 3 days"
+
+
 # --- formatting primitives ----------------------------------------------------------------
 
 
