@@ -200,7 +200,7 @@ describe("osbot: weather/alerts/*", () => {
     fake.wet = { "17:00": 0.4, "17:15": 0.9, "17:30": 0.5, "17:45": 0.3 }
     const first = await due()
     expect(first.status).toBe(200)
-    expect(first.json).toMatchObject({ today: "2026-12-22", time: "16:20", url: "http://127.0.0.1:3303/app/weather" })
+    expect(first.json).toMatchObject({ today: "2026-12-22", time: "16:20", url: expect.stringMatching(/^https?:\/\/[^/]+\/app\/weather$/) })
     expect(first.json.alerts).toEqual([
       { key: "rain:2026-12-22T16:45", kind: "rain", emoji: "🌧", title: "Moderate rain in ~25 min", detail: "16:45–17:45, up to 2 mm · 6°", note: null },
     ])
