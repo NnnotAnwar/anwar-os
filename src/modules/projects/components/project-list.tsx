@@ -43,23 +43,31 @@ export function ProjectList({
     },
   )
 
+  // A failed write throws; caught here it rolls back (the optimistic copy ends
+  // with the transition) instead of reaching the error boundary.
   function move(id: string, direction: "up" | "down") {
     startTransition(async () => {
       apply({ type: "move", id, direction })
-      await moveProject({ id, direction })
+      try {
+        await moveProject({ id, direction })
+      } catch {
+        toast.error("The order didn't change. Check your connection and try again.")
+      }
     })
   }
 
-  function publish(project: Project) {
+  function publish(project: Project, undoable = true) {
     const value = !project.isPublic
     startTransition(async () => {
       apply({ type: "publish", id: project.id, value })
-      await setProjectPublished({ id: project.id, value })
+      try {
+        await setProjectPublished({ id: project.id, value })
+      } catch {
+        return void toast.error("That didn't save. Check your connection and try again.")
+      }
+      if (!undoable) return
       toast.success(value ? `“${project.title}” is published` : `“${project.title}” is back in drafts`, {
-        action: {
-          label: "Undo",
-          onClick: () => startTransition(() => setProjectPublished({ id: project.id, value: !value })),
-        },
+        action: { label: "Undo", onClick: () => publish({ ...project, isPublic: value }, false) },
       })
     })
   }
