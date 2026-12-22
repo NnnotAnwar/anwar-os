@@ -41,6 +41,8 @@ export function useAutosave<T>({ initial, initialSavedAt, save, validate, delay 
 
   const latest = useRef(initial)
   const saved = useRef(initialSavedAt ? initial : null)
+  /** Whether update() ever ran: a never-saved draft nobody touched has nothing to save on leave. */
+  const touched = useRef(false)
   const inFlight = useRef<Promise<FlushResult> | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const saveRef = useRef(save)
@@ -90,6 +92,7 @@ export function useAutosave<T>({ initial, initialSavedAt, save, validate, delay 
       const next =
         typeof patch === "function" ? (patch as (prev: T) => T)(latest.current) : { ...latest.current, ...patch }
       latest.current = next
+      touched.current = true
       setValue(next)
       setStatus({ kind: "dirty" })
       clearTimeout(timer.current)
@@ -124,7 +127,15 @@ export function useAutosave<T>({ initial, initialSavedAt, save, validate, delay 
     return () => window.removeEventListener("beforeunload", onBeforeUnload)
   }, [unsaved])
 
-  useEffect(() => () => void flush(), [flush])
+  // Leaving flushes pending edits. A draft that was never saved and never
+  // edited stays unwritten: just opening and leaving /app/now (or a page Next
+  // hides and later restarts) used to save its defaults.
+  useEffect(
+    () => () => {
+      if (saved.current !== null || touched.current) void flush()
+    },
+    [flush],
+  )
 
   return { value, update, status, flush, discard }
 }
