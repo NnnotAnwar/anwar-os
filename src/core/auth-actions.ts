@@ -12,7 +12,8 @@ import { readAuthEnv } from "@/lib/auth-config"
 import { clientIp, consumeRateLimit, retryMessage, SIGN_IN_LIMITS, type RateRule } from "@/lib/rate-limit"
 import { safeNext } from "@/lib/safe-next"
 
-export type AuthFormState = { error?: string }
+/** `email` comes back on a failed sign-in: React empties the form after every submit, so the field refills from it. */
+export type AuthFormState = { error?: string; email?: string }
 
 /**
  * A new or ended session changes what every private page shows (including
@@ -50,15 +51,17 @@ const credentials = z.object({
 })
 
 export async function signIn(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const typed = formData.get("email")
+  const email = typeof typed === "string" ? typed.slice(0, 320) : undefined
   const parsed = credentials.safeParse(Object.fromEntries(formData))
-  if (!parsed.success) return { error: "Enter a valid email and password." }
+  if (!parsed.success) return { error: "Enter a valid email and password.", email }
 
   const requestHeaders = await headers()
   const limited = await overLimit([
     [`sign-in:ip:${clientIp(requestHeaders)}`, SIGN_IN_LIMITS.ip],
     [`sign-in:account:${parsed.data.email.toLowerCase()}`, SIGN_IN_LIMITS.account],
   ])
-  if (limited) return { error: limited }
+  if (limited) return { error: limited, email }
 
   let needsSecondFactor = false
   try {
@@ -69,7 +72,7 @@ export async function signIn(_prev: AuthFormState, formData: FormData): Promise<
     // With 2FA on, Better Auth issues a short-lived 2FA cookie instead of a session.
     needsSecondFactor = "twoFactorRedirect" in result && Boolean(result.twoFactorRedirect)
   } catch {
-    return { error: "Invalid email or password." }
+    return { error: "Invalid email or password.", email }
   }
 
   const next = safeNext(parsed.data.next)

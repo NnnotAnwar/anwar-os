@@ -24,6 +24,7 @@ export function LoginForm({ next, secondary = false }: { next?: string; secondar
           name="email"
           type="email"
           autoComplete="username webauthn"
+          defaultValue={state.email}
           required
           aria-invalid={invalid}
           aria-describedby={describedBy}
