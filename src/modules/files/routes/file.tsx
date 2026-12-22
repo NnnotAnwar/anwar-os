@@ -77,7 +77,10 @@ async function FileLoader({ params }: Pick<PageProps<"/app/files/file/[id]">, "p
           )}
         </section>
         <div className="grid content-start gap-4">
-          <FileDetails file={file} />
+          {/* Next keeps this page alive when you leave it: start the form over
+              when the file changed elsewhere (renamed in its folder), or Save
+              would put the old name back. */}
+          <FileDetails key={file.updatedAt} file={file} />
           <FileTextStatus fileId={file.id} initial={text} readable={textKind(file.mime) !== null} />
         </div>
       </div>
