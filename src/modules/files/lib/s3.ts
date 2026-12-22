@@ -95,6 +95,31 @@ export async function putObject(key: string, body: Uint8Array, mime: string) {
   await client.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: mime, ContentLength: body.byteLength }))
 }
 
+export class ObjectTooLargeError extends Error {}
+
+/**
+ * An object's bytes, for the server to read itself (text search inside
+ * files). Null when there is no such object; ObjectTooLargeError past
+ * `maxBytes`, before downloading it.
+ */
+export async function getObjectBytes(key: string, maxBytes: number, signal?: AbortSignal): Promise<Uint8Array | null> {
+  const { client, bucket } = storage()
+  try {
+    const object = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }), { abortSignal: signal })
+    if ((object.ContentLength ?? 0) > maxBytes) {
+      object.Body?.transformToWebStream().cancel().catch(() => {})
+      throw new ObjectTooLargeError(`The object is over ${maxBytes} bytes.`)
+    }
+    const bytes = await object.Body?.transformToByteArray()
+    if (bytes && bytes.byteLength > maxBytes) throw new ObjectTooLargeError(`The object is over ${maxBytes} bytes.`)
+    return bytes ?? new Uint8Array()
+  } catch (error) {
+    const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode
+    if (status === 404) return null
+    throw error
+  }
+}
+
 /** Size and type as stored, or null when there is no such object. */
 export async function statObject(key: string): Promise<{ size: number; mime: string } | null> {
   const { client, bucket } = storage()
