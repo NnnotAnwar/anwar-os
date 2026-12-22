@@ -11,7 +11,7 @@ from aiogram.types import User
 from osbot import app, inline, texts
 from osbot.api import ApiUnreachable
 
-from .conftest import OWNER, Tg, fake_api
+from .conftest import OWNER, Tg, fake_api, shown_length
 
 STRANGER = 9001
 
@@ -234,8 +234,16 @@ def test_long_text_fits_one_message_counting_utf16():
     assert body.endswith("…")
     visible = f"{title}\n\n{body}"
     assert len(visible.encode("utf-16-le")) // 2 <= inline.MESSAGE_LIMIT
-    assert inline.fit("short", 10) == "short"
-    assert inline.fit("abcdefghij", 5) == "abcd…"
+    assert len(body) == (inline.MESSAGE_LIMIT - len(title) - 2) // 2  # 2044 emoji and "…": no unit wasted
+
+
+def test_a_long_text_is_cut_like_every_other_message():
+    """The shared tg.fit: between lines when one is near, and the HTML escaped after the cut."""
+    item = {**NOTE, "title": "Long", "text": "\n".join(f"{n}. a & b " + "word " * 10 for n in range(200))}
+    html, _ = inline.message_html(item)
+    body = html.split("\n\n", 1)[1]
+    assert body.endswith(" a &amp; b " + "word " * 9 + "word\n…")
+    assert shown_length(html) <= inline.MESSAGE_LIMIT
 
 
 def test_results_skip_malformed_items_and_keep_twenty():
