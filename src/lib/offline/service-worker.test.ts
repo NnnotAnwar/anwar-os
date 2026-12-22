@@ -272,6 +272,29 @@ describe("service worker", () => {
     expect(await sw.caches.keys()).not.toContain("anwar-os-pages-v1")
   })
 
+  it("never saves a page whose fetch was under way when the app signed out", async () => {
+    const sw = loadWorker()
+    await sw.lifecycle("install")
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const fetched: string[] = []
+    sw.setNetwork(async (request) => {
+      fetched.push(new URL(request.url).pathname)
+      await gate
+      return html(request.url)
+    })
+    const warming = sw.message({ type: "warm-pages" })
+    const opening = sw.fetchEvent("/app/notes")
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(await sw.message({ type: "forget-pages" })).toEqual({ ok: true })
+    release()
+    await warming
+    await opening.settled()
+    expect(await sw.pages()).toEqual([])
+    // …and warming stopped there: the rest would load without a session.
+    expect(fetched.sort()).toEqual(["/app", "/app/notes"])
+  })
+
   it("saves the offline pages not opened yet, once each", async () => {
     const sw = loadWorker()
     await sw.lifecycle("install")

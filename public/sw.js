@@ -132,8 +132,9 @@ async function navigation(event, url) {
   const lookupKey = pageKey(url)
 
   const fromNetwork = (async () => {
+    const generation = pagesGeneration
     const response = (await event.preloadResponse) || (await fetch(event.request))
-    event.waitUntil(remember(response, key ?? lookupKey, Boolean(key)))
+    event.waitUntil(remember(response, key ?? lookupKey, Boolean(key), generation))
     return response
   })()
   // Keep going after a timeout, so a slow load still refreshes the saved copy.
@@ -151,6 +152,18 @@ async function navigation(event, url) {
   }
 }
 
+/**
+ * Bumped whenever the saved pages are dropped (sign-out). A page fetched
+ * before that, still signed in, must not be saved after it: remember() skips
+ * a response whose fetch started in an older generation.
+ */
+let pagesGeneration = 0
+
+async function forgetPages() {
+  pagesGeneration++
+  await caches.delete(PAGES_CACHE)
+}
+
 async function savedPage(key) {
   const cache = await caches.open(PAGES_CACHE)
   return cache.match(key)
@@ -161,12 +174,12 @@ async function savedPage(key) {
  * plain 200 HTML page. A saved page that now redirects means the session is
  * gone (src/proxy.ts sends signed-out visitors to /login): drop every copy.
  */
-async function remember(response, key, save) {
+async function remember(response, key, save, generation) {
   if (!key) return
   const signedOut =
     response.type === "opaqueredirect" || (response.redirected && new URL(response.url).pathname === "/login")
   if (signedOut) {
-    await caches.delete(PAGES_CACHE)
+    await forgetPages()
     return
   }
   if (!save || response.status !== 200 || response.type !== "basic" || response.redirected) return
@@ -175,6 +188,7 @@ async function remember(response, key, save) {
   headers.set(SAVED_AT_HEADER, new Date().toISOString())
   const copy = response.clone()
   const body = await copy.blob()
+  if (generation !== pagesGeneration) return // signed out meanwhile
   const cache = await caches.open(PAGES_CACHE)
   await cache.put(key, new Response(body, { status: 200, statusText: copy.statusText, headers }))
 }
@@ -184,9 +198,12 @@ async function warm() {
   const cache = await caches.open(PAGES_CACHE)
   for (const key of OFFLINE_PAGES) {
     if (await cache.match(key)) continue
+    const generation = pagesGeneration
     try {
       const response = await fetch(key, { credentials: "same-origin", redirect: "manual", headers: { Accept: "text/html" } })
-      await remember(response, key, true)
+      await remember(response, key, true, generation)
+      // Signed out meanwhile: the rest would be fetched without a session.
+      if (generation !== pagesGeneration) return
       // Signed out: stop here; remember() dropped the cache.
       if (response.type === "opaqueredirect") return
     } catch {
@@ -246,7 +263,7 @@ self.addEventListener("message", (event) => {
       event.waitUntil(warm().then(() => reply({ ok: true }), () => reply({ ok: false })))
       break
     case "forget-pages":
-      event.waitUntil(caches.delete(PAGES_CACHE).then(() => reply({ ok: true })))
+      event.waitUntil(forgetPages().then(() => reply({ ok: true })))
       break
   }
 })
