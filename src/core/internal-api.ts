@@ -7,6 +7,7 @@ import { db } from "@/db"
 import { ReplayCache, verifyRequest, type SignatureHeaderNames } from "@/lib/signed-request"
 import { readBodyText } from "@/lib/read-body"
 import { recordError } from "@/modules/ops/errors"
+import { stripNul } from "@/lib/strip-nul"
 
 // The wrapper every internal bot API handler (/api/internal/<bot>/*) goes
 // through. One instance per bot, each with its own secret, headers and replay
@@ -110,7 +111,7 @@ export function internalApi({ name, secretEnv, deriveSecret, headers, maxBodyByt
       let body: unknown = undefined
       if (raw) {
         try {
-          body = JSON.parse(raw)
+          body = stripNul(JSON.parse(raw))
         } catch {
           return json({ error: "invalid_json" }, 400)
         }

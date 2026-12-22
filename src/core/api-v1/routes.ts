@@ -9,6 +9,7 @@ import { quickAdd, quickInput } from "@/modules/budget/bot-api/service"
 import { capture, captureTargets, splitTitle, type CaptureTarget } from "@/modules/osbot/capture"
 import { today } from "@/modules/osbot/service"
 import { captureText, expenseText, todayText } from "./format"
+import { stripNul } from "@/lib/strip-nul"
 
 // The Shortcuts API (/api/v1/*): three small endpoints for iOS Shortcuts and
 // anything else that can send an HTTP request with a header. Same personal API
@@ -68,7 +69,7 @@ async function readFields(request: Request): Promise<Record<string, string>> {
 async function fields(request: Request) {
   const query = Object.fromEntries(new URL(request.url).searchParams)
   delete query.format
-  return { ...query, ...(await readFields(request)) }
+  return stripNul({ ...query, ...(await readFields(request)) })
 }
 
 function parse<S extends z.ZodType>(schema: S, input: unknown): z.infer<S> {

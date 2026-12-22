@@ -293,6 +293,14 @@ describe("Bearer auth on /api/v1", () => {
       request("POST", "/api/v1/capture", { token: aliceWrite.token, body: JSON.stringify({ text: "x", kind: "ops" }), type: "application/json" }),
     )
     expect(badKind.status).toBe(400)
+
+    // Postgres text can't hold NUL: it's dropped on the way in instead of failing with a 500.
+    const nul = await text(
+      v1.capturePOST,
+      request("POST", "/api/v1/capture", { token: aliceWrite.token, body: `{"text":"Nul\\u0000 ${marker}"}`, type: "application/json" }),
+    )
+    expect(nul.status).toBe(200)
+    expect(await admin`select 1 from inbox_items where text = ${`Nul ${marker}`}`).toHaveLength(1)
   })
 
   it("adds an expense to the owner's Budget from one line", async () => {

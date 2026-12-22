@@ -97,6 +97,13 @@ describe("offline sync: each kind saves exactly once", () => {
     expect(rows).toEqual([{ owner_id: alice }])
   })
 
+  it("inbox text with a NUL character (Postgres can't store it) saves without it", async () => {
+    const body = item({ text: "Nul\u0000 in text" })
+    const sent = await send(alice, "inbox", body)
+    expect(sent.status).toBe(200)
+    expect(sent.json.value).toMatchObject({ text: "Nul in text" })
+  })
+
   it("task, with 'tomorrow' counted from the day it was captured", async () => {
     const capturedAt = daysAgo(2)
     const body = item({ text: `Pay rent tomorrow ${run}`, listId: null, dueToday: false }, { capturedAt })

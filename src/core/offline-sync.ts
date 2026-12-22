@@ -10,6 +10,7 @@ import { captureDay } from "@/lib/offline/capture-day"
 import { BudgetInputError } from "@/modules/budget/schema"
 import { InboxInputError } from "@/modules/inbox/actions"
 import { TaskInputError } from "@/modules/tasks/actions"
+import { stripNul } from "@/lib/strip-nul"
 
 // POST /api/sync/<kind>: where the offline outbox (src/lib/offline) lands.
 // A plain route handler rather than Server Actions, whose ids change with
@@ -106,7 +107,7 @@ async function readJson(request: Request): Promise<{ ok: true; body: unknown } |
   const text = await readBodyText(request, MAX_BODY_BYTES)
   if (text === null) return { ok: false, response: json({ error: "too_large", message: "That's too long to sync." }, 413) }
   try {
-    return { ok: true, body: JSON.parse(text) }
+    return { ok: true, body: stripNul(JSON.parse(text)) }
   } catch {
     return { ok: false, response: json({ error: "invalid_json", message: "The app sent something unreadable." }, 400) }
   }

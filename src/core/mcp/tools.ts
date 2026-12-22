@@ -1,5 +1,6 @@
 import { z } from "zod"
 import type { ActionDef } from "@/core/module"
+import { stripNul } from "@/lib/strip-nul"
 
 // MCP tools generated from the modules' typed actions (pure: unit-tested in
 // tools.test.ts; served by src/core/mcp/server.ts).
@@ -86,7 +87,7 @@ export function toolFor(source: ToolSource, action: string, def: ActionDef): Too
     destructive: def.kind === "write" && /^(delete|remove|archive|revoke|disable)/i.test(action),
     parse(args) {
       const raw = isObject ? (args ?? {}) : (args as { input?: unknown } | undefined)?.input
-      const parsed = def.input.safeParse(raw)
+      const parsed = def.input.safeParse(stripNul(raw))
       return parsed.success ? { success: true, data: parsed.data } : { success: false, error: firstIssue(parsed.error) }
     },
     run: (input) => def.handler(input),
