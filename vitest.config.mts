@@ -6,6 +6,7 @@ export default defineConfig({
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
   test: {
-    include: ["src/**/*.test.ts"],
+    // infra/cloudflare: the Email Worker (plain TS, run here with fetch mocked).
+    include: ["src/**/*.test.ts", "infra/cloudflare/**/*.test.ts"],
   },
 })

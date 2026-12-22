@@ -53,6 +53,9 @@ export const listInboxInput = z.object({
   limit: z.number().int().min(1).max(500).default(200),
 })
 
+/** A Files item attached to an inbox item (an emailed PDF, photo or invite). */
+export type InboxFile = { id: string; name: string; mime: string; size: number }
+
 export type InboxItem = {
   id: string
   text: string
@@ -62,6 +65,16 @@ export type InboxItem = {
   processedAs: InboxOutcome | null
   processedRef: string | null
   createdAt: string
+  files: InboxFile[]
+}
+
+/** How an item's origin is shown on its card ("" for the app itself). */
+export const sourceLabels: Record<InboxSource, string> = {
+  app: "",
+  share: "via share",
+  telegram: "via telegram",
+  api: "via api",
+  email: "📧 Email",
 }
 
 export type ProcessResult = { outcome: InboxOutcome; ref: string; href: string; title: string }

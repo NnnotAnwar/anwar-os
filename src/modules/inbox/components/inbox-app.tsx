@@ -12,6 +12,7 @@ import {
   ListChecks,
   Loader2Icon,
   NotebookPen,
+  Paperclip,
   Trash2,
 } from "@/components/icons"
 import {
@@ -29,8 +30,9 @@ import { isTyping, useAfterG } from "@/lib/keys"
 import { formatRelative } from "@/lib/time"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
+import { formatBytes } from "@/modules/files/lib/validation"
 import { hostOf } from "../lib/extract"
-import { outcomeLabels, outcomeModules, type InboxItem, type InboxOutcome } from "../schema"
+import { outcomeLabels, outcomeModules, sourceLabels, type InboxItem, type InboxOutcome } from "../schema"
 import { deleteInboxItem, processInboxItem, unprocessInboxItem, updateInboxItem } from "../server-actions"
 import { SortWithAIButton } from "./ai-sort"
 import { CaptureForm } from "./capture-sheet"
@@ -270,7 +272,7 @@ function Processor({
               </span>
               <span className="text-muted-foreground normal-case tracking-normal">
                 · {formatRelative(new Date(current.createdAt), nowDate, locale)}
-                {current.source !== "app" && ` · via ${current.source}`}
+                {sourceLabels[current.source] && ` · ${sourceLabels[current.source]}`}
               </span>
             </p>
             <label htmlFor="inbox-current" className="sr-only">
@@ -302,6 +304,23 @@ function Processor({
                 <span className="truncate">{hostOf(current.url)}</span>
                 <ExternalLink className="size-3 shrink-0 opacity-70" />
               </a>
+            )}
+            {current.files.length > 0 && (
+              // min-w-0: a long file name truncates instead of widening the page.
+              <ul aria-label="Attachments" className="flex min-w-0 flex-wrap gap-1.5">
+                {current.files.map((file) => (
+                  <li key={file.id} className="min-w-0 max-w-full">
+                    <Link
+                      href={`/app/files/file/${file.id}`}
+                      className="text-meta flex w-fit max-w-full items-center gap-1.5 rounded-lg bg-track px-2.5 py-1.5 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 max-md:min-h-11"
+                    >
+                      <Paperclip className="size-3.5 shrink-0 text-text-accent" />
+                      <span className="truncate">{file.name}</span>
+                      <span className="text-caption shrink-0 text-muted-foreground tabular-nums">{formatBytes(file.size)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             )}
           </article>
 

@@ -12,6 +12,7 @@ import {
   ListChecks,
   Loader2Icon,
   NotebookPen,
+  Paperclip,
   Trash2,
 } from "@/components/icons"
 import { haptic, useWebApp } from "@/components/telegram/web-app"
@@ -19,7 +20,7 @@ import { formatRelative } from "@/lib/time"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { hostOf } from "@/modules/inbox/lib/extract"
-import { outcomeLabels, outcomeModules, type InboxItem, type InboxOutcome } from "@/modules/inbox/schema"
+import { outcomeLabels, outcomeModules, sourceLabels, type InboxItem, type InboxOutcome } from "@/modules/inbox/schema"
 import { deleteInboxItem, processInboxItem, unprocessInboxItem } from "@/modules/inbox/server-actions"
 import { likelyOutcome, nextAfter, skipFrom, swipeThreshold, swipeVerdict } from "../_lib/triage"
 
@@ -259,7 +260,7 @@ export function InboxTriage({ items, total, now, locale }: { items: InboxItem[];
         </span>
         <span className="text-muted-foreground normal-case tracking-normal">
           · {formatRelative(new Date(current.createdAt), nowDate, locale)}
-          {current.source !== "app" && ` · via ${current.source}`}
+          {sourceLabels[current.source] && ` · ${sourceLabels[current.source]}`}
         </span>
       </p>
 
@@ -314,6 +315,13 @@ export function InboxTriage({ items, total, now, locale }: { items: InboxItem[];
               <span className="truncate">{hostOf(current.url)}</span>
               <ExternalLink className="size-3 shrink-0 opacity-70" />
             </a>
+          )}
+          {current.files.length > 0 && (
+            // Names only: the files open in the full app (Files), not inside Telegram.
+            <p className="text-meta flex min-w-0 items-center gap-1.5 text-muted-foreground">
+              <Paperclip className="size-3.5 shrink-0" />
+              <span className="truncate">{current.files.map((f) => f.name).join(", ")}</span>
+            </p>
           )}
         </article>
       </div>
