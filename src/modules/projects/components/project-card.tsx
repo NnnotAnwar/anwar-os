@@ -35,11 +35,11 @@ export function ProjectCard({ project, headingLevel = "h2" }: { project: PublicP
       <div className="grid gap-2 p-4">
         <div className="flex items-start justify-between gap-3">
           <Morph name={names.title}>
-            <Heading className="text-card-title w-fit">{project.title}</Heading>
+            <Heading className="text-card-title w-fit wrap-anywhere">{project.title}</Heading>
           </Morph>
           <ArrowUpRight className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-text-accent" />
         </div>
-        {project.summary && <p className="text-meta text-pretty text-muted-foreground">{project.summary}</p>}
+        {project.summary && <p className="text-meta text-pretty wrap-anywhere text-muted-foreground">{project.summary}</p>}
         <div className="flex flex-wrap items-center gap-1.5 pt-1">
           <StatusPill status={project.status} />
           {project.stack.slice(0, 4).map((tag) => (
