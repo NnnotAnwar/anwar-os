@@ -143,8 +143,11 @@ export function TasksApp({
   const drag = useDragReorder(flat.map((t) => t.id), commitOrder)
 
   // Deep links: ?task=<id> (⌘K search) opens its details; ?new=1 focuses quick add.
-  const deepLink = `${openTaskId ?? ""}|${openNew}`
-  const [lastDeepLink, setLastDeepLink] = useState("|false")
+  // Per visit (bfcacheId): the page stays alive, so "New task" from the + menu a
+  // second time (same ?new=1) did nothing.
+  const { bfcacheId } = router
+  const deepLink = `${bfcacheId}|${openTaskId ?? ""}|${openNew}`
+  const [lastDeepLink, setLastDeepLink] = useState("")
   if (lastDeepLink !== deepLink) {
     setLastDeepLink(deepLink)
     if (openTaskId) {

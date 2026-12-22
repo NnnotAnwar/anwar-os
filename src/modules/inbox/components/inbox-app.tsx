@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ComponentType } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { NAV_TAB } from "@/components/motion"
 import {
@@ -129,6 +130,20 @@ function Processor({
   const [busy, setBusy] = useState<Choice | null>(null)
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const afterG = useAfterG()
+
+  // Each visit's ?item= (⌘K) and ?capture=1 (the + menu) apply again: the page stays alive
+  // between visits, and a search-param change alone doesn't remount it, so the first
+  // visit's item stayed on screen and the capture field wasn't focused.
+  const { bfcacheId } = useRouter()
+  const visit = `${bfcacheId}|${focusItemId ?? ""}|${autoCapture}`
+  const [lastVisit, setLastVisit] = useState(visit)
+  if (lastVisit !== visit) {
+    setLastVisit(visit)
+    if (focusItemId) setCurrentId(focusItemId)
+  }
+  useEffect(() => {
+    if (autoCapture) document.getElementById("inbox-capture")?.focus()
+  }, [visit, autoCapture])
 
   const visible = items.filter((i) => !hidden.has(i.id))
   const current = visible.find((i) => i.id === currentId) ?? visible[0] ?? null
