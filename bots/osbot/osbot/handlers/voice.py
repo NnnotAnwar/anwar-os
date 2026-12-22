@@ -54,6 +54,12 @@ def _remember(chat_id: int, message_id: int, transcript: str) -> None:
         FULL_TEXT.popitem(last=False)
 
 
+def full_transcript(chat_id: int, message_id: int, shown: str) -> str:
+    """The whole transcript behind a "🎙 Heard" card while it is remembered, else what the card shows."""
+    full = FULL_TEXT.get((chat_id, message_id))
+    return full if full is not None and full.startswith(shown.removesuffix("…").rstrip()) else shown
+
+
 async def download(bot: Bot, file_id: str) -> bytes:
     """The recording's bytes (a seam for the tests)."""
     buffer = io.BytesIO()
@@ -130,9 +136,7 @@ async def ask_instead(callback: types.CallbackQuery, api: OsbotApi, asking: asyn
     card = accessible(callback)
     transcript = texts.voice_transcript(card.text) if card is not None else None
     if card is not None and transcript is not None:
-        full = FULL_TEXT.get((card.chat.id, card.message_id))
-        if full is not None and full.startswith(transcript.removesuffix("…").rstrip()):
-            transcript = full
+        transcript = full_transcript(card.chat.id, card.message_id, transcript)
     if card is None or transcript is None:
         await callback.answer(texts.GONE, show_alert=True)
         return

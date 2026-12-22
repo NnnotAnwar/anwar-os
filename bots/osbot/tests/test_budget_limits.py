@@ -167,3 +167,12 @@ async def test_the_app_starts_the_limits_loop(monkeypatch):
     assert started == [CHAT]
     stop.set()
     await asyncio.wait_for(task, 2)
+
+
+async def test_a_failing_ack_does_not_repeat_the_alert_every_minute():
+    api, bot = fake_api([FUN]), fake_bot()
+    api._request = AsyncMock(side_effect=[{"month": "2026-11", "items": [FUN], "url": URL}, RuntimeError("ack failed")] * 2)
+    delivered: set[str] = set()
+    assert await budget_limits.limits_once(bot, api, CHAT, delivered) == 1
+    assert await budget_limits.limits_once(bot, api, CHAT, delivered) == 0
+    assert bot.send_message.await_count == 1

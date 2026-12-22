@@ -205,3 +205,16 @@ def test_heard_text_fits_one_telegram_message():
     assert len(shown) < 4096
     assert texts.voice_transcript(shown.replace("<b>", "").replace("</b>", "")).endswith("…")
     assert texts.heard_text("short") == "<b>🎙 Heard</b>\nshort"
+
+
+async def test_saving_a_long_transcript_elsewhere_keeps_all_of_it(downloads: AsyncMock):
+    long = "word " * 1000 + "the end"
+    tg = voice_tg(long)
+    await tg.send(**voice_message())
+    shown = tg.session.of("SendMessage")[-2].text.replace("<b>", "").replace("</b>", "")
+    heard = bot_message(shown, message_id=HEARD_ID, reply_to=user_message("", message_id=1))
+    # ↩ Undo on the Inbox card, then 📝 Note: the note gets the whole transcript, not the card's start.
+    tg.api.capture.reset_mock()
+    tg.api.capture.return_value = SAVED
+    await tg.press("cap:note", message=bot_message(texts.removed_text(offer_again=True), reply_to=heard))
+    tg.api.capture.assert_awaited_once_with("note", long.strip(), None)

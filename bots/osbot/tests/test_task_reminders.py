@@ -173,3 +173,12 @@ def test_the_loop_and_the_buttons_share_one_memory():
     shared = TaskReminderMemory()
     dp = app.build_dispatcher(SimpleNamespace(), 42, task_reminders=shared)
     assert dp["task_reminders"] is shared
+
+
+async def test_a_failing_ack_does_not_repeat_the_card_every_minute():
+    fake = api()
+    fake.ack_task_reminders = AsyncMock(side_effect=ApiError(500, "error"))
+    bot, memory, delivered = FakeBot(), TaskReminderMemory(), set()
+    assert await task_reminders_once(bot, fake, 42, memory, NOW, delivered) == 1
+    assert await task_reminders_once(bot, fake, 42, memory, NOW, delivered) == 0
+    assert len(bot.sent) == 1

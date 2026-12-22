@@ -69,8 +69,13 @@ def alert_keyboard(url: str | None) -> InlineKeyboardMarkup | None:
 # --- loop --------------------------------------------------------------------------
 
 
-async def limits_once(bot: Any, api: OsbotApi, chat_id: int) -> int:
-    """Sends each new crossing as its own message, then acks its keys. Returns how many were sent."""
+async def limits_once(bot: Any, api: OsbotApi, chat_id: int, delivered: set[str] | None = None) -> int:
+    """Sends each new crossing as its own message, then acks its keys. Returns how many were sent.
+
+    `delivered` remembers the keys sent by this process, so a failing ack doesn't repeat a message
+    every minute until the bot restarts.
+    """
+    delivered = delivered if delivered is not None else set()
     try:
         data = await due(api)
     except Exception:
@@ -78,18 +83,23 @@ async def limits_once(bot: Any, api: OsbotApi, chat_id: int) -> int:
         return 0
     sent = 0
     for item in data.get("items") or []:
+        keys = [k for k in item.get("keys") or [item["key"]] if k not in delivered]
+        if not keys:
+            continue
         try:
             await send_card(bot, chat_id, alert_text(item), alert_keyboard(data.get("url")))
         except Exception:
             log.warning("could not send a budget limit alert", exc_info=True)
             continue  # not acked: retried next minute
+        delivered.update(keys)
         sent += 1
         try:
-            await ack(api, item.get("keys") or [item["key"]])
+            await ack(api, keys)
         except Exception:
             log.warning("could not ack a budget limit alert", exc_info=True)
     return sent
 
 
 def limits_task(bot: Any, api: OsbotApi, chat_id: int) -> asyncio.Task:
-    return asyncio.create_task(every_minute(lambda: limits_once(bot, api, chat_id), name="budget-limits"), name="budget-limits")
+    delivered: set[str] = set()
+    return asyncio.create_task(every_minute(lambda: limits_once(bot, api, chat_id, delivered), name="budget-limits"), name="budget-limits")

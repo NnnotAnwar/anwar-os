@@ -452,3 +452,12 @@ async def test_editing_with_the_same_content_is_fine(tg: Tg):
     tg.session.fail["EditMessageText"] = TelegramBadRequest(method=SendMessage(chat_id=1, text="x"), message="Bad Request: message is not modified")
     await tg.press("td:0")
     assert tg.toast().text is None  # answered normally, no error
+
+
+async def test_a_link_command_takes_an_address_without_https(tg: Tg):
+    # Telegram marks "react.dev/learn" as a link; the app adds https:// itself (as for an answer to the prompt).
+    text = "/link react.dev/learn great docs"
+    entities = [{"type": "bot_command", "offset": 0, "length": 5}, {"type": "url", "offset": 6, "length": 15}]
+    message = {"message_id": 1, "date": 1, "chat": {"id": OWNER, "type": "private"}, "from": {"id": OWNER, "is_bot": False, "first_name": "Anwar"}}
+    await tg.feed({"message": {**message, "text": text, "entities": entities}})
+    tg.api.capture.assert_awaited_once_with("link", "react.dev/learn great docs", "react.dev/learn")

@@ -11,7 +11,7 @@ import re
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from .fmt import day_label, esc, human_day, iso_day, parse_instant, plural, stamp, today_local, truncate
+from .fmt import day_label, esc, human_day, iso_day, local, parse_instant, plural, stamp, today_local, truncate
 
 # --- the bot itself -----------------------------------------------------------
 
@@ -259,7 +259,8 @@ def relative(start: datetime, now: datetime, *, all_day: bool = False) -> str:
     """"in 30 min", "in 2 h 15 min", "tomorrow", "now", "started 5 min ago"."""
     minutes = round((start - now).total_seconds() / 60)
     if all_day:
-        days = max(0, round(minutes / 1440))
+        # By the calendar, not by hours: "15 min before" an all-day event fires at 23:45 the day before.
+        days = max(0, (local(start).date() - local(now).date()).days)
         return "today" if days == 0 else "tomorrow" if days == 1 else f"in {days} days"
     if minutes < -1:
         return f"started {-minutes} min ago" if minutes > -60 else "started"
