@@ -46,6 +46,7 @@ from ..keyboards import (
 from ..targets import CaptureTargets
 from ..tg import accessible, edit, edit_markup, typing
 from .common import URL_RE, message_content, without_command
+from .voice import full_transcript
 
 log = logging.getLogger(__name__)
 
@@ -150,7 +151,9 @@ def _original(prompt: Any) -> tuple[str, str | None] | None:
     text, url = message_content(original)
     heard = texts.voice_transcript(text)  # a voice message's "🎙 Heard" (handlers/voice.py)
     if heard is not None:
-        return heard, url
+        # The card shows only the start of a long one: the whole of it while the bot remembers it.
+        chat = getattr(original, "chat", None)
+        return (full_transcript(chat.id, original.message_id, heard) if chat is not None else heard), url
     return without_command(text), url
 
 
