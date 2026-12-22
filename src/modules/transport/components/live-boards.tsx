@@ -99,6 +99,8 @@ export function LiveBoards({ initial, scope }: { initial: Boards; scope: "today"
 function BoardView({ board, now, timeZone, scope, children }: { board: StopBoard; now: Date; timeZone: string; scope: "today" | "page"; children?: React.ReactNode }) {
   const page = scope === "page"
   const departures = upcoming(board.departures, now, { limit: page ? 8 : 4 })
+  // One platform (the subtitle names it): no need to repeat it on every row.
+  const platforms = new Set(departures.map((d) => d.platform)).size > 1
   const fetched = board.fetchedAt ? Date.parse(board.fetchedAt) : null
   const stale = fetched !== null && now.getTime() - fetched > STALE_MS
   const headingId = `board-${board.id ?? board.title}-${scope}`
@@ -120,7 +122,7 @@ function BoardView({ board, now, timeZone, scope, children }: { board: StopBoard
       ) : (
         <ol className="grid" aria-label={`Next departures from ${board.title}`}>
           {departures.map((d) => (
-            <DepartureRow key={`${d.trip}-${d.stopId}`} d={d} now={now} timeZone={timeZone} page={page} />
+            <DepartureRow key={`${d.trip}-${d.stopId}`} d={d} now={now} timeZone={timeZone} page={page} platforms={platforms} />
           ))}
         </ol>
       )}
@@ -136,7 +138,7 @@ function BoardView({ board, now, timeZone, scope, children }: { board: StopBoard
   )
 }
 
-function DepartureRow({ d, now, timeZone, page }: { d: Departure; now: Date; timeZone: string; page: boolean }) {
+function DepartureRow({ d, now, timeZone, page, platforms }: { d: Departure; now: Date; timeZone: string; page: boolean; platforms: boolean }) {
   const delay = delayLabel(d.delay)
   const when = whenLabel(d.at, now, timeZone)
   const late = (d.delay ?? 0) > 0
@@ -144,7 +146,7 @@ function DepartureRow({ d, now, timeZone, page }: { d: Departure; now: Date; tim
     `${d.night ? "Night " : ""}${modeLabels[d.mode].toLowerCase()} ${d.line} to ${d.headsign}`,
     whenPhrase(d.at, now, timeZone),
     d.delay ? `${Math.abs(d.delay)} min ${d.delay > 0 ? "late" : "early"}` : "",
-    page && d.platform ? `platform ${d.platform}` : "",
+    page && platforms && d.platform ? `platform ${d.platform}` : "",
     page && d.wheelchair ? "step-free" : "",
     page && d.airCon ? "air-conditioned" : "",
   ]
@@ -158,9 +160,9 @@ function DepartureRow({ d, now, timeZone, page }: { d: Departure; now: Date; tim
         <LineBadge line={d.line} mode={d.mode} night={d.night} />
         <span className="grid min-w-0 flex-1">
           <span className="text-body truncate">{d.headsign}</span>
-          {page && (d.platform || d.wheelchair || d.airCon) && (
+          {page && ((platforms && d.platform) || d.wheelchair || d.airCon) && (
             <span className="text-caption flex items-center gap-1.5 text-muted-foreground">
-              {d.platform && <span>Platform {d.platform}</span>}
+              {platforms && d.platform && <span>Platform {d.platform}</span>}
               {d.wheelchair && <Wheelchair className="size-3.5" />}
               {d.airCon && <Snowflake className="size-3.5" />}
             </span>

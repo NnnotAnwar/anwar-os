@@ -133,6 +133,7 @@ function StopSearch({ onPick }: { onPick: (g: StopMatch) => void }) {
 }
 
 function StopForm({ group, stop, onChange, onDone }: { group: StopMatch; stop?: SavedStop; onChange?: () => void; onDone?: () => void }) {
+  const idBase = useId()
   const all = group.platforms.map((p) => p.id)
   const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set(stop ? stop.stopIds.filter((s) => all.includes(s)) : all))
   const [lines, setLines] = useState<ReadonlySet<string>>(() => new Set(stop?.lines ?? []))
@@ -212,8 +213,15 @@ function StopForm({ group, stop, onChange, onDone }: { group: StopMatch; stop?: 
                 checked ? "border-accent-500/50 bg-accent-500/5" : "border-field-border bg-field",
               )}
             >
-              <input type="checkbox" className="mt-1 size-4 shrink-0 accent-accent-500" checked={checked} onChange={() => setChosen((c) => toggle(c, p.id))} />
-              <span className="grid min-w-0 flex-1 gap-1">
+              <input
+                type="checkbox"
+                className="mt-1 size-4 shrink-0 accent-accent-500"
+                checked={checked}
+                onChange={() => setChosen((c) => toggle(c, p.id))}
+                aria-label={p.code ? `Platform ${p.code}` : "Platform"}
+                aria-describedby={`${idBase}-${p.id}`}
+              />
+              <span id={`${idBase}-${p.id}`} className="grid min-w-0 flex-1 gap-1">
                 <span className="text-body-strong">{p.code ? `Platform ${p.code}` : "Platform"}</span>
                 {preview === undefined && previews === null ? (
                   <span className="text-caption text-muted-foreground">Looking up what leaves from here…</span>
@@ -251,6 +259,7 @@ function StopForm({ group, stop, onChange, onDone }: { group: StopMatch; stop?: 
                   key={l.line}
                   type="button"
                   aria-pressed={on}
+                  aria-label={`Line ${l.line}`}
                   onClick={() => setLines((s) => toggle(s, l.line))}
                   className={cn(
                     "press flex min-h-11 items-center gap-1.5 rounded-lg border px-2 outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-9",
