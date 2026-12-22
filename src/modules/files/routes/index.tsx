@@ -75,7 +75,7 @@ async function FilesBody({ searchParams }: Pick<PageProps<"/app/files">, "search
         meta={count ? `${count} ${count === 1 ? "item" : "items"}` : undefined}
       />
       <div className="grid gap-4 md:grid-cols-[14rem_minmax(0,1fr)] md:gap-6">
-        <aside className="hidden md:block">
+        <aside aria-label="Folders" className="hidden md:block">
           <div className="glass sticky top-20 max-h-[calc(100svh-6rem)] overflow-y-auto rounded-xl p-2">
             <FolderTree folders={allFolders} currentId={folderId} openIds={openIds} />
           </div>

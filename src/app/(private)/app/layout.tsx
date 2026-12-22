@@ -9,6 +9,7 @@ import { OfflineBanner } from "@/components/offline/offline-banner"
 import { OfflineSync } from "@/components/offline/offline-sync"
 import { OutboxStatus } from "@/components/offline/outbox-status"
 import { ServiceWorker } from "@/components/pwa/service-worker"
+import { RadioGroupKeys } from "@/components/radio-group-keys"
 import { ThemeSync } from "@/components/theme/theme-sync"
 import { NavLink, TabLink } from "@/components/shell/nav-link"
 import { SearchIconTrigger, SearchTrigger } from "@/components/shell/search-trigger"
@@ -28,7 +29,14 @@ export const metadata = { title: { absolute: "Today · anwar.os", template: "%s 
 export default function AppLayout({ children }: LayoutProps<"/app">) {
   return (
     <div className="min-h-svh md:grid md:grid-cols-[16rem_minmax(0,1fr)]">
-      <aside className="app-sidebar glass sticky top-3 m-3 mr-0 hidden h-[calc(100svh-1.5rem)] flex-col rounded-xl px-3 py-4 md:flex">
+      {/* Past the sidebar's links to the page (same as the public site's). */}
+      <a
+        href="#main"
+        className="text-meta sr-only z-50 rounded-lg bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      >
+        Skip to content
+      </a>
+      <aside aria-label="Sidebar" className="app-sidebar glass sticky top-3 m-3 mr-0 hidden h-[calc(100svh-1.5rem)] flex-col rounded-xl px-3 py-4 md:flex">
         <div className="px-2.5 pb-6">
           <Wordmark />
         </div>
@@ -80,7 +88,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
             </div>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-3 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-6 md:pt-6 md:pb-12">
+        <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-3 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-6 md:pt-6 md:pb-12">
           <OfflineBanner />
           {children}
         </main>
@@ -99,6 +107,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
         <Shortcuts />
       </Suspense>
       <CaptureSheet />
+      <RadioGroupKeys />
       <ServiceWorker />
       <Suspense fallback={null}>
         <Offline />

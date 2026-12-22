@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import { RadioGroupKeys } from "@/components/radio-group-keys"
 import { Wordmark } from "@/components/shell/wordmark"
 import { AccountLink } from "@/components/site/account-link"
 import { SiteFooter } from "@/components/site/site-footer"
@@ -58,6 +59,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
       </main>
       <SiteFooter />
       <PageViewBeacon />
+      <RadioGroupKeys />
     </div>
   )
 }
