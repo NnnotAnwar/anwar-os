@@ -182,7 +182,9 @@ function PaperRow({
     })
   }
 
-  const full = item.files.length >= MAX_FILES_PER_ITEM
+  // Uploads still on their way count too, or a second pick runs past the limit.
+  const room = MAX_FILES_PER_ITEM - item.files.length - uploads.filter((u) => !u.error).length
+  const full = room <= 0
 
   return (
     <li id={`paper-${item.id}`} className={cn("flex scroll-mt-28 items-start gap-1 rounded-xl bg-field pr-1", skipped && "opacity-70")}>
@@ -297,8 +299,12 @@ function PaperRow({
               tabIndex={-1}
               aria-hidden
               onChange={(e) => {
-                const chosen = Array.from(e.target.files ?? []).slice(0, MAX_FILES_PER_ITEM - item.files.length)
+                const picked = Array.from(e.target.files ?? [])
+                const chosen = picked.slice(0, Math.max(0, room))
                 e.target.value = ""
+                if (chosen.length < picked.length) {
+                  toast.error(`A paper holds up to ${MAX_FILES_PER_ITEM} files: ${picked.length - chosen.length} left out.`)
+                }
                 for (const file of chosen) onUpload(file)
               }}
             />

@@ -5,7 +5,17 @@
 // `pnpm test:db`.
 import { randomBytes } from "node:crypto"
 import postgres from "postgres"
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
+
+// Object storage, for the upload steps: every object exists; removals are recorded.
+const bucket = vi.hoisted(() => ({ removed: [] as string[] }))
+vi.mock("@/modules/files/lib/s3", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/files/lib/s3")>()),
+  storageConfigured: () => true,
+  presignUpload: async () => "http://storage.test/upload",
+  statObject: async () => ({ size: 1234, mime: "application/pdf" }),
+  removeObjects: async (keys: string[]) => void bucket.removed.push(...keys),
+}))
 
 const { actions, TaxInputError } = await import("@/modules/tax/actions")
 const { search } = await import("@/modules/tax/search")
@@ -208,6 +218,22 @@ describe("tax actions (as a signed-in viewer)", () => {
     await expect(asAlice(() => actions.attachFiles.handler({ id: paper.id, fileIds: [many[20]!] }))).rejects.toThrow(/up to 20 files/)
     const after = (await asAlice(() => actions.getYear.handler({ year: 2032 })))!
     expect(after.items[1]!.files).toHaveLength(20)
+  })
+
+  it("an upload to a full paper fails without leaving the file behind in Files", async () => {
+    const { prepareUpload, confirmUpload } = await import("@/modules/tax/server-actions")
+    const paper = (await asAlice(() => actions.getYear.handler({ year: 2032 })))!.items[1]!
+    expect(paper.files).toHaveLength(20)
+    const name = `one-too-many-${marker}.pdf`
+    const prepared = await asAlice(() => prepareUpload({ year: 2032, name, size: 1234, type: "application/pdf" }))
+    if (!prepared.ok) throw new Error(prepared.error)
+    const confirmed = await asAlice(() =>
+      confirmUpload({ itemId: paper.id, key: prepared.value.key, name, folderId: prepared.value.folderId }),
+    )
+    expect(confirmed).toMatchObject({ ok: false, error: expect.stringMatching(/up to 20 files/) })
+    const [left] = await admin`select count(*)::int as n from files_files where owner_id = ${alice} and name = ${name}`
+    expect(left!.n).toBe(0)
+    expect(bucket.removed).toContain(prepared.value.key)
   })
 
   it("lists years, finds papers, never Bob's, and deletes a year", async () => {

@@ -188,7 +188,15 @@ export async function confirmTripUpload(input: unknown): Promise<Result<Attached
     input,
     async ({ tripId, attach, ...upload }) => {
       const file = await files.confirmUpload.handler(upload)
-      if (attach) await actions.attachFiles.handler({ id: tripId, fileIds: [file.id] })
+      if (attach) {
+        try {
+          await actions.attachFiles.handler({ id: tripId, fileIds: [file.id] })
+        } catch (error) {
+          // The upload shows as failed: don't leave the file behind in Files → Trips.
+          await files.deleteFile.handler({ id: file.id }).catch(() => undefined)
+          throw error
+        }
+      }
       return toAttached(file)
     },
     "The file uploaded but wasn't saved. Try again.",
