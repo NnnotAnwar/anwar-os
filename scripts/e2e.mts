@@ -52,6 +52,10 @@ const env: NodeJS.ProcessEnv = {
   // runs; for every other spec nothing listens there ("can't reach the agent").
   OPS_AGENT_URL: `http://127.0.0.1:${Number(process.env.E2E_OPS_AGENT_PORT ?? 3399)}`,
   OPS_AGENT_SECRET: randomBytes(32).toString("hex"),
+  // No Open-Meteo: nothing listens on this port, so the weather on Today, Trips
+  // and osbot's brief shows "unavailable" instead of calling the real API from
+  // every run (it answers CI's shared addresses with 429). src/modules/weather/lib/open-meteo.ts
+  OPEN_METEO_URL: `http://127.0.0.1:${Number(process.env.E2E_OPEN_METEO_PORT ?? 3398)}`,
   // No Claude: the assistant and receipt photos show their "add ANTHROPIC_API_KEY" state.
   ANTHROPIC_API_KEY: "",
   NEXT_TELEMETRY_DISABLED: "1",
