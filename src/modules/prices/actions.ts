@@ -1,5 +1,5 @@
 import "server-only"
-import { and, asc, count, desc, eq, inArray, lte, or, sql, type SQL } from "drizzle-orm"
+import { and, asc, count, desc, eq, inArray, lte, ne, or, sql, type SQL } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
@@ -284,6 +284,9 @@ export async function addWatch(input: z.infer<typeof createWatchInput> & { giftI
   if (!syntax.ok) throw new PricesInputError("That link can't be watched: use the shop's public product page.")
   if (input.alertMode === "target" && input.targetMinor === null) throw new PricesInputError("Set the target price, or alert on any drop.")
   const { id, duplicate, fresh } = await asViewer(async (tx) => {
+    // A gift idea whose link changed: its watch of the old link lets go of it
+    // (kept, stopped), or the new link could never be watched (one watch per idea).
+    if (input.giftId) await tx.update(w).set({ giftId: null, active: false }).where(and(eq(w.giftId, input.giftId), ne(w.url, url)))
     const [existing] = await tx.select().from(w).where(eq(w.url, url))
     if (existing) {
       if (input.giftId && existing.giftId && existing.giftId !== input.giftId) {

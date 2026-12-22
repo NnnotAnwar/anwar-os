@@ -342,6 +342,20 @@ describe("as the site owner: gift ideas and osbot", () => {
     expect(due.json.items.map((i: { id: string }) => i.id)).toContain(watch)
   })
 
+  it("a gift idea whose link changed watches the new link; the old watch is kept, stopped", async () => {
+    await asOwner(() => actions.unwatchGift.handler({ giftId: gift }))
+    const moved = shop("alza", "gift-moved")
+    await admin`update people_gifts set url = ${moved} where id = ${gift}`
+    pages.set(moved, page(659000))
+    const { watch: added } = await asOwner(() => actions.watchGift.handler({ giftId: gift, url: moved }))
+    expect(added).toMatchObject({ giftId: gift, active: true, url: moved, priceLabel: "6 590 Kč" })
+    const [old] = await admin`select gift_id, active from prices_watches where id = ${watch}`
+    expect(old).toEqual({ gift_id: null, active: false })
+    const states = await asOwner(() => actions.giftWatches.handler({ giftIds: [gift] }))
+    expect(states.map((s) => s.watchId)).toEqual([added.id])
+    watch = added.id
+  })
+
   it("unwatching a gift idea stops its watch; deleting the idea deletes it", async () => {
     await asOwner(() => actions.unwatchGift.handler({ giftId: gift }))
     const [state] = await asOwner(() => actions.giftWatches.handler({ giftIds: [gift] }))
