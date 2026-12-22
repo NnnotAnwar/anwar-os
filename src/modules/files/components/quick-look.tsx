@@ -113,11 +113,11 @@ export function QuickLook({
                 <Kbd>→</Kbd> browse · <Kbd>Space</Kbd> close
               </p>
               {/* A tab of its own: iOS shows every page of a PDF there, not only the first. */}
-              <a href={rawHref(file.id, "inline")} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "outline", size: "lg" }))}>
+              <a href={rawHref(file.id, "inline")} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "max-md:h-11")}>
                 <ArrowUpRight />
                 Open
               </a>
-              <a href={rawHref(file.id, "download")} className={cn(buttonVariants({ variant: "outline", size: "lg" }))}>
+              <a href={rawHref(file.id, "download")} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "max-md:h-11")}>
                 <Download />
                 Download
               </a>

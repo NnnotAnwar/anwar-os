@@ -10,6 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { removeWithUndo } from "@/lib/undo-toast"
+import { cn } from "@/lib/utils"
 import { folderHref, rawHref } from "../lib/links"
 import { normalizeTags, previewKind } from "../lib/validation"
 import type { FileItem } from "../schema"
@@ -99,12 +100,12 @@ export function FileDetails({ file }: { file: FileItem }) {
         </Button>
         {previewKind(file.mime) && (
           // A tab of its own: iOS shows every page of a PDF there, not only the first.
-          <a href={rawHref(file.id, "inline")} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline" })}>
+          <a href={rawHref(file.id, "inline")} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "outline" }), "max-md:h-11")}>
             <ArrowUpRight />
             Open
           </a>
         )}
-        <a href={rawHref(file.id, "download")} className={buttonVariants({ variant: "outline" })}>
+        <a href={rawHref(file.id, "download")} className={cn(buttonVariants({ variant: "outline" }), "max-md:h-11")}>
           <Download />
           Download
         </a>
