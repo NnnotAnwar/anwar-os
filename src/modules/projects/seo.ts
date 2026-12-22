@@ -8,6 +8,13 @@ import type { PublicProject } from "./schema"
 
 export const projectPath = (slug: string) => `/projects/${slug}`
 
+/**
+ * The case study's card route. Next names image routes inside a route group
+ * with a hash of the folder ("/(public)/projects/[slug]"), so the plain
+ * /projects/<slug>/opengraph-image 404s. seo.test.ts recomputes the hash.
+ */
+export const PROJECT_OG_IMAGE = "opengraph-image-1le12y"
+
 export function projectDescription(project: Pick<PublicProject, "title" | "summary">) {
   return project.summary || `${project.title} — a case study by Anwar.`
 }
@@ -27,7 +34,7 @@ export function projectJsonLd(project: PublicProject, siteUrl: string) {
   const url = new URL(projectPath(project.slug), siteUrl).toString()
   const image = project.coverUrl
     ? new URL(project.coverUrl, siteUrl).toString()
-    : new URL(`${projectPath(project.slug)}/opengraph-image`, siteUrl).toString()
+    : new URL(`${projectPath(project.slug)}/${PROJECT_OG_IMAGE}`, siteUrl).toString()
   return [
     caseStudyJsonLd({
       siteUrl,

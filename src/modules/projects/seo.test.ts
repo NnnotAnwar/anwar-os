@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
-import { projectJsonLd, projectMetadata } from "./seo"
+import { existsSync } from "node:fs"
+import { djb2Hash } from "next/dist/shared/lib/hash"
+import { PROJECT_OG_IMAGE, projectJsonLd, projectMetadata } from "./seo"
 import type { PublicProject } from "./schema"
 
 const project: PublicProject = {
@@ -64,6 +66,14 @@ describe("projectJsonLd", () => {
 
   it("uses the generated social card when there's no cover", () => {
     const [work] = projectJsonLd({ ...project, coverUrl: null }, "https://anwar.example/")
-    expect(work!.image).toBe("https://anwar.example/projects/shiftella/opengraph-image")
+    expect(work!.image).toBe("https://anwar.example/projects/shiftella/opengraph-image-1le12y")
+  })
+})
+
+describe("PROJECT_OG_IMAGE", () => {
+  // Next's rule for image routes in a route group: "opengraph-image-" + a hash of the folder.
+  it("names the route Next serves the card at", () => {
+    expect(existsSync("src/app/(public)/projects/[slug]/opengraph-image.tsx")).toBe(true)
+    expect(PROJECT_OG_IMAGE).toBe(`opengraph-image-${djb2Hash("/(public)/projects/[slug]").toString(36).slice(0, 6)}`)
   })
 })

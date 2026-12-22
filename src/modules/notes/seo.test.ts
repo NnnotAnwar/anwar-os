@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
-import { noteJsonLd, noteMetadata } from "./seo"
+import { existsSync } from "node:fs"
+import { djb2Hash } from "next/dist/shared/lib/hash"
+import { NOTE_OG_IMAGE, noteJsonLd, noteMetadata } from "./seo"
 import type { PublicNote } from "./schema"
 
 const note: PublicNote = {
@@ -46,9 +48,17 @@ describe("noteJsonLd", () => {
       datePublished: "2026-11-20T08:00:00.000Z",
       dateModified: "2026-11-22T09:30:00.000Z",
       author: { "@id": "https://anwar.example/#person" },
-      image: "https://anwar.example/writing/why-i-self-host/opengraph-image",
+      image: "https://anwar.example/writing/why-i-self-host/opengraph-image-9dpcjd",
       wordCount: 7,
     })
     expect(crumbs).toMatchObject({ "@type": "BreadcrumbList" })
+  })
+})
+
+describe("NOTE_OG_IMAGE", () => {
+  // Next's rule for image routes in a route group: "opengraph-image-" + a hash of the folder.
+  it("names the route Next serves the card at", () => {
+    expect(existsSync("src/app/(public)/writing/[slug]/opengraph-image.tsx")).toBe(true)
+    expect(NOTE_OG_IMAGE).toBe(`opengraph-image-${djb2Hash("/(public)/writing/[slug]").toString(36).slice(0, 6)}`)
   })
 })
