@@ -8,7 +8,7 @@ import { nextCookies } from "better-auth/next-js"
 import { twoFactor } from "better-auth/plugins"
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js"
 import * as schema from "@/db/schema"
-import { postgresRateLimitStorage } from "@/lib/rate-limit"
+import { consumeRateLimit, postgresRateLimitStorage, retryMessage, SIGN_IN_LIMITS } from "@/lib/rate-limit"
 import { safeNext } from "@/lib/safe-next"
 import { telegramBotsFromEnv, type TelegramBot } from "@/lib/telegram-init-data"
 import { telegramSignIn } from "@/lib/telegram-sign-in"
@@ -183,7 +183,17 @@ export function createAuth(db: PostgresJsDatabase<typeof schema>, env: AuthEnv) 
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
-        const body = ctx.body as { idToken?: unknown } | undefined
+        const body = ctx.body as { idToken?: unknown; email?: unknown } | undefined
+        // Better Auth limits /sign-in/email per address only; a guesser with many
+        // addresses also meets the per-account limit the sign-in form keeps
+        // (same key). Only for HTTP requests: the form's server action calls
+        // auth.api (no request) and has counted the attempt already.
+        if (ctx.path === "/sign-in/email" && ctx.request && env.rateLimit && typeof body?.email === "string") {
+          const { allowed, retryAfter } = await consumeRateLimit(db, `sign-in:account:${body.email.toLowerCase()}`, SIGN_IN_LIMITS.account)
+          if (!allowed) {
+            throw new APIError("TOO_MANY_REQUESTS", { code: "TOO_MANY_ATTEMPTS", message: retryMessage(retryAfter) })
+          }
+        }
         // ID-token sign-in (One Tap) would bypass the redirect flow and the 2FA
         // step enforced below; it isn't used here, so it's closed.
         if ((ctx.path === "/sign-in/social" || ctx.path === "/link-social") && body?.idToken) {
