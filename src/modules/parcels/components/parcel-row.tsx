@@ -37,7 +37,7 @@ export function ParcelRow({ parcel, today }: { parcel: Parcel; today: string }) 
         <StatusIcon status={parcel.status} tone={parcel.tone} />
         <span className="grid min-w-0 flex-1 gap-0.5">
           <span className="text-body-strong truncate">{parcel.title}</span>
-          <span className={cn("text-caption truncate", pickupSoon(parcel, today) ? "text-warning-text" : "text-muted-foreground")}>{line}</span>
+          <span className={cn("text-caption line-clamp-2", pickupSoon(parcel, today) ? "text-warning-text" : "text-muted-foreground")}>{line}</span>
           <span className="text-caption truncate text-muted-foreground tabular-nums">{where}</span>
         </span>
         <StatusChip label={parcel.statusLabel} tone={parcel.tone} className="max-sm:hidden" />

@@ -121,7 +121,7 @@ export function ParcelView({ parcel, checkedLabel }: { parcel: ParcelDetail; che
                 href={parcel.trackUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={cn(buttonVariants({ variant: parcel.auto ? "outline" : "default", size: "lg" }), actionButton)}
+                className={cn(buttonVariants({ variant: parcel.auto || parcel.status === "ready_for_pickup" ? "outline" : "default", size: "lg" }), actionButton)}
               >
                 <ArrowUpRight />
                 Track on {parcel.carrierLabel}
@@ -188,7 +188,7 @@ export function ParcelView({ parcel, checkedLabel }: { parcel: ParcelDetail; che
         </div>
       </section>
 
-      <History events={parcel.events} today={today} />
+      <History events={parcel.events} today={today} byHand={!parcel.source} />
     </article>
   )
 }
@@ -213,14 +213,16 @@ function TrackingNote({ parcel, checkedLabel }: { parcel: ParcelDetail; checkedL
   )
 }
 
-function History({ events, today }: { events: ParcelEvent[]; today: string }) {
+function History({ events, today, byHand }: { events: ParcelEvent[]; today: string; byHand: boolean }) {
   return (
     <section className="glass grid gap-3 rounded-xl p-4 md:p-6" aria-labelledby="history-title">
       <h2 id="history-title" className="text-card-title">
         History
       </h2>
       {events.length === 0 ? (
-        <p className="text-meta text-muted-foreground">Nothing yet. Carriers often show a parcel only once the sender hands it over.</p>
+        <p className="text-meta text-muted-foreground">
+          {byHand ? "Nothing yet. Arrived and Picked up show here when you mark them." : "Nothing yet. Carriers often show a parcel only once the sender hands it over."}
+        </p>
       ) : (
         <ol className="grid gap-0">
           {events.map((ev, i) => (
@@ -243,7 +245,7 @@ function History({ events, today }: { events: ParcelEvent[]; today: string }) {
           ))}
         </ol>
       )}
-      {events.length > 0 && <p className="text-caption text-muted-foreground">Days and times as the carrier gives them.</p>}
+      {events.some((ev) => ev.source === "carrier") && <p className="text-caption text-muted-foreground">Days and times as the carrier gives them.</p>}
     </section>
   )
 }

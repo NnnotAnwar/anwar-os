@@ -76,7 +76,7 @@ export function ParcelForm({ parcel, autoCarriers }: { parcel: ParcelDetail | nu
   const detectedHint = detected
     ? picked && picked !== detected.carrier
       ? `Looks like ${carrierLabels[detected.carrier]}, but you picked ${carrierLabels[picked]}.`
-      : `${carrierLabels[detected.carrier]}${detected.sure ? "" : " (a guess: change it if it's wrong)"}.`
+      : `Looks like ${carrierLabels[detected.carrier]}${detected.sure ? "" : " (a guess: change it below if it's wrong)"}.`
     : normalized.length >= 8 && !picked
       ? "Pick the carrier below: this number could be several."
       : undefined
@@ -142,7 +142,7 @@ export function ParcelForm({ parcel, autoCarriers }: { parcel: ParcelDetail | nu
         <fieldset className="grid gap-3 border-t border-hairline pt-4">
           <legend className="sr-only">Pickup</legend>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Pickup point (optional)" hint={auto ? "The carrier's replaces it when it gives one." : undefined}>
+            <Field label="Pickup point (optional)" hint={auto ? "The carrier's own replaces it when it gives one." : undefined}>
               {(id) => (
                 <Input
                   id={id}

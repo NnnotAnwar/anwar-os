@@ -100,9 +100,10 @@ export function toParcel(row: Row): Parcel {
   }
 }
 
-/** Ready for pickup first, then moving, waiting and problems; newest first within each. */
+/** Ready for pickup first (the nearest deadline first), then moving, waiting and problems; newest first within each. */
 export function byUrgency(a: Parcel, b: Parcel) {
-  return statusRank(a.status) - statusRank(b.status) || b.statusChangedAt.localeCompare(a.statusChangedAt)
+  const deadline = (x: Parcel) => (x.status === "ready_for_pickup" && x.pickupUntil) || "9999-12-31"
+  return statusRank(a.status) - statusRank(b.status) || deadline(a).localeCompare(deadline(b)) || b.statusChangedAt.localeCompare(a.statusChangedAt)
 }
 
 async function viewerToday() {
