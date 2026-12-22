@@ -46,6 +46,7 @@ import {
   type OpsResult,
   type ServicesResult,
 } from "./schema"
+import { readLogLines } from "./lib/logs"
 import { needsAttention } from "./lib/status"
 
 /** Container control is the site owner's alone, whatever RLS would allow. */
@@ -147,10 +148,11 @@ export const actions = {
     input: logsInput,
     handler: async ({ service, tail }): Promise<{ ok: true; lines: LogLine[] } | { ok: false; error: string }> => {
       await requireOwner()
-      const res = await agentRequest<{ lines: LogLine[] }>("GET", `${svcPath(service)}/logs?tail=${tail}`)
+      const res = await agentRequest<unknown>("GET", `${svcPath(service)}/logs?tail=${tail}`)
       if (!res.ok) return { ok: false, error: offlineMessage(res) }
       if (res.status !== 200) return { ok: false, error: isAgentError(res.data) ? res.data.message : "Couldn't read the logs." }
-      return { ok: true, lines: res.data.lines }
+      const lines = readLogLines(res.data)
+      return lines ? { ok: true, lines } : { ok: false, error: "Unexpected answer from the agent." }
     },
   }),
 
