@@ -361,3 +361,56 @@ describe("budget money flow", () => {
     expect(f.incomeMinor).toBeGreaterThanOrEqual(3000000)
   })
 })
+
+describe("budget refunds", () => {
+  const month = "2004-08"
+  let clothes = ""
+  let food = ""
+
+  beforeAll(async () => {
+    stubCnb()
+    await asAlice(() => actions.ensureSetup.handler({}))
+    const [czk] = await admin`
+      insert into budget_accounts (owner_id, name, currency, opening_balance_minor, opened_on)
+      values (${alice}, 'Refund CZK', 'CZK', 0, '2004-01-01') returning id`
+    const [eur] = await admin`
+      insert into budget_accounts (owner_id, name, currency, opening_balance_minor, opened_on)
+      values (${alice}, 'Refund EUR', 'EUR', 0, '2004-01-01') returning id`
+    const [made] = await admin`insert into budget_categories (owner_id, name, kind) values (${alice}, 'Refund clothes', 'expense') returning id`
+    clothes = made!.id
+    food = (await admin`select id from budget_categories where owner_id = ${alice} and name = 'Food' and kind = 'expense'`)[0]!.id
+    const salary = (await admin`select id from budget_categories where owner_id = ${alice} and name = 'Salary' and kind = 'income'`)[0]!.id
+    const add = (account: string, category: string, amount: number, day: string) =>
+      admin`
+        insert into budget_transactions (owner_id, account_id, category_id, amount_minor, occurred_on, note)
+        values (${alice}, ${account}, ${category}, ${amount}, ${day}, 'refund test')`
+    await add(czk!.id, salary, 1000000, "2004-08-02")
+    // Clothes: 2 000 spent, 500 back in CZK and 20 EUR (500 CZK) back: 1 000 net.
+    await add(czk!.id, clothes, -200000, "2004-08-02")
+    await add(czk!.id, clothes, 50000, "2004-08-05")
+    await add(eur!.id, clothes, 2000, "2004-08-06")
+    // Food: 300 back for something bought in July, nothing spent in August.
+    await add(czk!.id, food, 30000, "2004-08-09")
+    await asAlice(() => actions.setLimit.handler({ categoryId: clothes, amountMinor: 100000 }))
+    await asAlice(() => actions.setLimit.handler({ categoryId: food, amountMinor: 100000 }))
+  })
+
+  afterAll(async () => {
+    await admin`delete from budget_limits where owner_id = ${alice}`
+  })
+
+  it("takes refunds off their category's spending in the overview, the flow and limits", async () => {
+    const [o, f, l] = await asAlice(() =>
+      Promise.all([actions.overview.handler({ month }), actions.moneyFlow.handler({ month, details: true }), actions.limits.handler({ month })]),
+    )
+    expect(o.expenseMinor).toBe(100000)
+    // The salary, and Food's refund beyond what it spent this month.
+    expect(o.incomeMinor).toBe(1030000)
+    expect(o.spending.map((c) => [c.id, c.amountMinor])).toEqual([[clothes, 100000]])
+    expect([f.incomeMinor, f.expenseMinor]).toEqual([o.incomeMinor, o.expenseMinor])
+    expect(f.nodes.find((n) => n.categoryId === clothes)).toMatchObject({ column: 2, valueMinor: 100000 })
+    expect(f.nodes.find((n) => n.categoryId === food)).toMatchObject({ column: 0, valueMinor: 30000 })
+    expect(l.items.find((x) => x.categoryId === clothes)).toMatchObject({ spentMinor: 100000, percent: 100, status: "over" })
+    expect(l.items.find((x) => x.categoryId === food)).toMatchObject({ spentMinor: 0, leftMinor: 100000, status: "ok" })
+  })
+})

@@ -8,8 +8,9 @@
 // The rules, as on the overview:
 // - Transfers between own accounts are left out (they are neither income nor
 //   spending).
-// - A positive amount is money in, a negative one money out, whatever the
-//   category's kind (a refund is money in).
+// - A category's amounts net out, and the net's sign decides its side
+//   (lib/net.ts): a refund lowers its category's spending; one that got more
+//   back than it spent is money in. Uncategorised amounts count by their sign.
 // - Income rolls subcategories up into their top-level category; spending
 //   does too, and optionally splits again into subcategories in a fourth
 //   column.
@@ -26,6 +27,7 @@
 // in and out add up to its value exactly.
 
 import { FxTally, type FxNote, type RateBook } from "../fx/convert"
+import { netKey } from "./net"
 
 export type FlowCategory = { id: string; name: string; color: string | null }
 
@@ -161,8 +163,8 @@ function otherNode(id: string, column: FlowNode["column"], grouped: Bucket[]): F
 export function moneyFlow(rows: FlowRow[], options: FlowOptions): MoneyFlow {
   const { base, book, periodLabel, details = true, minShare = 0.025, maxPerColumn = 10 } = options
   const fx = new FxTally(book, base)
-  const income = new Map<string, Bucket>()
-  const expense = new Map<string, ExpenseBucket>()
+  // Signed nets per category and subcategory first (lib/net.ts), then each on its side.
+  const nets = new Map<string, ExpenseBucket>()
   const leftOut = new Map<string, FlowCurrencyLeftOut>()
 
   for (const row of rows) {
@@ -179,18 +181,31 @@ export function moneyFlow(rows: FlowRow[], options: FlowOptions): MoneyFlow {
     const top = row.parent ?? row.category
     const key = top?.id ?? NONE
     const make = () => ({ key, label: top?.name ?? UNCATEGORISED, color: top?.color ?? null, categoryId: top?.id ?? null, valueMinor: 0 })
-    if (row.amountMinor > 0) {
-      add(income, key, make, minor)
-      continue
-    }
-    const out = -minor
-    const bucket = add(expense, key, () => ({ ...make(), details: new Map<string, Bucket>(), hasSubcategories: false }), out)
+    const bucket = add(nets, netKey(top?.id ?? null, minor), () => ({ ...make(), details: new Map<string, Bucket>(), hasSubcategories: false }), minor)
     if (row.parent && row.category) {
       const sub = row.category
       bucket.hasSubcategories = true
-      add(bucket.details, sub.id, () => ({ key: sub.id, label: sub.name, color: sub.color ?? top?.color ?? null, categoryId: sub.id, valueMinor: 0 }), out)
+      add(bucket.details, sub.id, () => ({ key: sub.id, label: sub.name, color: sub.color ?? top?.color ?? null, categoryId: sub.id, valueMinor: 0 }), minor)
     } else {
-      add(bucket.details, NONE, () => ({ key: NONE, label: GENERAL, color: top?.color ?? null, categoryId: top?.id ?? null, valueMinor: 0 }), out)
+      add(bucket.details, NONE, () => ({ key: NONE, label: GENERAL, color: top?.color ?? null, categoryId: top?.id ?? null, valueMinor: 0 }), minor)
+    }
+  }
+
+  const income = new Map<string, Bucket>()
+  const expense = new Map<string, ExpenseBucket>()
+  for (const b of nets.values()) {
+    if (b.valueMinor > 0) {
+      income.set(b.key, { key: b.key, label: b.label, color: b.color, categoryId: b.categoryId, valueMinor: b.valueMinor })
+    } else if (b.valueMinor < 0) {
+      // Split into subcategories only when each of them nets to spending: a
+      // subcategory that got more back than it spent has no flow of its own.
+      const details = new Map<string, Bucket>()
+      let split = b.hasSubcategories
+      for (const d of b.details.values()) {
+        if (d.valueMinor > 0) split = false
+        else if (d.valueMinor < 0) details.set(d.key, { ...d, valueMinor: -d.valueMinor })
+      }
+      expense.set(b.key, { ...b, valueMinor: -b.valueMinor, details, hasSubcategories: split })
     }
   }
 

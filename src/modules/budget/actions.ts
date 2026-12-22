@@ -23,6 +23,7 @@ import { formatMonth, monthOf, monthRange, shiftMonth, todayIn } from "./lib/dat
 import { moneyFlow, type FlowRow } from "./lib/flow"
 import { limitStatus, monthPace, percentUsed } from "./lib/limits"
 import { savingsRate } from "./lib/money"
+import { netKey, splitNets } from "./lib/net"
 import { actualMonths, comparePlan, netWorthByMonth, projectPlan, type ComparisonRow } from "./lib/projection"
 import { defaultAccountId, parseQuickAdd } from "./lib/quick-add"
 import { dueDates } from "./lib/recurring"
@@ -239,29 +240,25 @@ async function readOverview(tx: Tx, month: string) {
   const base = await baseCurrency(tx)
   const { from, to } = monthRange(month)
 
-  const [totals, spending, foreign, accounts] = await Promise.all([
+  const [totals, nets, foreign, accounts] = await Promise.all([
     tx
-      .select({
-        income: sql<string>`coalesce(sum(${t.amountMinor}) filter (where ${t.amountMinor} > 0 and ${t.currency} = ${base}), 0)`,
-        expense: sql<string>`coalesce(-sum(${t.amountMinor}) filter (where ${t.amountMinor} < 0 and ${t.currency} = ${base}), 0)`,
-        count: sql<number>`count(*)::int`,
-      })
+      .select({ count: sql<number>`count(*)::int` })
       .from(t)
       .where(and(gte(t.occurredOn, from), lte(t.occurredOn, to), notTransfer)),
-    // Spending rolls subcategories up into their parent.
+    // Each category's net (lib/net.ts), subcategories rolled up into their
+    // parent; uncategorised money in and out apart.
     tx.execute<{ id: string | null; name: string | null; color: string | null; amount: string }>(sql`
       select coalesce(parent.id, cat.id) as id,
              coalesce(parent.name, cat.name) as name,
              coalesce(parent.color, cat.color) as color,
-             -sum(tr.amount_minor) as amount
+             sum(tr.amount_minor) as amount
       from budget_transactions tr
       left join budget_categories cat on cat.id = tr.category_id
       left join budget_categories parent on parent.id = cat.parent_id
       where tr.occurred_on between ${from} and ${to}
         and tr.transfer_id is null
-        and tr.amount_minor < 0
         and tr.currency = ${base}
-      group by 1, 2, 3`),
+      group by 1, 2, 3, case when tr.category_id is null then tr.amount_minor > 0 end`),
     // Other currencies one by one: each converts at its own day's rate.
     tx.execute<{ currency: string; day: string; amount: string; id: string | null; name: string | null; color: string | null }>(sql`
       select tr.currency, tr.occurred_on::text as day, tr.amount_minor as amount,
@@ -279,10 +276,8 @@ async function readOverview(tx: Tx, month: string) {
   const [sum] = totals
   return {
     base,
-    incomeMinor: Number(sum?.income ?? 0),
-    expenseMinor: Number(sum?.expense ?? 0),
     count: sum?.count ?? 0,
-    spending: spending.map((row) => ({ id: row.id, name: row.name, color: row.color, amountMinor: Number(row.amount) })),
+    nets: nets.map((row) => ({ id: row.id, name: row.name, color: row.color, amountMinor: Number(row.amount) })),
     foreign: foreign.map(
       (row): ForeignRow => ({ currency: row.currency, day: row.day, amount: Number(row.amount), categoryId: row.id, name: row.name, color: row.color }),
     ),
@@ -314,16 +309,15 @@ async function loadOverview(month: string, today: string): Promise<Overview> {
   const book = await rateBookFor([...raw.foreign.map((r) => ({ currency: r.currency, day: r.day })), ...accountNeeds(raw.accounts, base, today)], base)
   const fx = new FxTally(book, base)
 
-  let income = raw.incomeMinor
-  let expense = raw.expenseMinor
+  // Signed nets per category (lib/net.ts): a refund lowers its category's spending.
   const categories = new Map<string, CategoryTotal>()
-  const addSpending = (row: { id: string | null; name: string | null; color: string | null }, amountMinor: number) => {
-    const key = row.id ?? "none"
+  const addNet = (row: { id: string | null; name: string | null; color: string | null }, amountMinor: number) => {
+    const key = netKey(row.id, amountMinor)
     const current = categories.get(key)
     if (current) current.amountMinor += amountMinor
     else categories.set(key, { id: row.id, name: row.name ?? "Uncategorised", color: row.color, amountMinor })
   }
-  for (const row of raw.spending) addSpending(row, row.amountMinor)
+  for (const row of raw.nets) addNet(row, row.amountMinor)
 
   const converted = new Map<string, Overview["convertedCurrencies"][number]>()
   const unconverted = new Map<string, Overview["otherCurrencies"][number]>()
@@ -338,18 +332,17 @@ async function loadOverview(month: string, today: string): Promise<Overview> {
     }
     const sum = converted.get(row.currency) ?? { currency: row.currency, incomeMinor: 0, expenseMinor: 0, baseIncomeMinor: 0, baseExpenseMinor: 0 }
     if (row.amount > 0) {
-      income += minor
       sum.incomeMinor += row.amount
       sum.baseIncomeMinor += minor
     } else {
-      expense -= minor
       sum.expenseMinor -= row.amount
       sum.baseExpenseMinor -= minor
-      addSpending({ id: row.categoryId, name: row.name, color: row.color }, -minor)
     }
+    addNet({ id: row.categoryId, name: row.name, color: row.color }, minor)
     converted.set(row.currency, sum)
   }
 
+  const { spending, incomeMinor: income, expenseMinor: expense } = splitNets(categories.values())
   const byCurrency = (x: { currency: string }, y: { currency: string }) => x.currency.localeCompare(y.currency)
   return {
     month,
@@ -359,7 +352,7 @@ async function loadOverview(month: string, today: string): Promise<Overview> {
     expenseMinor: expense,
     netMinor: income - expense,
     savingsRate: savingsRate(income, expense),
-    spending: [...categories.values()].filter((c) => c.amountMinor !== 0).sort((x, y) => y.amountMinor - x.amountMinor),
+    spending: spending.sort((x, y) => y.amountMinor - x.amountMinor),
     otherCurrencies: [...unconverted.values()].sort(byCurrency),
     convertedCurrencies: [...converted.values()].sort(byCurrency),
     fx: fx.note(),
@@ -427,8 +420,9 @@ async function loadMoneyFlow(period: MoneyFlowPeriod, details: boolean, today: s
 /**
  * Every top-level expense category with its limit (if any), this month's
  * spending (subcategories rolled up, in the base currency with other
- * currencies converted at each day's ČNB rate, transfers left out, like the
- * overview) and its average over the three full months before `month`.
+ * currencies converted at each day's ČNB rate, transfers left out, refunds
+ * taken off, never below zero: like the overview, lib/net.ts) and its average
+ * over the three full months before `month`.
  */
 async function loadLimits(month: string, today: string): Promise<LimitsData> {
   const { from, to } = monthRange(month)
@@ -456,8 +450,8 @@ async function loadLimits(month: string, today: string): Promise<LimitsData> {
   const items: CategoryLimit[] = []
   const withoutLimit: LimitsData["withoutLimit"] = []
   for (const row of rows) {
-    const spentMinor = Number(row.spent) + (extra.get(row.id)?.spent ?? 0)
-    const averageMinor = Math.round((Number(row.earlier) + (extra.get(row.id)?.earlier ?? 0)) / 3)
+    const spentMinor = Math.max(0, Number(row.spent) + (extra.get(row.id)?.spent ?? 0))
+    const averageMinor = Math.max(0, Math.round((Number(row.earlier) + (extra.get(row.id)?.earlier ?? 0)) / 3))
     if (row.limit_minor === null) {
       withoutLimit.push({ categoryId: row.id, name: row.name, color: row.color, averageMinor })
       continue
@@ -481,7 +475,7 @@ async function loadLimits(month: string, today: string): Promise<LimitsData> {
   return { month, today, baseCurrency: base, items, withoutLimit, fx: fx.note() }
 }
 
-/** Categorised spending in other currencies between two days, by top-level category. */
+/** Categorised money in other currencies between two days (spending and its refunds), by top-level category. */
 async function readForeignSpending(tx: Tx, base: string, from: string, to: string) {
   const rows = await tx.execute<{ category_id: string; currency: string; day: string; amount: string }>(sql`
     select coalesce(cat.parent_id, cat.id) as category_id, tr.currency, tr.occurred_on::text as day, tr.amount_minor as amount
@@ -489,7 +483,6 @@ async function readForeignSpending(tx: Tx, base: string, from: string, to: strin
     join budget_categories cat on cat.id = tr.category_id
     where tr.occurred_on between ${from} and ${to}
       and tr.transfer_id is null
-      and tr.amount_minor < 0
       and tr.currency <> ${base}`)
   return rows.map((r) => ({ categoryId: r.category_id, currency: r.currency, day: r.day, amount: Number(r.amount) }))
 }
@@ -504,7 +497,6 @@ async function readLimitRows(tx: Tx, base: string, from: string, to: string, avg
       join budget_categories cat on cat.id = tr.category_id
       where tr.occurred_on between ${avgFrom} and ${to}
         and tr.transfer_id is null
-        and tr.amount_minor < 0
         and tr.currency = ${base}
       group by 1
     )
