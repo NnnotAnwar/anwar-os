@@ -43,7 +43,7 @@ export function HabitDetailView({ detail, locale }: { detail: HabitDetail; local
         description: "Its history is kept.",
         action: {
           label: "Undo",
-          onClick: () => void archiveHabit({ id: habit.id, archived: false }).then((undone) => !undone.ok && toast.error(undone.error)),
+          onClick: () => void safeAction(() => archiveHabit({ id: habit.id, archived: false })).then((undone) => !undone.ok && toast.error(undone.error)),
         },
       })
     })

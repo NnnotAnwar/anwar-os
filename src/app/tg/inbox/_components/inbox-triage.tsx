@@ -16,6 +16,7 @@ import {
   Trash2,
 } from "@/components/icons"
 import { haptic, useWebApp } from "@/components/telegram/web-app"
+import { safeAction } from "@/lib/optimistic"
 import { formatRelative } from "@/lib/time"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
@@ -157,7 +158,13 @@ export function InboxTriage({ items, total, now, locale }: { items: InboxItem[];
         onClick: () => {
           setHide(item.id, false)
           setCurrentId(item.id)
-          void unprocessInboxItem({ id: item.id }).then((r) => !r.ok && toast.error(r.error))
+          void safeAction(() => unprocessInboxItem({ id: item.id })).then((r) => {
+            if (r.ok) return
+            // Still processed: it leaves the queue again instead of waiting there as if sorted out.
+            setHide(item.id, true)
+            setCurrentId(next)
+            toast.error(r.error)
+          })
         },
       },
     })

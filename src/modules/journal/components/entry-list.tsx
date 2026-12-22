@@ -36,7 +36,7 @@ export function EntryList({ entries, year, dayHref }: { entries: JournalEntry[];
         action: {
           label: "Undo",
           onClick: () =>
-            void saveJournalEntry({ day: entry.day, mood: entry.mood, text: entry.text }).then((r) => {
+            void safeAction(() => saveJournalEntry({ day: entry.day, mood: entry.mood, text: entry.text })).then((r) => {
               if (!r.ok) toast.error(r.error)
               setHidden((h) => {
                 const next = new Set(h)

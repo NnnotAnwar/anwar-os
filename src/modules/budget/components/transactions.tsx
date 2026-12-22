@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { isTyping, useAfterG } from "@/lib/keys"
 import { captureOrQueue } from "@/lib/offline/client"
-import { safeAction } from "@/lib/optimistic"
+import { reportFailure, safeAction } from "@/lib/optimistic"
 import { formatTags, parseTags } from "@/lib/tags"
 import { formatDay } from "../lib/dates"
 import { amountToInput, formatMoney, parseAmount } from "../lib/money"
@@ -91,7 +91,7 @@ export function QuickAdd({
         description: `${tx.accountName} · ${formatDay(tx.occurredOn, locale)}`,
         action: {
           label: "Undo",
-          onClick: () => void deleteTransactions({ ids: [tx.id] }),
+          onClick: () => void safeAction(() => deleteTransactions({ ids: [tx.id] })).then(reportFailure),
         },
       })
     })

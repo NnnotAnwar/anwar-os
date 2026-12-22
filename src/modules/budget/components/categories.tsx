@@ -5,7 +5,7 @@ import { toast } from "sonner"
 import { Check, Plus, Trash2 } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { safeAction } from "@/lib/optimistic"
+import { reportFailure, safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { categoryColorNames, colorClass, colorLabels } from "../lib/colors"
@@ -28,7 +28,7 @@ export function CategoriesBoard({ categories }: { categories: Category[] }) {
       const result = await safeAction(() => archiveCategory({ id: category.id, archived: value }))
       if (!result.ok) return void toast.error(result.error)
       toast.success(value ? `${category.name} archived` : `${category.name} is back`, {
-        action: { label: "Undo", onClick: () => start(() => void archiveCategory({ id: category.id, archived: !value })) },
+        action: { label: "Undo", onClick: () => start(async () => reportFailure(await safeAction(() => archiveCategory({ id: category.id, archived: !value })))) },
       })
     })
   }

@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Kbd } from "@/components/ui/kbd"
 import { isTyping, useAfterG } from "@/lib/keys"
+import { safeAction } from "@/lib/optimistic"
 import { formatRelative } from "@/lib/time"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
@@ -210,7 +211,7 @@ function Processor({
         onClick: () => {
           setHide(item.id, false)
           setCurrentId(item.id)
-          void unprocessInboxItem({ id: item.id }).then((r) => {
+          void safeAction(() => unprocessInboxItem({ id: item.id })).then((r) => {
             if (r.ok) return
             // Still processed: it leaves the queue again instead of waiting there as if sorted out.
             setHide(item.id, true)
@@ -419,7 +420,7 @@ function Processed({ items, now, locale }: { items: InboxItem[]; now: string; lo
   function putBack(item: InboxItem) {
     const outcome = item.processedAs!
     setHidden((prev) => new Set(prev).add(item.id))
-    void unprocessInboxItem({ id: item.id }).then((r) => {
+    void safeAction(() => unprocessInboxItem({ id: item.id })).then((r) => {
       if (r.ok) toast.success(`Back in the inbox${item.processedRef ? ` — the ${outcomeLabels[outcome].toLowerCase()} was removed` : ""}`)
       else {
         setHidden((prev) => {

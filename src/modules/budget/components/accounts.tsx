@@ -8,7 +8,7 @@ import { Bank, Inbox, PiggyBank, Plus, Trash2, TrendingUp, Wallet } from "@/comp
 import { NAV_FORWARD } from "@/components/motion"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { safeAction } from "@/lib/optimistic"
+import { reportFailure, safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { FX_SOURCE, type FxNote } from "../fx/convert"
@@ -48,7 +48,7 @@ export function AccountsBoard({ accounts, locale, today, openNew }: { accounts: 
       const result = await safeAction(() => archiveAccount({ id: account.id, archived: value }))
       if (!result.ok) return void toast.error(result.error)
       toast.success(value ? `${account.name} archived` : `${account.name} is back`, {
-        action: { label: "Undo", onClick: () => start(() => void archiveAccount({ id: account.id, archived: !value })) },
+        action: { label: "Undo", onClick: () => start(async () => reportFailure(await safeAction(() => archiveAccount({ id: account.id, archived: !value })))) },
       })
     })
   }

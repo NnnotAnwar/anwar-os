@@ -113,7 +113,7 @@ export function ImportWizard({ accounts, locale }: { accounts: AccountOption[]; 
           ? {
               label: "Undo",
               onClick: () =>
-                void deleteTransactions({ ids }).then((r) => (r.ok ? toast.success("Import undone") : toast.error(r.error))),
+                void safeAction(() => deleteTransactions({ ids })).then((r) => (r.ok ? toast.success("Import undone") : toast.error(r.error))),
             }
           : undefined,
       })

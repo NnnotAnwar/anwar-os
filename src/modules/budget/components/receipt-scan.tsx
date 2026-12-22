@@ -6,7 +6,7 @@ import { Camera, Loader2Icon, WarningCircle } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { resizeImage } from "@/lib/image-resize"
-import { safeAction } from "@/lib/optimistic"
+import { reportFailure, safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { formatDay } from "../lib/dates"
 import { amountToInput, formatMoney, parseAmount } from "../lib/money"
@@ -141,7 +141,7 @@ function ReceiptForm({
       const what = [categories.find((c) => c.id === categoryId)?.name ?? "Uncategorised", note.trim()].filter(Boolean).join(" · ")
       toast.success(`${formatMoney(-parsed.minor, currency, locale, { signed: true })} ${what}`, {
         description: formatDay(occurredOn, locale),
-        action: { label: "Undo", onClick: () => void deleteTransactions({ ids: [id] }) },
+        action: { label: "Undo", onClick: () => void safeAction(() => deleteTransactions({ ids: [id] })).then(reportFailure) },
       })
       onDone()
     })

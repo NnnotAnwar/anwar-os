@@ -6,6 +6,7 @@ import { fieldClass } from "@/components/editor-fields"
 import { LinkIcon, Loader2Icon, Sparkle, WarningCircle } from "@/components/icons"
 import { Sheet } from "@/components/sheet"
 import { Button } from "@/components/ui/button"
+import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
 import { composeText, destinationLabels, fallbackTitle, sortDestinations, type SortDestination, type SortProposal } from "../lib/ai-sort"
 import { hostOf } from "../lib/extract"
@@ -138,7 +139,7 @@ function Review({ proposal, items, onDone }: { proposal: SortProposal; items: In
           description: `To ${places}.`,
           action: {
             label: "Undo",
-            onClick: () => void undoInboxSort({ ids: doneIds }).then((r) => (r.ok ? toast.success("Back in the inbox") : toast.error(r.error))),
+            onClick: () => void safeAction(() => undoInboxSort({ ids: doneIds })).then((r) => (r.ok ? toast.success("Back in the inbox") : toast.error(r.error))),
           },
         })
       }

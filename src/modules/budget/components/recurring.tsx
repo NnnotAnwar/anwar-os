@@ -6,7 +6,7 @@ import { Pause, Play, Plus, Repeat, Trash2 } from "@/components/icons"
 import { Toggle } from "@/components/editor-fields"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { safeAction } from "@/lib/optimistic"
+import { reportFailure, safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { formatDay } from "../lib/dates"
@@ -45,7 +45,7 @@ export function RecurringBoard({
       const result = await safeAction(() => setRecurringActive({ id: item.id, active }))
       if (!result.ok) return void toast.error(result.error)
       toast.success(active ? `${item.note} resumed` : `${item.note} paused`, {
-        action: { label: "Undo", onClick: () => start(() => void setRecurringActive({ id: item.id, active: !active })) },
+        action: { label: "Undo", onClick: () => start(async () => reportFailure(await safeAction(() => setRecurringActive({ id: item.id, active: !active })))) },
       })
     })
   }

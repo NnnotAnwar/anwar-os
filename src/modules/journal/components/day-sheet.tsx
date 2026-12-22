@@ -58,7 +58,7 @@ export function DaySheet({
                       ? {
                           label: "Undo",
                           onClick: () =>
-                            void saveJournalEntry({ day, mood: previous.mood, text: previous.text }).then((undone) => !undone.ok && toast.error(undone.error)),
+                            void safeAction(() => saveJournalEntry({ day, mood: previous.mood, text: previous.text })).then((undone) => !undone.ok && toast.error(undone.error)),
                         }
                       : undefined,
                   })
