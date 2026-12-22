@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { useAutosave } from "@/lib/use-autosave"
 import { cn } from "@/lib/utils"
+import { followEntries } from "../lib/follow-entries"
 import { entryKinds, type Cv, type CvContact, type EntryKind, type Profile } from "../schema"
 import { deleteCvEntry, reorderCvEntries, saveCvEntry, saveCvProfile } from "../server-actions"
 import { CvPreviewContext, CvPreviewStore, usePreviewCv, usePreviewStore } from "./cv-preview-store"
@@ -26,6 +27,13 @@ export function CvEditor({ cv, timezone, locale }: { cv: Cv } & Ctx) {
   // An import replaces the whole CV on screen: the editor remounts with the fresh one.
   const [current, setCurrent] = useState({ cv, version: 0 })
   const [importing, setImporting] = useState(false)
+  // A newer copy from the server (the page refreshed) goes down without a
+  // remount: each card takes it over unless it has unsaved typing.
+  const [seen, setSeen] = useState(cv)
+  if (cv !== seen) {
+    setSeen(cv)
+    setCurrent((c) => ({ cv, version: c.version }))
+  }
   return (
     <>
       <EditorBody key={current.version} cv={current.cv} ctx={{ timezone, locale }} onImport={() => setImporting(true)} />
@@ -137,6 +145,9 @@ function ProfileCard({ profile, ctx }: { profile: Profile | null; ctx: Ctx }) {
       isPublic: profile?.isPublic ?? false,
     },
     initialSavedAt: profile?.updatedAt ?? null,
+    onFollow: () => {
+      exists.current = true
+    },
     // A blank, unpublished profile has nothing to save. Without this, leaving (or an
     // import remounting the editor) would save the empty form over what's there.
     validate: (v) =>
@@ -384,6 +395,14 @@ function EntrySection({ kind, entries, ctx }: { kind: EntryKind; entries: Entry[
   const [items, setItems] = useState<Item[]>(() =>
     entries.map((e) => ({ key: e.id, id: e.id, initial: toValues(def, e), updatedAt: e.updatedAt })),
   )
+  // A newer server copy of a row reaches it as its saved values; the row takes
+  // them over unless it has unsaved typing (useAutosave). Rows added or
+  // removed elsewhere show on the next visit (the page starts fresh then).
+  const [seenEntries, setSeenEntries] = useState(entries)
+  if (entries !== seenEntries) {
+    setSeenEntries(entries)
+    setItems((prev) => followEntries(prev, entries, (e) => toValues(def, e)))
+  }
   const [, startTransition] = useTransition()
   const [drag, setDrag] = useState<Drag | null>(null)
   const [announcement, setAnnouncement] = useState("")
