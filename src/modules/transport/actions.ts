@@ -252,7 +252,8 @@ export const actions = {
       "Saves a stop (or edits one, with id): name and platform ids from searchStops (all of a stop's platforms, or the ones going the owner's way), optional label like 'Home → work', optional lines filter, optional Today window showFrom/showUntil ('06:00'–'10:00').",
     kind: "write",
     input: saveStopInput,
-    handler: async (input) => save(input),
+    // Parsed here too: a direct call (tests, other modules) gets the same defaults and checks.
+    handler: async (input) => save(saveStopInput.parse(input)),
   }),
 
   removeStop: defineAction({
@@ -291,9 +292,10 @@ export const actions = {
     kind: "read",
     input: z.object({}),
     handler: async (): Promise<BriefTransport> => {
+      if (!transportEnabled()) return null
       const viewer = await requireViewer()
       const stops = await asViewer(readStops)
-      if (!transportEnabled() || stops.length === 0) return null
+      if (stops.length === 0) return null
       const now = new Date()
       const minute = minuteOfDay(now, viewer.timezone)
       const stop = stops.find((s) => inWindow(windowOf(s), minute)) ?? stops[0]!
