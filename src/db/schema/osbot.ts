@@ -88,6 +88,7 @@ export const osbotDeliveryKinds = [
   "people-nudge",
   "maintenance",
   "trip",
+  "parcel",
 ] as const
 export type OsbotDeliveryKind = (typeof osbotDeliveryKinds)[number]
 
@@ -108,6 +109,7 @@ export type OsbotDeliveryKind = (typeof osbotDeliveryKinds)[number]
  * "people-nudge" = People's weekly "you haven't been in touch with…" card (key = the week's Monday).
  * "maintenance" = a maintenance reminder (key `<item id>:<due on>:<window|due|snooze-<date>>`).
  * "trip" = the evening before a trip leaves (key `<trip id>:<starts on>`).
+ * "parcel" = a parcel's status changed (key `<parcel id>:<status>`): once per status.
  * Pruned after 60 days ("document" rows after 800, longer than any reminder offset; "maintenance" after 400).
  */
 export const osbotDeliveries = pgTable(
