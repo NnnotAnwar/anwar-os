@@ -180,8 +180,10 @@ export function UploadPanel({ uploads, onClear }: { uploads: Upload[]; onClear: 
   const finished = uploads.every((u) => u.status === "done" || u.status === "error")
   const done = uploads.filter((u) => u.status === "done").length
   const failed = uploads.filter((u) => u.status === "error").length
-  const total = uploads.reduce((a, u) => a + u.size, 0)
-  const loaded = uploads.reduce((a, u) => a + (u.status === "done" ? u.size : u.loaded), 0)
+  // Failed files (too big, refused) never arrive: leave them out of the count and the bar.
+  const going = uploads.filter((u) => u.status !== "error")
+  const total = going.reduce((a, u) => a + u.size, 0)
+  const loaded = going.reduce((a, u) => a + (u.status === "done" ? u.size : u.loaded), 0)
   const overall = total ? Math.round((loaded / total) * 100) : 100
   return (
     <section
@@ -201,7 +203,7 @@ export function UploadPanel({ uploads, onClear }: { uploads: Upload[]; onClear: 
               ? failed
                 ? `${done} uploaded, ${failed} failed`
                 : `${done} ${done === 1 ? "file" : "files"} uploaded`
-              : `Uploading ${Math.min(done + 1, uploads.length)} of ${uploads.length} · ${overall}%`}
+              : `Uploading ${Math.min(done + 1, going.length)} of ${going.length} · ${overall}%`}
           </span>
         </button>
         {finished && (
@@ -211,11 +213,11 @@ export function UploadPanel({ uploads, onClear }: { uploads: Upload[]; onClear: 
         )}
       </header>
       {collapsed ? null : (
-      <ul className="grid max-h-56 gap-2 overflow-y-auto" aria-live="polite">
+      <ul className="grid max-h-56 grid-cols-1 gap-2 overflow-y-auto" aria-live="polite">
         {uploads.map((u) => {
           const pct = u.size ? Math.round((u.loaded / u.size) * 100) : 100
           return (
-            <li key={u.id} className="grid gap-1">
+            <li key={u.id} className="grid min-w-0 grid-cols-1 gap-1">
               <div className="flex items-center gap-2">
                 {u.status === "done" ? (
                   <Check className="size-3.5 shrink-0 text-text-accent" aria-label="Uploaded" />
@@ -238,7 +240,7 @@ export function UploadPanel({ uploads, onClear }: { uploads: Upload[]; onClear: 
                 </span>
               </div>
               {u.status === "error" ? (
-                <p className="text-caption pl-5.5 text-destructive">{u.error}</p>
+                <p className="text-caption pl-5.5 wrap-anywhere text-destructive">{u.error}</p>
               ) : (
                 u.status !== "done" && (
                   <div

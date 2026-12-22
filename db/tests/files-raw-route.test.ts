@@ -42,3 +42,18 @@ describe("GET /app/files/file/<id>/raw", () => {
     expect(response.status).toBe(404)
   })
 })
+
+describe("Files server actions", () => {
+  it("refuse a role without Files: no presigned upload, no folders, no deletes", async () => {
+    const files = await import("@/modules/files/server-actions")
+    const viewer = (await loadViewer(bob))!
+    const refused = { ok: false, error: "Files isn't available on this account." }
+    await actAs(viewer, async () => {
+      expect(await files.prepareUpload({ name: "big.zip", size: 1000, type: "application/zip", folderId: null })).toEqual(refused)
+      expect(await files.createFolder({ name: "Mine", parentId: null })).toEqual(refused)
+      expect(await files.deleteFile({ id: fileId })).toEqual(refused)
+    })
+    const [row] = await admin`select count(*)::int as n from files_files where id = ${fileId}`
+    expect(row!.n).toBe(1)
+  })
+})

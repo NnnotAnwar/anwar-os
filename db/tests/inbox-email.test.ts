@@ -304,6 +304,11 @@ describe("attachments", () => {
     }
     expect(Buffer.from(bucket.objects.get(files[0]!.storage_key)!.bytes).toString()).toBe(`%PDF-1.7\nhello ${run}\n`)
 
+    // Queued for reading like an upload, so search finds them by their text.
+    const [{ queued }] = await admin<{ queued: number }[]>`
+      select count(*)::int as queued from files_text t join inbox_files l on l.file_id = t.file_id where l.item_id = ${json.id}`
+    expect(queued).toBe(2)
+
     const text = (await itemRow(json.id))!.text
     expect(text).toContain("📎 Not saved: archive.zip")
     expect(text).toContain("📎 Not saved: fake.pdf")

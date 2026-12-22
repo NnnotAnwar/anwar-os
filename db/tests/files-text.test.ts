@@ -20,6 +20,7 @@ vi.mock("@/modules/files/lib/s3", async (importOriginal) => ({
     return o ? { size: o.bytes.byteLength, mime: o.mime } : null
   },
   getObjectBytes: async (key: string) => storage.objects.get(key)?.bytes ?? null,
+  putObject: async (key: string, bytes: Uint8Array, mime: string) => void storage.objects.set(key, { bytes, mime }),
   removeObjects: async (keys: string[]) => keys.forEach((k) => storage.objects.delete(k)),
 }))
 
@@ -226,6 +227,13 @@ describe("the indexer", () => {
     const state = await asAlice(() => actions.fileText.handler({ id: file.id }))
     expect(state).toMatchObject({ status: "indexed", method: "ocr", working: false })
     expect((await asAlice(() => actions.search.handler({ query: "договор аренды", limit: 30 }))).map((r) => r.id)).toContain(file.id)
+  })
+
+  it("reads files the server saves itself too (the expense bot's receipt photo)", { timeout: 60_000 }, async () => {
+    const { saveBytes } = await import("@/modules/warranties/files")
+    const saved = await asAlice(() => saveBytes({ name: "receipt.png", bytes: fixture, mime: "image/png" }))
+    await waitForIndexer()
+    expect(await textOf(saved.id)).toMatchObject({ status: "indexed", method: "ocr" })
   })
 
   it("skips scans uploaded into Documents without reading them, and types it can't read", { timeout: 60_000 }, async () => {

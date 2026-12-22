@@ -8,6 +8,8 @@ import { buildStorageKey } from "@/modules/files/lib/keys"
 import { putObject, removeObjects, storageConfigured, StorageNotConfiguredError } from "@/modules/files/lib/s3"
 import { cleanFileName, isAllowedMime } from "@/modules/files/lib/validation"
 import type { FileItem } from "@/modules/files/schema"
+import { addTextRow } from "@/modules/files/text-actions"
+import { queueFileText } from "@/modules/files/text-index"
 
 // A purchase's receipt, invoice, warranty card and manual are Files items. An
 // upload from the app goes through the files module's own two steps
@@ -81,9 +83,10 @@ export async function saveBytes(input: { name: string; bytes: Uint8Array; mime: 
   const folderId = await warrantiesFolder()
   const key = buildStorageKey(viewer.id, randomUUID())
   await putObject(key, input.bytes, input.mime)
+  let row: { id: string; name: string }
   try {
-    const [row] = await asViewer((tx) =>
-      tx
+    row = await asViewer(async (tx) => {
+      const [made] = await tx
         .insert(filesFiles)
         .values({
           name: cleanFileName(input.name, "Receipt"),
@@ -94,11 +97,15 @@ export async function saveBytes(input: { name: string; bytes: Uint8Array; mime: 
           tags: ["receipt", "warranty"],
           description: input.description ?? "",
         })
-        .returning({ id: filesFiles.id, name: filesFiles.name }),
-    )
-    return { id: row!.id, name: row!.name, size: input.bytes.byteLength, mime: input.mime, folderName: WARRANTIES_FOLDER }
+        .returning({ id: filesFiles.id, name: filesFiles.name })
+      // Read in the background like an upload's, so search finds the receipt by its text.
+      await addTextRow(tx, made!.id, input.mime)
+      return made!
+    })
   } catch (error) {
     await removeObjects([key])
     throw error
   }
+  queueFileText()
+  return { id: row.id, name: row.name, size: input.bytes.byteLength, mime: input.mime, folderName: WARRANTIES_FOLDER }
 }

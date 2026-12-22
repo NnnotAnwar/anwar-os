@@ -173,8 +173,10 @@ export function FilesBrowser({
         action: {
           label: "Undo",
           onClick: async () => {
-            await Promise.all(done.map((r) => moveItem({ kind: r.kind, id: r.id, folderId })))
+            const undone = await Promise.all(done.map((r) => moveItem({ kind: r.kind, id: r.id, folderId })))
             done.forEach((r) => pendingRemovals.remove(keyOf(r)))
+            const undoError = undone.find((r) => !r.ok)
+            if (undoError && !undoError.ok) toast.error(undoError.error)
           },
         },
       })
@@ -522,6 +524,12 @@ function RowMenu({ row, actions }: { row: Row; actions: RowAction[] }) {
 function DeleteFoldersDialog({ rows, onClose, onDone }: { rows: Row[] | null; onClose: () => void; onDone: () => void }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Each question starts without the last one's error (a failed delete, then Keep).
+  const [askedFor, setAskedFor] = useState(rows)
+  if (rows !== askedFor) {
+    setAskedFor(rows)
+    setError(null)
+  }
   const single = rows?.length === 1 ? rows[0] : null
   return (
     <AlertDialog open={rows !== null} onOpenChange={(o) => !o && onClose()} busy={pending}>
