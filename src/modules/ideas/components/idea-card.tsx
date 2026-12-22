@@ -6,7 +6,9 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "sh
 
 export function IdeaCard({ idea, compact }: { idea: PublicIdea; compact?: boolean }) {
   return (
-    <article className="glass grid h-full content-start gap-2 rounded-xl p-4">
+    // One shrinkable column: a code block or a long word in the idea scrolls or
+    // wraps inside the card instead of widening the page on phones.
+    <article className="glass grid h-full grid-cols-1 content-start gap-2 rounded-xl p-4 wrap-break-word">
       <div className="flex items-center gap-2">
         <IdeaStatusPill status={idea.status} />
         <time dateTime={idea.updatedAt} className="text-caption ml-auto text-muted-foreground tabular-nums">
