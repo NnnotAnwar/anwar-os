@@ -10,7 +10,7 @@ from osbot.api import ApiUnreachable
 from osbot.brief import BriefCb, BriefMemory, brief_keyboard, brief_once, brief_text, is_brief
 from osbot.keyboards import TaskCb
 
-from .conftest import TASK2_ID, TODAY, Tg, bot_message, buttons, fake_api
+from .conftest import TASK2_ID, TELEGRAM_LIMIT, TODAY, Tg, bot_message, buttons, fake_api, shown_length
 
 NBSP = " "
 DAY = "2026-11-25"
@@ -251,13 +251,19 @@ async def test_brief_is_in_the_menu_and_help():
 
 
 class FakeBot:
+    """Like Telegram: refuses a message over 4096 characters."""
+
     def __init__(self, fail: bool = False):
         self.sent: list[SimpleNamespace] = []
         self.fail = fail
+        self.tries = 0
 
     async def send_message(self, chat_id, text, reply_markup=None):
+        self.tries += 1
         if self.fail:
             raise RuntimeError("telegram down")
+        if shown_length(text) > TELEGRAM_LIMIT:
+            raise RuntimeError("Bad Request: message is too long")
         self.sent.append(SimpleNamespace(chat_id=chat_id, text=text, reply_markup=reply_markup))
         return SimpleNamespace(message_id=len(self.sent))
 
@@ -301,3 +307,27 @@ async def test_a_failed_send_is_not_acked_and_a_failed_ack_does_not_repeat():
     assert await brief_once(bot, api, 42, memory) is True
     assert await brief_once(bot, api, 42, memory) is False
     assert len(bot.sent) == 1
+
+
+OVERFULL = {
+    **BRIEF,
+    "money": {**BRIEF["money"], "near": [{"name": f"Category {n} " + "N" * 20, "percent": 95, "leftMinor": 100} for n in range(120)]},
+    "plan": "Do the thing.",
+}
+
+
+def test_a_card_too_long_even_without_the_plan_is_shortened_cleanly():
+    text = brief_text(OVERFULL)
+    assert shown_length(text) <= TELEGRAM_LIMIT
+    assert text.startswith(f"☀️ <b>{BRIEF['label']}</b>")
+    assert "🧭" not in text
+    assert "…" in text
+
+
+async def test_an_overfull_brief_is_sent_once_not_retried_every_minute():
+    bot, api = FakeBot(), loop_api({"due": True, "date": DAY, "time": "08:00", "brief": OVERFULL})
+    memory = BriefMemory()
+    assert await brief_once(bot, api, 42, memory) is True
+    assert await brief_once(bot, api, 42, memory) is False
+    assert bot.tries == 1 and len(bot.sent) == 1
+    api.ack_brief.assert_awaited_once_with(DAY)

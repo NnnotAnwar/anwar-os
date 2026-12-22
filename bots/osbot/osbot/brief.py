@@ -39,7 +39,7 @@ from .habits import habit_button
 from .keyboards import TaskCb, trip_app_button, url_button
 from .loops import every_minute
 from .maintenance import maintenance_line
-from .tg import send_card
+from .tg import TELEGRAM_LIMIT, fit, send_card
 from .transport import transport_brief_lines
 from .trips import trip_brief_lines
 
@@ -54,8 +54,6 @@ BIRTHDAYS_SHOWN = 4
 # The AI plan: lines shown and characters per line (the web app sends at most 4 of ≤ 140).
 PLAN_LINES = 4
 PLAN_LINE_CHARS = 160
-# Telegram allows 4096 characters a message.
-TELEGRAM_LIMIT = 4096
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 
 
@@ -195,10 +193,12 @@ def _plan(data: dict[str, Any]) -> list[str]:
 def brief_text(data: dict[str, Any], *, footer: str | None = None) -> str:
     """☀️ Wednesday 25 Nov and the weather, then each part only when there is something to say.
 
-    The AI plan is the first thing dropped if the card would not fit one Telegram message.
+    The AI plan is the first thing dropped if the card would not fit one Telegram message;
+    if it still doesn't, its end is cut ("…"), so it goes out once instead of being
+    refused every minute until its window closes.
     """
     text = _brief_text(data, footer=footer, plan=True)
-    return text if len(text) <= TELEGRAM_LIMIT else _brief_text(data, footer=footer, plan=False)
+    return text if len(text) <= TELEGRAM_LIMIT else fit(_brief_text(data, footer=footer, plan=False), TELEGRAM_LIMIT)
 
 
 def _brief_text(data: dict[str, Any], *, footer: str | None, plan: bool) -> str:

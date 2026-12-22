@@ -28,6 +28,7 @@ from __future__ import annotations
 import asyncio
 import html
 import logging
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -340,6 +341,14 @@ def talked_note(data: dict[str, Any]) -> str:
     """The line added to a card after 💬: "✓ Talked with Anna today"."""
     name = esc(truncate(first_name(str(data.get("name") or "")), NAME_CHARS))
     return f"<i>✓ Talked with {name} today</i>" if data.get("added", True) else f"<i>✓ Already logged today with {name}</i>"
+
+
+_TALKED_NOTE = re.compile(r"\n\n<i>✓ (?:Talked with .* today|Already logged today with .*)</i>$")
+
+
+def with_talked_note(card: str, data: dict[str, Any]) -> str:
+    """The card with the 💬 note at its end, in place of the one an earlier tap left there."""
+    return f"{_TALKED_NOTE.sub('', card)}\n\n{talked_note(data)}"
 
 
 def without_talked(markup: InlineKeyboardMarkup | None, person_id: str) -> InlineKeyboardMarkup | None:

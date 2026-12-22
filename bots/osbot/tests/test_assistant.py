@@ -13,7 +13,7 @@ from osbot import texts
 from osbot.api import ApiError, ApiUnreachable
 from osbot.tg import answer_html
 
-from .conftest import Tg, bot_message, buttons, fake_api
+from .conftest import TELEGRAM_LIMIT, Tg, bot_message, buttons, fake_api, shown_length
 
 URL = "https://os.example/app/assistant/c1"
 CARD = {"id": "toolu_01ABCdef", "name": "tasks_create", "title": "Create task", "details": [{"label": "Title", "value": "Buy <milk>"}], "destructive": False}
@@ -184,6 +184,50 @@ async def test_a_failed_tap_puts_the_buttons_back():
     restored = tg.session.last("EditMessageText")
     assert restored.text == "card" and buttons(restored.reply_markup) == [("✅ Confirm", f"as:y:{CARD['id']}")]
     assert "isn't answering" in tg.session.last("SendMessage").text
+
+
+def long_card(n: int) -> dict:
+    details = [{"label": f"Line {k}", "value": f"<{n}> " + "word " * 80} for k in range(4)]
+    return {**CARD, "id": f"toolu_{n:02d}", "title": f"Update note {n}", "details": details}
+
+
+async def test_many_long_cards_still_fit_one_message_and_say_how_many_more():
+    cards = [long_card(n) for n in range(12)]
+    tg = assistant_tg(assistant=AsyncMock(return_value=reply("", status="awaiting_confirmation", cards=cards)))
+    await tg.send("/ask Tidy my notes")
+    card = tg.session.last("SendMessage")
+    assert shown_length(card.text) <= TELEGRAM_LIMIT
+    assert card.text.startswith("<i>Confirm these 12 changes?</i>")
+    assert "✏️ <b>Update note 0</b>" in card.text
+    assert card.text.rstrip().endswith("more in the app</i>")
+    assert [b[0] for b in buttons(card.reply_markup)] == ["✅ Confirm all", "✖️ Cancel all", "↗ Open chat"]
+
+
+async def test_confirming_a_card_at_the_limit_keeps_the_outcome_in_view():
+    full = "<i>Confirm this change?</i>\n\n" + "x" * (TELEGRAM_LIMIT - 30)
+    tg = assistant_tg()
+    await tg.press(f"as:y:{CARD['id']}", message=bot_message(full))
+    edits = tg.session.of("EditMessageText")
+    assert all(shown_length(e.text) <= TELEGRAM_LIMIT for e in edits)
+    assert edits[0].text.endswith(f"<i>{texts.ASK_WORKING}</i>")
+    assert edits[-1].text.endswith("✅ <b>Created task</b> · Buy &lt;milk&gt;")
+    assert "…" in edits[-1].text
+
+
+async def test_a_stale_card_at_the_limit_still_says_so():
+    tg = assistant_tg(assistant_decide=AsyncMock(side_effect=ApiError(409, "stale", "Already answered.")))
+    await tg.press(f"as:y:{CARD['id']}", message=bot_message("y" * TELEGRAM_LIMIT))
+    edited = tg.session.last("EditMessageText")
+    assert shown_length(edited.text) <= TELEGRAM_LIMIT and edited.text.endswith(f"<i>{texts.ASK_STALE}</i>")
+
+
+async def test_any_message_over_the_limit_is_shortened_on_the_way_out():
+    tg = Tg(fake_api())
+    await tg.bot.send_message(42, "<b>Title</b>\n" + "a &amp; b " * 1000)
+    sent = tg.session.last("SendMessage")
+    assert shown_length(sent.text) <= TELEGRAM_LIMIT and sent.text.startswith("<b>Title</b>\n") and sent.text.endswith("…")
+    await tg.bot.send_message(42, "<b>" + "z" * 5000, parse_mode=None)  # plain text: the tags count as letters
+    assert shown_length(tg.session.last("SendMessage").text, None) <= TELEGRAM_LIMIT
 
 
 # --- sending HTML safely ------------------------------------------------------------------------

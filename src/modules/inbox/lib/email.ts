@@ -328,6 +328,25 @@ const GENERIC = new Set(["", "application/octet-stream", "application/x-download
 
 const ascii = (bytes: Uint8Array, from: number, to: number) => String.fromCharCode(...bytes.subarray(from, to))
 
+const AVIF_BRANDS = new Set(["avif", "avis"])
+// HEIC (HEVC-coded) images and sequences, then the generic HEIF image brands.
+const HEIF_BRANDS = new Set(["heic", "heix", "heim", "heis", "hevc", "hevx", "hevm", "hevs", "mif1", "msf1"])
+
+/**
+ * An ISO-BMFF file (an "ftyp" box first) as a photo: AVIF or HEIC/HEIF by the
+ * brands it declares, else null. MP4 and QuickTime videos use the same box
+ * format, with other brands.
+ */
+function isobmffImage(bytes: Uint8Array): string | null {
+  const size = ((bytes[0]! << 24) | (bytes[1]! << 16) | (bytes[2]! << 8) | bytes[3]!) >>> 0
+  const end = Math.min(size, bytes.byteLength, 256)
+  const brands = [ascii(bytes, 8, 12)]
+  for (let at = 16; at + 4 <= end; at += 4) brands.push(ascii(bytes, at, at + 4))
+  if (brands.some((b) => AVIF_BRANDS.has(b))) return "image/avif"
+  if (brands.some((b) => HEIF_BRANDS.has(b))) return "image/heic"
+  return null
+}
+
 /** What the bytes actually are, for the types above. */
 function sniff(bytes: Uint8Array): string | null {
   if (ascii(bytes, 0, 1024).includes("%PDF-")) return "application/pdf"
@@ -335,10 +354,7 @@ function sniff(bytes: Uint8Array): string | null {
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg"
   if (/^GIF8[79]a$/.test(ascii(bytes, 0, 6))) return "image/gif"
   if (ascii(bytes, 0, 4) === "RIFF" && ascii(bytes, 8, 12) === "WEBP") return "image/webp"
-  if (ascii(bytes, 4, 8) === "ftyp") {
-    const brand = ascii(bytes, 8, 12)
-    return brand === "avif" || brand === "avis" ? "image/avif" : "image/heic"
-  }
+  if (ascii(bytes, 4, 8) === "ftyp") return isobmffImage(bytes)
   const head = new TextDecoder().decode(bytes.subarray(0, 256)).replace(/^\uFEFF/, "").trimStart()
   if (/^BEGIN:VCALENDAR/i.test(head)) return "text/calendar"
   return null

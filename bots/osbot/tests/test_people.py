@@ -283,6 +283,20 @@ async def test_talked_today_logs_it_and_drops_only_that_button():
     assert tg.toast().text == "✓ Logged · the reminder starts over"
 
 
+async def test_a_second_talked_tap_replaces_the_note_instead_of_stacking_it():
+    tg = Tg(fake_api(people_talked=AsyncMock(return_value={"id": P2, "name": "Ben Black", "added": True, "last": "Talked today"})))
+    keyboard = nudge_keyboard(NUDGE).model_dump(exclude_none=True)
+    noted = "👋 Time to catch up · 3 people\n\n✓ Talked with Anna today"
+    entities = [{"type": "italic", "offset": len("👋 Time to catch up · 3 people\n\n") + 1, "length": len("✓ Talked with Anna today")}]
+    await tg.press(f"pp:tk:{P2}", message=bot_message(noted, reply_markup=keyboard, entities=entities))
+    edited = tg.session.last("EditMessageText")
+    assert edited.text == "👋 Time to catch up · 3 people\n\n<i>✓ Talked with Ben today</i>"
+
+    tg.api.people_talked = AsyncMock(return_value={"id": P2, "name": "Ben Black", "added": False})
+    await tg.press(f"pp:tk:{P2}", message=bot_message(edited.text.replace("<i>", "").replace("</i>", ""), entities=entities))
+    assert tg.session.last("EditMessageText").text == "👋 Time to catch up · 3 people\n\n<i>✓ Already logged today with Ben</i>"
+
+
 async def test_a_number_opens_the_card_and_a_deleted_person_explains():
     tg = Tg(fake_api(person=AsyncMock(return_value=PERSON)))
     await tg.press(f"pp:op:{P1}")

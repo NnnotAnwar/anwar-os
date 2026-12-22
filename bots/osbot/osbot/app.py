@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
+from aiogram.client.session.base import BaseSession
 from aiogram.enums import ParseMode
 from aiogram.types import BotCommand, MenuButtonDefault, MenuButtonWebApp
 
@@ -40,6 +41,7 @@ from .prices import prices_task
 from .snooze import ReminderMemory
 from .targets import CaptureTargets
 from .task_reminders import TaskReminderMemory, task_reminders_task
+from .tg import FitToTelegram
 from .trips import trips_task
 from .warranties import warranties_task
 from .weather_alerts import weather_alerts_task
@@ -182,6 +184,14 @@ def _install_signal_handlers(stop: asyncio.Event) -> None:
             loop.add_signal_handler(sig, stop.set)
 
 
+def make_bot(token: str, session: BaseSession | None = None) -> Bot:
+    """The Bot: every text is HTML (texts.py), links in messages don't unfurl, and
+    every message is cut to Telegram's 4096 characters on its way out (tg.fit)."""
+    bot = Bot(token=token, session=session, default=DefaultBotProperties(parse_mode=ParseMode.HTML, link_preview_is_disabled=True))
+    bot.session.middleware(FitToTelegram())
+    return bot
+
+
 async def run_bot(config: Config) -> None:
     # Installed first, so SIGTERM during startup is not ignored (we run as PID 1).
     stop = asyncio.Event()
@@ -192,8 +202,7 @@ async def run_bot(config: Config) -> None:
     set_timezone(config.timezone)
     reminders = ReminderMemory()
     async with OsbotApi(config.api_url, config.api_secret) as api:
-        # Every text is HTML (texts.py); links in messages don't unfurl.
-        bot = Bot(token=config.bot_token, default=DefaultBotProperties(parse_mode=ParseMode.HTML, link_preview_is_disabled=True))
+        bot = make_bot(config.bot_token)
         dp = build_dispatcher(api, config.owner_chat_id, app_url=config.app_url, reminders=reminders)
         # Unhandled exceptions from here on also go to the app's error log.
         reporter = error_report.install(api)

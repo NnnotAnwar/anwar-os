@@ -166,6 +166,23 @@ describe("checkAttachment", () => {
     expect(checkAttachment("x.exe", "application/octet-stream", bytes("MZ"))).toEqual({ ok: false, reason: "type" })
     expect(checkAttachment("a.pdf", "application/pdf", new Uint8Array())).toEqual({ ok: false, reason: "empty" })
   })
+
+  it("tells HEIC and AVIF photos from videos in the same box format by their brands", () => {
+    // ftyp box: size, "ftyp", major brand, minor version, compatible brands.
+    const ftyp = (major: string, ...compatible: string[]) => bytes([0, 0, 0, 16 + 4 * compatible.length], `ftyp${major}`, [0, 0, 0, 0], compatible.join(""))
+    const mp4 = ftyp("isom", "isom", "iso2", "avc1", "mp41")
+    const mov = ftyp("qt  ", "qt  ")
+    expect(checkAttachment("clip.heic", "image/heic", mp4)).toEqual({ ok: false, reason: "type" })
+    expect(checkAttachment("clip.heic", "application/octet-stream", mov)).toEqual({ ok: false, reason: "type" })
+    expect(checkAttachment("clip.heif", "image/heif", ftyp("mp42", "mp42", "isom"))).toEqual({ ok: false, reason: "type" })
+    // Samsung and others: the generic HEIF brand first, HEIC among the compatible ones.
+    expect(checkAttachment("IMG.heic", "image/heic", ftyp("mif1", "mif1", "heic"))).toMatchObject({ ok: true, mime: "image/heic" })
+    expect(checkAttachment("IMG.heif", "image/heif", ftyp("heix", "mif1", "heix"))).toMatchObject({ ok: true, mime: "image/heif" })
+    expect(checkAttachment("IMG.avif", "image/avif", ftyp("avif", "avif", "mif1", "miaf"))).toMatchObject({ ok: true, mime: "image/avif" })
+    // AVIF behind the generic brand is AVIF, not HEIC.
+    expect(checkAttachment("IMG.avif", "image/avif", ftyp("mif1", "mif1", "avif"))).toMatchObject({ ok: true, mime: "image/avif" })
+    expect(checkAttachment("IMG.heic", "image/heic", ftyp("mif1", "mif1", "avif"))).toEqual({ ok: false, reason: "type" })
+  })
 })
 
 describe("inviteLine", () => {
