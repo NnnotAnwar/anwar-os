@@ -216,6 +216,25 @@ export function Chat(props: Props) {
     })
   }
 
+  /**
+   * "New chat" on the page a chat was started from: its URL already reads
+   * /app/assistant/<id>, but the link lands on this same page, so the old
+   * chat would stay (and the next message would continue it). Start over here.
+   */
+  function startOver() {
+    if (props.conversationId !== null) return
+    abort.current?.abort()
+    live.current = { assistant: null, tools: null }
+    setConversationId(null)
+    setTitle(props.title)
+    setItems([])
+    setCards([])
+    setDecisions({})
+    setText("")
+    setImage(null)
+    pinned.current = true
+  }
+
   function decide(card: ConfirmCard, decision: "approve" | "reject") {
     const next = { ...decisions, [card.id]: decision }
     setDecisions(next)
@@ -273,6 +292,7 @@ export function Chat(props: Props) {
           href="/app/assistant"
           transitionTypes={NAV_FORWARD}
           aria-label="New chat"
+          onClick={startOver}
           className={cn(buttonVariants({ variant: "outline", size: "lg" }), "size-11 px-0 md:h-9 md:w-auto md:px-2.5", !conversationId && "pointer-events-none opacity-50")}
           aria-disabled={!conversationId}
         >

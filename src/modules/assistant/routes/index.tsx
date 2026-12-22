@@ -1,6 +1,7 @@
 import { Suspense } from "react"
 import { notFound } from "next/navigation"
 import { z } from "zod"
+import { FreshEachVisit } from "@/components/fresh-each-visit"
 import { Page, Reveal, SkeletonExit } from "@/components/motion"
 import { Skeleton } from "@/components/ui/skeleton"
 import { requireViewer } from "@/core/auth"
@@ -50,7 +51,13 @@ async function NewChat({ searchParams }: Pick<PageProps<"/app/assistant">, "sear
   if (!config.apiKey) return <AssistantDisabled />
   const [conversations, params] = await Promise.all([listConversations(), searchParams])
   const prefill = typeof params.q === "string" ? params.q.slice(0, 500) : ""
-  return <Chat key="new" conversationId={null} title="New chat" initialItems={[]} initialCards={[]} conversations={conversations} prefill={prefill} model={modelLabel(config.chatModel)} />
+  // Each link visit is a new chat: Next keeps a left page alive, and a chat
+  // started here (its URL swapped to /app/assistant/<id>) would come back.
+  return (
+    <FreshEachVisit>
+      <Chat key="new" conversationId={null} title="New chat" initialItems={[]} initialCards={[]} conversations={conversations} prefill={prefill} model={modelLabel(config.chatModel)} />
+    </FreshEachVisit>
+  )
 }
 
 async function Existing({ params }: Pick<PageProps<"/app/assistant/[id]">, "params">) {
