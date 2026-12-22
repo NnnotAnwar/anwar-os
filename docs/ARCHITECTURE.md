@@ -128,7 +128,7 @@ data layer under `actions.ts` and the auth layer change.
 | `/feedback` | complaints and suggestions to Anwar, anonymous allowed |
 | `/contact` | job offers and projects: name, email, optional company, topic; Anwar answers by email. Works without JavaScript (plain POST, 303 to `/contact/sent` or `/contact?error=<code>`) |
 
-**Private** (`/app`, owner only): Today, notes, ideas, goals, books & films, documents, people, maintenance, price watch, warranties, parcels, lent & borrowed, transport, links, files, calendar,
+**Private** (`/app`, owner only): Today, notes, ideas, goals, books & films, documents, people, maintenance, tax year, price watch, warranties, parcels, lent & borrowed, transport, links, files, calendar,
 feedback inbox (Feedback · Contact tabs), projects, bots, ops, tools with saved results, settings.
 
 **Signed machine endpoints** reachable from the internet (the bots' `/api/internal/*` are
@@ -285,7 +285,7 @@ failed, skipped), how it was read (`text`, `pdf`, `ocr`), a reason, and up to
 | **journal** | private (owner only) | one line a day with a mood (1–5): today on the page and the Today widget, a GitHub-style year of moods, search, edit/delete any day; osbot asks "How was today?" in the evening (default 21:30, Journal settings); days written, average mood and best/worst day in the monthly report | 7 |
 | **documents** | private only | passport, residence permit / visa, ID, driving licence, insurance: expiry dates with status, Renewed (old dates kept as history), scans in Files → Documents; osbot cards at 10:00 owner time 90 / 30 / 7 days ahead, on the day and once expired (late once if missed, never a superseded one), with Remind tomorrow; Today tile, badge within 30 days. No document numbers, nothing public | 6 |
 | **people** | private only | personal CRM: people with photo (Files → People), tags, birthday (year optional), contact methods, cadence, notes, gift ideas and a contact timeline (Talked today); upcoming birthdays and overdue people; birthdays derived into Calendar (never stored there, not in the ICS feed); osbot birthday cards (10:00, 3 days ahead and on the day, with gift ideas), the Saturday catch-up nudge, a brief line and `/people`. Never public, never in inline mode, sitemap or IndexNow | 6 |
-| **maintenance** | private only | recurring chores (car, home, health, money, admin, other): every N days / weeks / months / years from the last time, a fixed day each year, or once; Done (date, cost, note, receipt from Files, optional Budget expense through `createTransaction`) moves the due date on, with Undo; Snooze a week / a month; Skip. Views: Overdue / Due soon (with Documents expiries and Budget payments read-only through their own actions) / Later, by category, 12-month timeline; Czech starter templates added only on tap. osbot cards at 10:00 owner time on entering the remind window and on the due day (late once within a week), ✓ Done / ⏰ Snooze / ↩ Undo; lines in the brief and the weekly review; Today tile and badge. Date math in Europe/Prague (`lib/schedule.ts`, `lib/dates.ts`). Not demoable, not public, not in inline mode or the sitemap | 7 |
+| **maintenance** | private only | recurring chores (car, home, health, money, admin, other): every N days / weeks / months / years from the last time, a fixed day each year, or once; Done (date, cost, note, receipt from Files, optional Budget expense through `createTransaction`) moves the due date on, with Undo; Snooze a week / a month; Skip. Views: Overdue / Due soon (with Documents expiries and Budget payments read-only through their own actions) / Later, by category, 12-month timeline; Czech starter templates added only on tap (including the tax return and the request for the employer's annual settlement, which the tax module reuses). osbot cards at 10:00 owner time on entering the remind window and on the due day (late once within a week), ✓ Done / ⏰ Snooze / ↩ Undo; lines in the brief and the weekly review; Today tile and badge. Date math in Europe/Prague (`lib/schedule.ts`, `lib/dates.ts`). Not demoable, not public, not in inline mode or the sitemap | 7 |
 | **loans** | private only | Lent & borrowed: things or money (amount + currency) lent to or borrowed from someone, who linked to a People person (plain FK, `on delete set null`; RLS checks the person and the photo are the owner's) or kept as a name; the day it changed hands, an agreed return day or remind after N days (default 14), note, photo (Files → Lent & borrowed); status out / returned / written off with the day. Views Lent out / Borrowed / Returned, overdue first; open money netted per person and currency. Its own module rather than part of People: an entry may name someone who is not in People, and it needs its own list, search, + menu, MCP tools and reminders; People's person page only renders its `PersonLoans` section (passed to `PersonView` as `extra`). "Log in Budget" goes through budget `createTransaction` (tag `loan`), never automatically. osbot: `/lent`, `/borrowed` and the 🤝 Lent / ↩ Borrowed capture targets go through `quickAdd` (`lib/parse.ts`: who first, matched against People; money only with a currency); cards at 10:00 owner time on the reminder day (late once within a week; `osbot_deliveries` kind `loan`), ✓ Returned / ⏰ 1 week / ↩ Undo; a line in the weekly review; badge = overdue. Not demoable, not public, not in inline mode or the sitemap | 7 |
 | **parcels** | private only | incoming parcels: tracking number (normalised; carrier detected where the shape is reliable: `Z` + 10 digits Packeta, S10 / `XX0000000000X` Česká pošta, `JJD…` DHL, 14 digits DPD as a guess), label, status (pending, in transit, out for delivery, ready for pickup, delivered, exception, returned), carrier events, pickup point and deadline, the carrier's tracking link. Status sources behind a small provider interface (`lib/providers`): Česká pošta's public B2C service (no key), the Packeta API (`PACKETA_API_PASSWORD`), DHL's Unified Tracking API (`DHL_API_KEY`); PPL, DPD, GLS and others manual (Arrived / Picked up). Background check from osbot's once-a-minute `POST parcels/refresh`: per-parcel `next_check_at` (30 min while active, then 1 h / 3 h, failure back-off, DHL ≥ 1 h), stops when delivered or after 30 days; network calls outside transactions, 8 s timeout, at most one per carrier and five a round. Status-change cards once per parcel and status (`osbot_deliveries` kind `parcel`, key `<id>:<status>`; the first status and the owner's own are pre-recorded, so never announced), ✓ Picked up archives; `/parcels`, `/parcel` and the 📦 Parcel capture target (offered only when the message matches `TRACKING_HINT`). Today tile (hidden when empty) and a badge for parcels to pick up. Carrier calls only for the owner (`hasModule`). Not demoable, not public, not in inline mode, the sitemap or IndexNow | 7 |
 | **warranties** | private only | purchases under warranty: name, shop, purchase date, price + currency, warranty length (24 months by default, presets 12 / 24 / 36 / 60, custom months or an end date), serial number, notes; receipt / invoice / warranty card / manual linked from Files (uploads through Files' own prepare / confirm into Files → Warranties); the Budget expense it was paid with (picked through Budget's `listTransactions`, read with `getTransaction`; Budget unchanged). Status under warranty / ending soon (≤ 30 days) / expired / claimed (a claim log: date, issue, outcome open / repaired / replaced / refunded / rejected). Views Active (by end date) and Expired, "Where's the receipt?" search. osbot cards at 10:00 owner time 30 and 7 days before the end (late once within a week; none while claimed), `/warranty <name>`; the expense bot's 🛡 Add warranty after a receipt (`POST /api/internal/budget-bot/warranty`: prefilled, linked, the photo kept in Files). Badge: ending soon. Not demoable, not public, not in inline mode or the sitemap | 7 |
@@ -302,6 +302,42 @@ failed, skipped), how it was read (`text`, `pdf`, `ocr`), a reason, and up to
 | **ops** | private | control panel for every managed service (§8) | 5 |
 | **analytics** | private | cookie-free page views of the public site: per day, top pages, referrers, devices; Today widget | 3 |
 | **budget** | private | accounts, transactions, goals, capital-growth plan (from v1) | 6 |
+
+### Tax year rules (checked 2026-12-22)
+
+The tax module is a checklist, not a calculator: it shows the year's rules as
+notes and never files anything. Rules for tax year 2026 (filed in 2027), each
+in `src/modules/tax/lib/rules.ts` with its source:
+
+- Credits and allowances: basic credit 30,840; spouse 24,840 (49,680 with ZTP/P;
+  a child under 3 in the household, spouse's income ≤ 68,000); disability
+  2,520 / 5,040 / ZTP/P 16,140; child benefit 15,204 / 22,320 / 27,840.
+  Source: the 2026 return instructions,
+  https://adisspr.mfcr.cz/dpr/adis/idpr_pub/dpf/dp7/doc/pokyny_dap_2026.pdf,
+  and the income tax act, https://www.zakonyprolidi.cz/cs/1992-586.
+- Donations: over 2 % of the base or at least 1,000, up to 30 % for 2026
+  (zákon 24/2025); blood donation 3,000.
+  https://financnisprava.gov.cz/cs/financni-sprava/novinky/novinky-2025/dary-a-dane-zvyseny-odpocet-prodlouzen
+- Housing loan interest up to 150,000 (300,000 for contracts before 2021);
+  pension savings, life insurance, DIP and long-term care insurance up to
+  48,000 together, pension savings only above 1,700 a month.
+- Who must file (§ 38g): other income over 20,000 next to employment; two
+  employers at the same time, both taking advances; no prohlášení and income
+  over 50,000; income from abroad.
+- Marked **check** in the app: tips (taxable in 2026, exempt only from 2027
+  under zákon 180/2026, https://www.zakonyprolidi.cz/cs/2026-180); foreign
+  income and the § 38f method; the 48,000 cap is shown as a warning only
+  when Budget's currency is CZK.
+- Left out because they are abolished from 2024 (and return only from 2027):
+  the student credit, školkovné, union fees and exam fees.
+- Deadlines (`lib/deadlines.ts`): settlement request 15 February, paper
+  1 April, electronic 1 May, advisor 1 July of the next year (§ 38ch ZDP,
+  § 136 DŘ); a deadline on a weekend or public holiday moves to the next
+  working day (§ 33(4) DŘ, https://www.zakonyprolidi.cz/cs/2009-280). For
+  2026: 15 Feb, 1 Apr, 3 May (1 May 2027 is a Saturday and a holiday) and
+  1 Jul 2027. Tests check the dates Finanční správa published for 2023–2025.
+
+For another year the page shows a note that the rules were checked for 2026.
 
 Each row is one folder, one manifest line, one migration set. Modules that have a
 public side expose public routes from `src/app/(public)/…` as thin re-exports, the

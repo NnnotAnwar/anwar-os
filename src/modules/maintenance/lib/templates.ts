@@ -137,6 +137,19 @@ export const templates: readonly Template[] = [
     dateHint: "",
   },
   {
+    // Offered by the Tax module when the employer settles the year (§ 38ch, § 38k ZDP).
+    id: "cz-tax-settlement",
+    title: "Ask for the annual tax settlement (roční zúčtování)",
+    category: "money",
+    schedule: { kind: "yearly", month: 2, day: 15 },
+    remindDays: 21,
+    notes:
+      "Employees with one employer at a time and a signed prohlášení: ask your (last) employer in writing to settle last year's tax, sign the prohlášení for that year and hand in the Potvrzení from any earlier employer, all by 15 February (the next working day when it falls on a weekend). The refund comes with the March wage.",
+    link: "https://financnisprava.gov.cz",
+    date: "fixed",
+    dateHint: "",
+  },
+  {
     id: "health-dentist",
     title: "Dentist check-up",
     category: "health",

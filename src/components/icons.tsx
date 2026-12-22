@@ -268,6 +268,8 @@ export const Alarm = bold(P.Alarm)
 export const SkipForward = bold(P.SkipForward)
 // loans
 export const Handshake = bold(P.Handshake)
+// tax
+export const Scales = bold(P.Scales)
 // trips
 export const SuitcaseRolling = bold(P.SuitcaseRolling)
 export const Bed = bold(P.Bed)
