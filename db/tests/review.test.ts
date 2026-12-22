@@ -145,6 +145,16 @@ describe("review: monthly action", () => {
     expect(report.tasks?.done ?? 0).toBe(0)
     expect(report.captured.notes ?? 0).toBe(0)
   })
+
+  it("serves the PDF route to the owner only", async () => {
+    const { GET } = await import("@/modules/review/routes/pdf")
+    const { NextRequest } = await import("next/server")
+    const get = () => GET(new NextRequest(`http://localhost/app/review/pdf?month=${month}`))
+    expect((await as(bob, get)).status).toBe(404)
+    const response = await as(owner, get)
+    expect(response.status).toBe(200)
+    expect(response.headers.get("content-type")).toBe("application/pdf")
+  })
 })
 
 describe("osbot API: monthly report", () => {
