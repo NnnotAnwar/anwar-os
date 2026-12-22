@@ -49,6 +49,16 @@ describe("the documents check", () => {
     })
   })
 
+  it("doesn't flag anything once the trip is over", () => {
+    const after = "2027-06-01"
+    expect(checkDocument(doc("2027-05-20"), trip, after)).toMatchObject({ tone: "ok", message: "Expired on 20 May 2027." })
+    expect(checkDocument(doc("2027-05-04", "insurance", "Insurance"), trip, after).tone).toBe("ok")
+    expect(checkDocument(doc("2027-08-20"), trip, after)).toMatchObject({ tone: "ok", message: "Valid until 20 Aug 2027." })
+    expect(checkDocuments([doc("2027-03-01"), doc("2027-05-20", "id_card", "ID card")], trip, after).tone).toBe("ok")
+    // On the last day it still counts.
+    expect(checkDocument(doc("2027-05-04", "insurance", "Insurance"), trip, "2027-05-08").tone).toBe("bad")
+  })
+
   it("sorts the worst first and sums up with the worst tone", () => {
     const check = checkDocuments([doc("2028-01-01", "passport", "A"), doc("2027-06-01", "id_card", "B"), doc("2027-05-02", "insurance", "C")], trip, today)
     expect(check.documents.map((d) => [d.name, d.tone])).toEqual([

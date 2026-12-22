@@ -2,7 +2,9 @@
 // A document's expiry date is its last valid day. Every document has to cover
 // the whole trip; a passport or ID card also has to stay valid for the trip's
 // rule after the return (default 6 months, what many countries ask for at the
-// border). Only names, kinds and dates are used: never document numbers.
+// border). Only upcoming and current trips are checked: once a trip is over
+// its documents are just listed. Only names, kinds and dates are used: never
+// document numbers.
 // Pure; client-safe.
 import type { DocumentKind } from "@/db/schema/documents"
 import { addMonthsIso, daysBetween, formatDate } from "./dates"
@@ -59,6 +61,14 @@ export function checkDocument(
     name: doc.name,
     kind: doc.kind,
     expiresOn: doc.expiresOn,
+  }
+  // A past trip needs nothing more: its documents are only listed.
+  if (trip.endsOn < today) {
+    return {
+      ...base,
+      tone: "ok",
+      message: `${doc.expiresOn < today ? "Expired on" : "Valid until"} ${formatDate(doc.expiresOn)}.`,
+    }
   }
   if (doc.expiresOn < today)
     return {
