@@ -24,7 +24,7 @@ test.afterAll(async () => {
   await admin.end()
 })
 
-async function addVirtualAuthenticator(context: BrowserContext, page: Page, { userVerified = true } = {}) {
+async function addVirtualAuthenticator(context: BrowserContext, page: Page, { userVerified = true, presence = true } = {}) {
   const cdp = await context.newCDPSession(page)
   await cdp.send("WebAuthn.enable")
   await cdp.send("WebAuthn.addVirtualAuthenticator", {
@@ -34,7 +34,7 @@ async function addVirtualAuthenticator(context: BrowserContext, page: Page, { us
       hasResidentKey: true,
       hasUserVerification: true,
       isUserVerified: userVerified,
-      automaticPresenceSimulation: true,
+      automaticPresenceSimulation: presence,
     },
   })
 }
@@ -105,4 +105,37 @@ test("an authenticator that can't verify the user can't add a passkey", async ({
   expect(await verify).toBeNull()
   await expect(page.getByRole("button", { name: "Add passkey" })).toBeEnabled()
   await expect(page.getByRole("list", { name: "Your passkeys" })).toHaveCount(0)
+})
+
+test("a passkey sign-in that can't reach the server, or fails there, says so", async ({ context, page }) => {
+  await addVirtualAuthenticator(context, page)
+  await page.goto("/login")
+  await settled(page)
+  const button = page.getByRole("button", { name: "Sign in with a passkey" })
+
+  await page.route("**/api/auth/passkey/generate-authenticate-options**", (route) => route.abort("internetdisconnected"))
+  await button.click()
+  await expect(page.getByText("Couldn't reach anwar.os. Check your connection and try again.")).toBeVisible()
+  await expect(button).toBeEnabled()
+  await page.unrouteAll()
+
+  // The server failing gets a message too, not silence.
+  await page.route("**/api/auth/passkey/generate-authenticate-options**", (route) => route.fulfill({ status: 500, body: "" }))
+  await button.click()
+  await expect(page.getByText("Passkey sign-in didn't work. Try again, or sign in another way.")).toBeVisible()
+  await expect(button).toBeEnabled()
+})
+
+test("the passkey button stays busy while its request runs, with autofill on", async ({ context, page }) => {
+  // Nobody touches the authenticator: both requests stay open. The button's
+  // request replaces the email field's autofill request.
+  await addVirtualAuthenticator(context, page, { presence: false })
+  await page.goto("/login")
+  await settled(page)
+  expect(await page.evaluate(() => PublicKeyCredential.isConditionalMediationAvailable())).toBe(true)
+  await page.getByRole("button", { name: "Sign in with a passkey" }).click()
+  const waiting = page.getByRole("button", { name: "Waiting for your passkey…" })
+  await expect(waiting).toBeDisabled()
+  await page.waitForTimeout(1000)
+  await expect(waiting).toBeDisabled()
 })
