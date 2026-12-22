@@ -1,6 +1,6 @@
 "use client"
 
-import { useLayoutEffect, useRef, useState, type DragEvent } from "react"
+import { useRef, useState, type DragEvent } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -116,17 +116,6 @@ export function FilesBrowser({
     setDialog(null)
     setLook(null)
   })
-
-  // Next keeps a page you left alive, state and all: close Quick Look and any
-  // dialog once the folder is hidden (Details in Quick Look, a link, Back), so
-  // coming back shows the folder, not the preview or a half-typed rename.
-  useLayoutEffect(
-    () => () => {
-      setDialog(null)
-      setLook(null)
-    },
-    [],
-  )
 
   const rows: Row[] = [...folders.map((f) => ({ ...f, kind: "folder" as const })), ...items].filter(
     (r) => !removed.has(keyOf(r)),
