@@ -91,7 +91,7 @@ export function TelegramSignIn({ next, startapp }: { next?: string; startapp?: s
           <p className="text-sm text-muted-foreground">
             This page is the Mini App of anwar.os&apos;s Telegram bots. In a browser, sign in as usual.
           </p>
-          <Link href="/login?next=/app" className="text-small justify-self-center text-text-accent underline-offset-4 hover:underline">
+          <Link href="/login?next=/app" className="text-small inline-flex h-11 items-center justify-self-center rounded-lg px-2 text-text-accent underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
             Sign in to anwar.os
           </Link>
         </div>
