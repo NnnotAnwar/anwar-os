@@ -88,20 +88,32 @@ export function CaptureForm({
     el.style.height = `${Math.min(el.scrollHeight, 240)}px`
   }, [text])
 
+  // Enter calls submit() directly (the disabled button doesn't stop it): one save at a time,
+  // or a double Enter captured the same thought twice.
+  const saving = useRef(false)
+
   function submit(e?: React.FormEvent) {
     e?.preventDefault()
+    if (saving.current) return
     if (!text.trim()) {
       setError("Write something or paste a link first.")
       return
     }
+    const sent = text
+    saving.current = true
     startTransition(async () => {
-      // Offline (or the request doesn't get through) it waits on this device: src/lib/offline.
-      const outcome = await captureOrQueue({ kind: "inbox", payload: { text }, save: (id) => captureToInbox({ id, text }) })
-      if (outcome.status === "error") return setError(outcome.error)
-      setText("")
-      setError(null)
-      onDone(outcome.status === "queued")
-      ref.current?.focus()
+      try {
+        // Offline (or the request doesn't get through) it waits on this device: src/lib/offline.
+        const outcome = await captureOrQueue({ kind: "inbox", payload: { text: sent }, save: (id) => captureToInbox({ id, text: sent }) })
+        if (outcome.status === "error") return setError(outcome.error)
+        // Whatever was typed while it saved stays for the next capture.
+        setText((current) => (current === sent ? "" : current))
+        setError(null)
+        onDone(outcome.status === "queued")
+        ref.current?.focus()
+      } finally {
+        saving.current = false
+      }
     })
   }
 

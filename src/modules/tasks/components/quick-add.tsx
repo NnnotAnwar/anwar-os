@@ -56,7 +56,8 @@ export const QuickAdd = forwardRef<
         setError(outcome.error)
         return
       }
-      setText("")
+      // The next task may already be half typed (the field stays open while this one saves).
+      setText((current) => (current.trim() === value ? "" : current))
       setError(null)
       if (outcome.status === "queued") {
         toast.success("Saved on this device", { description: "The task is added when you're back online." })
