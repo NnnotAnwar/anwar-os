@@ -10,6 +10,7 @@ import { INTER_BOLD, INTER_REGULAR } from "../fonts/inter"
 import { ratesLabel } from "@/modules/budget/fx/convert"
 import { formatMoney } from "@/modules/budget/lib/money"
 import { percentChange } from "./compare"
+import { periodLabel } from "./periods"
 import type { MonthlyReport } from "../schema"
 
 const A4 = { width: 595.28, height: 841.89 }
@@ -157,13 +158,15 @@ export async function renderReportPdf(report: MonthlyReport, generatedAt = new D
 
   const stamp = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: report.timezone }).format(generatedAt)
   const w = new Writer(doc, fonts, `anwar.os · monthly report ${report.month} · generated ${stamp}`)
-  const prev = report.previousLabel.split(" ")[0]!
+  // While the month runs, the same days of the month before: "Nov 1–22".
+  const prev = report.sameDays ? periodLabel(report.previousPeriod, true, "short") : report.previousLabel.split(" ")[0]!
+  const cur = report.sameDays ? periodLabel(report.period, true, "short") : report.label.split(" ")[0]!
 
   w.text("MONTHLY REPORT", { size: 9, bold: true, color: ACCENT })
   w.line(26)
   w.text(report.label, { size: 24, bold: true })
   w.line(18)
-  w.text(report.partial ? `So far, up to ${report.today} · compared with ${report.previousLabel}` : `Compared with ${report.previousLabel}`, {
+  w.text(report.sameDays ? `So far: ${report.periodLabel} against ${report.previousPeriodLabel}, the same days` : `Compared with ${report.previousLabel}`, {
     size: 10,
     color: MUTED,
   })
@@ -191,7 +194,7 @@ export async function renderReportPdf(report: MonthlyReport, generatedAt = new D
       w.need(30)
       w.text("Category", { size: 8.5, bold: true, color: MUTED })
       w.right(prev, A4.width - MARGIN - 130, { size: 8.5, bold: true, color: MUTED })
-      w.right(report.label.split(" ")[0]!, A4.width - MARGIN, { size: 8.5, bold: true, color: MUTED })
+      w.right(cur, A4.width - MARGIN, { size: 8.5, bold: true, color: MUTED })
       w.line(16)
       const top = s.categories[0]!.amountMinor || 1
       for (const c of s.categories) {

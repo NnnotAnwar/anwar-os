@@ -80,6 +80,10 @@ export const listTransactionsInput = z.object({
   limit: z.number().int().min(1).max(2000).default(500),
 })
 export const monthInput = z.object({ month: month.optional() })
+export const overviewInput = monthInput.extend({
+  /** Only days 1..throughDay of the month (past its end: the whole month), e.g. to compare month-to-date. */
+  throughDay: z.number().int().min(1).max(31).optional(),
+})
 export const moneyFlowInput = z.object({
   /** Default: the current month. */
   month: month.optional(),

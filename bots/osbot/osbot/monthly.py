@@ -62,9 +62,13 @@ def _first_word(label: str) -> str:
 def monthly_text(data: dict[str, Any]) -> str:
     """Money, subscriptions, tasks, what came in and site views, each line only when there is something to say."""
     partial = bool(data.get("partial"))
-    prev = _first_word(data.get("previousLabel", ""))
+    # While the month runs, the web app compares the same days of the month before ("October 1–22").
+    same_days = bool(data.get("sameDays")) and bool(data.get("previousPeriodLabel"))
+    prev = data["previousPeriodLabel"] if same_days else _first_word(data.get("previousLabel", ""))
     head = f"📊 <b>{esc(data['label'])}</b> · {'so far' if partial else 'monthly report'}"
     lines = [head]
+    if same_days:
+        lines.append(f"<i>{esc(data.get('periodLabel', ''))} against {esc(prev)}</i>")
 
     spending = data.get("spending")
     if spending is not None:

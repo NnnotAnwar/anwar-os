@@ -4,12 +4,13 @@ import { asViewer } from "@/core/auth"
 import { hasModule, runModuleAction } from "@/core/module-actions"
 import { feedbackItems, ideasIdeas, linksLinks, notesNotes, tasksTasks } from "@/db/schema"
 import { pageLabel } from "@/modules/analytics/schema"
-import { formatMonth, monthOf, monthRange, parseIsoDate, shiftMonth, todayIn } from "@/modules/budget/lib/dates"
+import { addDaysIso, formatMonth, monthOf, parseIsoDate, shiftMonth, todayIn } from "@/modules/budget/lib/dates"
 import type { Overview, SubscriptionsData } from "@/modules/budget/schema"
 import { startOfLocalDay } from "@/modules/calendar/lib/zoned"
 import type { JournalStats } from "@/modules/journal/schema"
 import { deliveredKeys } from "@/modules/osbot/deliveries"
 import { compareCategories } from "./lib/compare"
+import { comparedPeriods, periodLabel, type Period } from "./lib/periods"
 import type { MonthlyReport } from "./schema"
 
 // One month in numbers, read through the modules' own actions where they have
@@ -23,8 +24,14 @@ function baseUrl() {
   return (process.env.BETTER_AUTH_URL ?? "").replace(/\/+$/, "")
 }
 
-/** The owner's local midnight on the 1st of `month`, as an instant. */
-const monthStart = (month: string, timeZone: string) => startOfLocalDay(parseIsoDate(`${month}-01`)!, timeZone)
+type Span = { from: Date; to: Date }
+
+/** A period's instants in the owner's timezone: its first day's midnight up to the midnight after its last day. */
+const instants = (p: Period, timeZone: string): Span => ({
+  from: startOfLocalDay(parseIsoDate(p.from)!, timeZone),
+  to: startOfLocalDay(parseIsoDate(addDaysIso(p.to, 1))!, timeZone),
+})
+const dayOf = (iso: string) => Number(iso.slice(8, 10))
 
 export async function monthlyReport(month: string | undefined, timezone: string, now = new Date()): Promise<MonthlyReport> {
   const today = todayIn(timezone, now)
@@ -34,16 +41,18 @@ export async function monthlyReport(month: string | undefined, timezone: string,
   const [budgetOn, tasksOn, ideasOn, notesOn, linksOn, feedbackOn, analyticsOn, journalOn] = await Promise.all(
     ["budget", "tasks", "ideas", "notes", "links", "feedback", "analytics", "journal"].map((m) => hasModule(m)),
   )
-  const from = monthStart(current, timezone)
-  const to = monthStart(shiftMonth(current, 1), timezone)
-  const before = monthStart(previous, timezone)
+  // The month in progress goes against the same days of the month before.
+  const { period, previousPeriod, sameDays } = comparedPeriods(current, today)
+  const span = instants(period, timezone)
+  const previousSpan = instants(previousPeriod, timezone)
+  const through = sameDays ? { now: dayOf(period.to), before: dayOf(previousPeriod.to) } : null
 
   const [spending, subscriptions, tasks, captured, site, journal, delivered] = await Promise.all([
-    budgetOn ? spendingOf(current, previous, base) : null,
+    budgetOn ? spendingOf(current, previous, base, through) : null,
     budgetOn ? subscriptionsOf(base) : null,
-    tasksOn ? taskCounts(before, from, to, base) : null,
-    createdCounts(from, to, { ideasOn, notesOn, linksOn, feedbackOn }),
-    analyticsOn ? siteViews(current, previous, base) : null,
+    tasksOn ? taskCounts(previousSpan, span, base) : null,
+    createdCounts(span.from, span.to, { ideasOn, notesOn, linksOn, feedbackOn }),
+    analyticsOn ? siteViews(period, previousPeriod, base) : null,
     journalOn ? journalOf(current, base) : null,
     deliveredKeys("monthly", [current]).then((s) => s.has(current)),
   ])
@@ -56,6 +65,11 @@ export async function monthlyReport(month: string | undefined, timezone: string,
     today,
     timezone,
     partial: current >= monthOf(today),
+    period,
+    previousPeriod,
+    sameDays,
+    periodLabel: periodLabel(period, sameDays),
+    previousPeriodLabel: periodLabel(previousPeriod, sameDays),
     delivered,
     url: `${base}/app/review?month=${current}`,
     pdfUrl: `${base}/app/review/pdf?month=${current}`,
@@ -76,10 +90,16 @@ async function journalOf(month: string, base: string): Promise<MonthlyReport["jo
   return { written, rated, averageMood, best, worst, url: `${base}/app/journal?year=${month.slice(0, 4)}` }
 }
 
-async function spendingOf(month: string, previous: string, base: string): Promise<MonthlyReport["spending"]> {
+/** `through`: the last day counted in each month (month-to-date); null compares whole months. */
+async function spendingOf(
+  month: string,
+  previous: string,
+  base: string,
+  through: { now: number; before: number } | null,
+): Promise<MonthlyReport["spending"]> {
   const [now, before] = await Promise.all([
-    runModuleAction<Overview>("budget", "overview", { month }),
-    runModuleAction<Overview>("budget", "overview", { month: previous }),
+    runModuleAction<Overview>("budget", "overview", { month, throughDay: through?.now }),
+    runModuleAction<Overview>("budget", "overview", { month: previous, throughDay: through?.before }),
   ])
   const { categories, changes } = compareCategories(now.spending, before.baseCurrency === now.baseCurrency ? before.spending : [])
   return {
@@ -106,15 +126,16 @@ async function subscriptionsOf(base: string): Promise<MonthlyReport["subscriptio
   }
 }
 
-async function taskCounts(before: Date, from: Date, to: Date, base: string): Promise<MonthlyReport["tasks"]> {
+/** Done and added in `now`; done in `before`, the compared days of the month before. */
+async function taskCounts(before: Span, now: Span, base: string): Promise<MonthlyReport["tasks"]> {
   // Raw sql`` doesn't serialise Dates: pass the instants as ISO strings.
-  const [p, a, b] = [before.toISOString(), from.toISOString(), to.toISOString()]
+  const [p, q, a, b] = [before.from, before.to, now.from, now.to].map((d) => d.toISOString())
   const [row] = await asViewer((tx) =>
     tx
       .select({
         done: sql<number>`count(*) filter (where ${tasksTasks.doneAt} >= ${a} and ${tasksTasks.doneAt} < ${b})::int`,
         added: sql<number>`count(*) filter (where ${tasksTasks.createdAt} >= ${a} and ${tasksTasks.createdAt} < ${b})::int`,
-        previousDone: sql<number>`count(*) filter (where ${tasksTasks.doneAt} >= ${p} and ${tasksTasks.doneAt} < ${a})::int`,
+        previousDone: sql<number>`count(*) filter (where ${tasksTasks.doneAt} >= ${p} and ${tasksTasks.doneAt} < ${q})::int`,
       })
       .from(tasksTasks)
       .where(sql`(${tasksTasks.doneAt} >= ${p} or ${tasksTasks.createdAt} >= ${a})`),
@@ -145,17 +166,15 @@ async function createdCounts(
   })
 }
 
-/** Public page views (analytics counts UTC days) in the month and the month before, with the top pages. */
-async function siteViews(month: string, previous: string, base: string): Promise<MonthlyReport["site"]> {
-  const cur = monthRange(month)
-  const prev = monthRange(previous)
+/** Public page views (analytics counts UTC days) in the period and the compared days before, with the top pages. */
+async function siteViews(cur: Period, prev: Period, base: string): Promise<MonthlyReport["site"]> {
   // Owner filter spelled out like the analytics module's own reads.
   const mine = sql`owner_id = app.current_user_id()`
   return asViewer(async (tx) => {
     const [[totals], pages] = await Promise.all([
       tx.execute<{ views: number; previous: number }>(sql`
         select coalesce(sum(views) filter (where day >= ${cur.from}::date), 0)::int as views,
-               coalesce(sum(views) filter (where day < ${cur.from}::date), 0)::int as previous
+               coalesce(sum(views) filter (where day <= ${prev.to}::date), 0)::int as previous
           from analytics_daily
          where ${mine} and day >= ${prev.from}::date and day <= ${cur.to}::date`),
       tx.execute<{ path: string; views: number }>(sql`

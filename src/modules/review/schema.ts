@@ -2,7 +2,7 @@ import { z } from "zod"
 import type { FxNote } from "@/modules/budget/fx/convert"
 
 // The monthly report: one month of money, tasks, captures and site views next
-// to the month before. Built once (report.ts) for the page, the PDF, osbot's
+// to the month before (the same days of it while the month is in progress). Built once (report.ts) for the page, the PDF, osbot's
 // card on the 1st and the assistant / MCP read action.
 
 export const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
@@ -32,6 +32,17 @@ export type MonthlyReport = {
   timezone: string
   /** The month isn't over yet: figures are "so far". */
   partial: boolean
+  /**
+   * The days compared. The current month: days 1..today against the same days
+   * of the month before (clamped to its length); any other month: whole months.
+   */
+  period: { from: string; to: string }
+  previousPeriod: { from: string; to: string }
+  /** True when only the same days are compared (the month in progress). */
+  sameDays: boolean
+  /** "December 1–22" / "November 1–22" with sameDays, else "December 2026" / "November 2026". */
+  periodLabel: string
+  previousPeriodLabel: string
   /** osbot already sent this month's card (monthly/ack). */
   delivered: boolean
   /** The report page and its PDF (absolute when the site URL is known). */

@@ -56,8 +56,8 @@ async function Report({ searchParams }: Pick<PageProps<"/app/review">, "searchPa
         eyebrow="Review"
         title="Monthly report"
         description={
-          report.partial
-            ? `${report.label} so far, against ${report.previousLabel}. The full report arrives in Telegram on the 1st.`
+          report.sameDays
+            ? `${report.periodLabel} against ${report.previousPeriodLabel}, the same days. The full report arrives in Telegram on the 1st.`
             : `${report.label} against ${report.previousLabel}.`
         }
         actions={
@@ -136,7 +136,8 @@ function Change({ current, previous, invert = false }: { current: number; previo
 }
 
 function Sections({ report }: { report: MonthlyReport }) {
-  const prev = report.previousLabel.split(" ")[0]!
+  // "November 1–22" while the month runs, else "November".
+  const prev = report.sameDays ? report.previousPeriodLabel : report.previousLabel.split(" ")[0]!
   const s = report.spending
   const ish = s ? approx(s.fx) : ""
   return (
@@ -299,7 +300,8 @@ function CategoryList({ report }: { report: MonthlyReport }) {
       <div className="text-caption flex justify-between text-muted-foreground">
         <span>Category</span>
         <span>
-          {report.label.split(" ")[0]} · <span className="opacity-80">{report.previousLabel.split(" ")[0]}</span>
+          {report.sameDays ? report.periodLabel : report.label.split(" ")[0]} ·{" "}
+          <span className="opacity-80">{report.sameDays ? report.previousPeriodLabel : report.previousLabel.split(" ")[0]}</span>
         </span>
       </div>
       <ul className="grid gap-2.5" aria-label="Spending by category">

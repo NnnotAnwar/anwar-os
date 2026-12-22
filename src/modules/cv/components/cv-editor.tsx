@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { useAutosave } from "@/lib/use-autosave"
 import { cn } from "@/lib/utils"
-import { entryKinds, type Cv, type CvContact, type EntryKind, type Profile } from "../schema"
+import { datesInOrder, END_BEFORE_START, entryKinds, type Cv, type CvContact, type EntryKind, type Profile } from "../schema"
 import { deleteCvEntry, reorderCvEntries, saveCvEntry, saveCvProfile } from "../server-actions"
 import { CvPreviewContext, CvPreviewStore, usePreviewCv, usePreviewStore } from "./cv-preview-store"
 import { CvSheet } from "./cv-sheet"
@@ -589,12 +589,17 @@ function EntryRow({
   const idRef = useRef(item.id)
   /** Removed while its first save was on the way: the row it creates goes too. */
   const removed = useRef(false)
+  const dated = def.fields.some((f) => f.name === "endOn")
+  /** The last start and end saved. While the pair runs backwards these go instead, so the other fields keep saving. */
+  const savedDates = useRef({ startOn: item.initial.startOn ?? "", endOn: item.initial.endOn ?? "" })
+  const backwards = (v: Values) => dated && !datesInOrder({ startOn: String(v.startOn ?? ""), endOn: String(v.endOn ?? "") })
   const { value, update, status, flush, discard } = useAutosave<Values>({
     initial: item.initial,
     initialSavedAt: item.updatedAt,
     validate: (v) => (String(v[def.required] ?? "").trim() ? null : def.requiredMessage),
     save: async (v) => {
-      const result = await saveCvEntry(kind, idRef.current, v)
+      const holdDates = backwards(v)
+      const result = await saveCvEntry(kind, idRef.current, holdDates ? { ...v, ...savedDates.current } : v)
       if (!result.ok) return result
       if (!idRef.current) {
         idRef.current = result.id
@@ -602,9 +607,13 @@ function EntryRow({
         if (removed.current) void deleteCvEntry({ kind, id: result.id })
         else onCreated(result.id)
       }
+      // Not "saved": the dates aren't, so leaving warns and the next edit tries again.
+      if (holdDates) return { ok: false, error: END_BEFORE_START }
+      if (dated) savedDates.current = { startOn: v.startOn ?? "", endOn: v.endOn ?? "" }
       return { ok: true, updatedAt: result.updatedAt }
     },
   })
+  const dateError = backwards(value)
   const label = String(value[def.required] || "new entry")
   const visible = value.isPublic !== false
   const store = usePreviewStore()
@@ -677,30 +686,41 @@ function EntryRow({
         </Field>
       )
     }
+    // A backwards range is flagged on the end date, in place of its hint.
+    const invalid = dateError && f.name === "endOn"
     return (
-      <Field key={f.name} label={f.label} hint={def.compact ? undefined : f.hint} className={cn(f.wide && "sm:col-span-2")}>
+      <Field key={f.name} label={f.label} hint={def.compact || invalid ? undefined : f.hint} className={cn(f.wide && "sm:col-span-2")}>
         {(id) => (
-          <input
-            id={id}
-            type={f.type === "month" ? "month" : "text"}
-            value={v}
-            onChange={(e) => update({ [f.name]: e.target.value })}
-            placeholder={f.type === "month" ? "YYYY-MM" : f.placeholder}
-            autoFocus={!item.id && f.name === def.required}
-            onKeyDown={
-              // Skills and languages are typed as a list: Enter in the last field starts the next row.
-              def.compact && onAddNext && f === def.fields[def.fields.length - 1]
-                ? (e) => {
-                    if (e.key === "Enter" && String(value[def.required] ?? "").trim()) {
-                      e.preventDefault()
-                      onAddNext()
+          <>
+            <input
+              id={id}
+              type={f.type === "month" ? "month" : "text"}
+              value={v}
+              onChange={(e) => update({ [f.name]: e.target.value })}
+              placeholder={f.type === "month" ? "YYYY-MM" : f.placeholder}
+              autoFocus={!item.id && f.name === def.required}
+              aria-invalid={invalid || undefined}
+              aria-describedby={invalid ? `${id}-error` : undefined}
+              onKeyDown={
+                // Skills and languages are typed as a list: Enter in the last field starts the next row.
+                def.compact && onAddNext && f === def.fields[def.fields.length - 1]
+                  ? (e) => {
+                      if (e.key === "Enter" && String(value[def.required] ?? "").trim()) {
+                        e.preventDefault()
+                        onAddNext()
+                      }
                     }
-                  }
-                : undefined
-            }
-            enterKeyHint={def.compact && onAddNext && f === def.fields[def.fields.length - 1] ? "next" : undefined}
-            className={cn(fieldClass, "max-md:h-11")}
-          />
+                  : undefined
+              }
+              enterKeyHint={def.compact && onAddNext && f === def.fields[def.fields.length - 1] ? "next" : undefined}
+              className={cn(fieldClass, "max-md:h-11")}
+            />
+            {invalid && (
+              <p id={`${id}-error`} className="text-caption text-destructive">
+                {END_BEFORE_START} The dates save once it’s fixed; everything else still saves as you type.
+              </p>
+            )}
+          </>
         )}
       </Field>
     )
