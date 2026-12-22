@@ -11,7 +11,7 @@ from aiogram.filters import Command, CommandObject
 from .. import texts
 from ..api import OsbotApi
 from ..errors import describe
-from ..people import PeopleCb, lookup_keyboard, lookup_text, talked_note, without_talked
+from ..people import PeopleCb, lookup_keyboard, lookup_text, with_talked_note, without_talked
 from ..tg import accessible, edit, typing
 
 log = logging.getLogger(__name__)
@@ -46,7 +46,7 @@ async def on_people(callback: types.CallbackQuery, callback_data: PeopleCb, api:
             await callback.answer(describe(error, action="people talked").toast(), show_alert=True)
             return
         if card is not None:
-            await edit(card, f"{card.html_text}\n\n{talked_note(data)}", without_talked(card.reply_markup, callback_data.id))
+            await edit(card, with_talked_note(card.html_text, data), without_talked(card.reply_markup, callback_data.id))
         await callback.answer("✓ Logged · the reminder starts over" if data.get("added", True) else "Already logged today")
         return
     if callback_data.action == "op":
