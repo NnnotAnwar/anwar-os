@@ -52,7 +52,7 @@ test("two-factor: set up TOTP, sign in with a code, then with a backup code once
   await page.goForward()
   await expect(page.getByRole("button", { name: "Set up authenticator" })).toBeVisible()
   expect(await shown(abandoned)).toBe(false)
-  expect(await page.locator('input[type="password"]').count()).toBe(0)
+  await expect(page.getByLabel("Confirm your password")).toHaveCount(0)
 
   await page.getByRole("button", { name: "Set up authenticator" }).click()
   await page.getByLabel("Confirm your password").fill(user.password)
