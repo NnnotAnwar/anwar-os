@@ -345,6 +345,36 @@ describe("service worker", () => {
     expect(fetched).toEqual([])
   })
 
+  it("saves the styles and scripts of the pages it warms, once each", async () => {
+    const sw = loadWorker()
+    await sw.lifecycle("install")
+    const assets: string[] = []
+    sw.setNetwork(async (request) => {
+      const path = new URL(request.url).pathname
+      if (path.startsWith("/_next/static/")) {
+        assets.push(path)
+        return served("asset", { status: 200, headers: { "cache-control": "public, max-age=31536000, immutable" } })
+      }
+      return served(
+        `<!doctype html><link rel="stylesheet" href="/_next/static/chunks/app.css"/><link rel="preload" href="/_next/static/media/inter-s.p.abc.woff2" as="font"/>` +
+          `<script src="/_next/static/chunks/shared.js" async=""></script><script src="/_next/static/chunks/${path.slice(1).replaceAll("/", "-") || "today"}.js"></script>` +
+          `<script>self.__next_f.push([1,"0:[\\"/_next/static/chunks/lazy.js\\"]"])</script>`,
+        { status: 200, headers: { "content-type": "text/html; charset=utf-8" } },
+      )
+    })
+    await sw.message({ type: "warm-pages" })
+    const cached = [...(await sw.caches.open("anwar-os-static-v1")).entries.keys()].map((u) => new URL(u).pathname)
+    expect(cached).toEqual(expect.arrayContaining(["/_next/static/chunks/app.css", "/_next/static/media/inter-s.p.abc.woff2", "/_next/static/chunks/shared.js", "/_next/static/chunks/lazy.js", "/_next/static/chunks/app-budget.js"]))
+    // Shared assets are fetched once, not once per page.
+    expect(assets.filter((a) => a === "/_next/static/chunks/shared.js")).toHaveLength(1)
+
+    // Offline, a warmed page's assets come from the cache.
+    sw.setNetwork(async () => {
+      throw new TypeError("offline")
+    })
+    expect(await (await sw.fetchEvent("/_next/static/chunks/app.css", { mode: "no-cors" }).response!).text()).toBe("asset")
+  })
+
   it("leaves the API, RSC requests and other origins to the browser", async () => {
     const sw = loadWorker()
     await sw.lifecycle("install")
