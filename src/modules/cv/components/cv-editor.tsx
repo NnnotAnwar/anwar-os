@@ -171,7 +171,9 @@ function ProfileCard({ profile, ctx }: { profile: Profile | null; ctx: Ctx }) {
           checked={value.isPublic}
           onChange={(isPublic) => {
             update({ isPublic })
-            void flush().then(() => toast.success(isPublic ? "CV published on /cv" : "CV hidden from visitors"))
+            void flush().then((r) =>
+              r.ok ? toast.success(isPublic ? "CV published on /cv" : "CV hidden from visitors") : toast.error(r.error),
+            )
           }}
           label="Publish CV"
           description="Shows this profile and every visible entry on the public /cv page. Off hides all of it."

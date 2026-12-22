@@ -45,7 +45,7 @@ export function IdeaEditor({ idea, timezone, locale }: { idea: Idea | null; time
 
   function setNow(patch: Partial<Form>, message: string) {
     update(patch)
-    void flush().then(() => toast.success(message))
+    void flush().then((r) => (r.ok ? toast.success(message) : toast.error(r.error)))
   }
 
   function remove() {
