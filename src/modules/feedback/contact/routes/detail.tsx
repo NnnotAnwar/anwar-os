@@ -2,6 +2,7 @@ import { cache, Suspense } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { z } from "zod"
+import { FreshEachVisit } from "@/components/fresh-each-visit"
 import { Skeleton } from "@/components/ui/skeleton"
 import { requireViewer } from "@/core/auth"
 import { actions } from "../../actions"
@@ -32,7 +33,13 @@ async function Loader({ params }: Pick<PageProps<"/app/feedback/contact/[id]">, 
   const { id } = await params
   const [viewer, message] = await Promise.all([requireViewer(), getMessage(id)])
   if (!message) notFound()
-  return <ContactDetail key={message.id} message={message} timezone={viewer.timezone} locale={viewer.locale} />
+  // Each link visit starts from the saved message (Next keeps a left page alive:
+  // a status changed since, e.g. from osbot's Telegram card, would show as it was).
+  return (
+    <FreshEachVisit>
+      <ContactDetail key={message.id} message={message} timezone={viewer.timezone} locale={viewer.locale} />
+    </FreshEachVisit>
+  )
 }
 
 function DetailSkeleton() {

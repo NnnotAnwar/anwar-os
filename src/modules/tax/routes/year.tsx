@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { ArrowLeft, CalendarDays, Download, FilePdf, ListChecks, Lock, NotebookPen, Scales, Wallet } from "@/components/icons"
+import { FreshEachVisit } from "@/components/fresh-each-visit"
 import { NAV_BACK, Page } from "@/components/motion"
 import { buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -37,7 +38,11 @@ export default function YearPage({ params }: PageProps<"/app/tax/[year]">) {
   return (
     <Page>
       <Suspense fallback={<YearSkeleton />}>
-        <Year params={params} />
+        {/* Each link visit starts from the saved year (Next keeps a left page alive:
+            answers or notes changed since, e.g. through the assistant, would show as they were). */}
+        <FreshEachVisit>
+          <Year params={params} />
+        </FreshEachVisit>
       </Suspense>
     </Page>
   )

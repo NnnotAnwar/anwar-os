@@ -2,6 +2,7 @@ import { cache, Suspense } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { z } from "zod"
+import { FreshEachVisit } from "@/components/fresh-each-visit"
 import { Page } from "@/components/motion"
 import { Skeleton } from "@/components/ui/skeleton"
 import { requireViewer } from "@/core/auth"
@@ -30,7 +31,13 @@ async function Detail({ params }: Pick<PageProps<"/app/prices/[id]">, "params">)
   const [{ id }, viewer] = await Promise.all([params, requireViewer()])
   const watch = await getWatch(id)
   if (!watch) notFound()
-  return <WatchView key={watch.id} watch={watch} timeZone={viewer.timezone} />
+  // Each link visit starts from the saved watch (Next keeps a left page alive:
+  // alerts changed since, e.g. through the assistant, would show as they were).
+  return (
+    <FreshEachVisit>
+      <WatchView key={watch.id} watch={watch} timeZone={viewer.timezone} />
+    </FreshEachVisit>
+  )
 }
 
 function DetailSkeleton() {
