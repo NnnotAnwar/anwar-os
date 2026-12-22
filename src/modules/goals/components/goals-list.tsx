@@ -1,6 +1,7 @@
 "use client"
 
 import { useRef, useState, useTransition } from "react"
+import { safeAction } from "@/lib/optimistic"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -119,7 +120,7 @@ export function GoalsList({
     const before = goals.filter((g) => g.status === goal.status).map((g) => g.id)
     setGoals(moved.goals)
     startTransition(async () => {
-      const result = await reorderGoals({ ids: moved.ids })
+      const result = await safeAction(() => reorderGoals({ ids: moved.ids }))
       if (!result.ok) {
         setGoals((all) => restoreOrder(all, before))
         toast.error(result.error)
@@ -130,7 +131,7 @@ export function GoalsList({
   function setStatus(goal: Goal, status: GoalStatus, message: string) {
     setGoals((all) => withStatus(all, goal.id, status))
     startTransition(async () => {
-      const result = await setGoalStatus({ id: goal.id, status })
+      const result = await safeAction(() => setGoalStatus({ id: goal.id, status }))
       if (!result.ok) {
         setGoals((all) => withStatus(all, goal.id, goal.status))
         toast.error(result.error)
@@ -209,7 +210,7 @@ function GoalCard({
 
   function logOne() {
     startTransition(async () => {
-      const result = await logGoalProgress({ id: goal.id, by: 1 })
+      const result = await safeAction(() => logGoalProgress({ id: goal.id, by: 1 }))
       if (!result.ok) {
         toast.error(result.error)
         return

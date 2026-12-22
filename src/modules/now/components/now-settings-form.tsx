@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
+import { safeAction } from "@/lib/optimistic"
 import Link from "next/link"
 import { toast } from "sonner"
 import { ArrowUpRight, Plus } from "@/components/icons"
@@ -168,7 +169,7 @@ function MediaCard({ media, sectionOn }: { media: MediaRow[]; sectionOn: boolean
   function change(item: MediaRow, next: boolean) {
     setShown(item.id, next)
     startTransition(async () => {
-      const result = await setMediaOnNow({ id: item.id, value: next })
+      const result = await safeAction(() => setMediaOnNow({ id: item.id, value: next }))
       if (!result.ok) {
         setShown(item.id, !next)
         toast.error(result.error)
@@ -226,7 +227,7 @@ function GoalsCard({ goals, year, sectionOn }: { goals: GoalRow[]; year: number;
   function change(goal: GoalRow, next: boolean) {
     setShown(goal.id, next)
     startTransition(async () => {
-      const result = await setGoalOnNow({ id: goal.id, value: next })
+      const result = await safeAction(() => setGoalOnNow({ id: goal.id, value: next }))
       if (!result.ok) {
         setShown(goal.id, !next)
         toast.error(result.error)

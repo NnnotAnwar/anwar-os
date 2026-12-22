@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useId, useState, useTransition } from "react"
+import { safeAction } from "@/lib/optimistic"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 import type { GoalOption } from "../schema"
@@ -55,7 +56,7 @@ export function GoalPicker({
     const previous = state?.current ?? ""
     setState((s) => (s ? { ...s, current: goalId } : s))
     startTransition(async () => {
-      const result = await linkToGoal(taskId ? { goalId: goalId || null, taskId } : { goalId: goalId || null, projectId })
+      const result = await safeAction(() => linkToGoal(taskId ? { goalId: goalId || null, taskId } : { goalId: goalId || null, projectId }))
       if (!result.ok) {
         setState((s) => (s ? { ...s, current: previous } : s))
         toast.error(result.error)

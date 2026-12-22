@@ -1,6 +1,7 @@
 "use client"
 
 import { useRef, useState, useTransition } from "react"
+import { safeAction } from "@/lib/optimistic"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -129,7 +130,7 @@ export function GoalEditor({
     const previous = live.status
     setLive((l) => ({ ...l, status: next }))
     startTransition(async () => {
-      const result = await setGoalStatus({ id, status: next })
+      const result = await safeAction(() => setGoalStatus({ id, status: next }))
       if (!result.ok) {
         setLive((l) => ({ ...l, status: previous }))
         toast.error(result.error)
@@ -588,7 +589,7 @@ function NowCard({ id, initial, thisYear, dropped }: { id: string; initial: bool
   function change(next: boolean) {
     setOn(next)
     startTransition(async () => {
-      const result = await setGoalOnNow({ id, value: next })
+      const result = await safeAction(() => setGoalOnNow({ id, value: next }))
       if (!result.ok) {
         setOn(!next)
         toast.error(result.error)

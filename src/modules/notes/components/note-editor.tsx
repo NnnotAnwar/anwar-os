@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, useTransition, type Ref } from "react"
+import { safeAction } from "@/lib/optimistic"
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -339,7 +340,7 @@ export function NoteEditor(props: Props) {
     const next = !pinned
     setPinned(next)
     startTransition(async () => {
-      const result = await pinNotes({ ids: [id], pinned: next })
+      const result = await safeAction(() => pinNotes({ ids: [id], pinned: next }))
       if (!result.ok) {
         setPinned(!next)
         return void toast.error(result.error)

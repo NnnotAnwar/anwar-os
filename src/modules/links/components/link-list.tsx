@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useRef, useState, useTransition, type RefObject } from "react"
+import { safeAction } from "@/lib/optimistic"
 import NextLink from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -82,7 +83,7 @@ export function LinkList({ links }: { links: Link[] }) {
       })
     apply(ids.map((id) => [id, flags] as const))
     startTransition(async () => {
-      const result = await setLinksFlags({ ids, ...flags })
+      const result = await safeAction(() => setLinksFlags({ ids, ...flags }))
       if (!result.ok) {
         apply(before)
         return void toast.error(result.error)

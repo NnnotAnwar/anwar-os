@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
+import { safeAction } from "@/lib/optimistic"
 import NextLink from "next/link"
 import { toast } from "sonner"
 import { Archive, ArrowBendUpLeft, ArrowLeft, Check, RotateCcw, Trash2 } from "@/components/icons"
@@ -37,7 +38,7 @@ export function ContactDetail({ message, timezone, locale }: { message: ContactM
     const previous = status
     setStatus(next)
     startTransition(async () => {
-      const result = await setContactStatus({ id: message.id, status: next })
+      const result = await safeAction(() => setContactStatus({ id: message.id, status: next }))
       if (!result.ok) {
         setStatus(previous)
         return void toast.error(result.error)
@@ -48,7 +49,7 @@ export function ContactDetail({ message, timezone, locale }: { message: ContactM
           onClick: () =>
             startTransition(async () => {
               setStatus(previous)
-              const back = await setContactStatus({ id: message.id, status: previous })
+              const back = await safeAction(() => setContactStatus({ id: message.id, status: previous }))
               if (!back.ok) toast.error(back.error)
             }),
         },

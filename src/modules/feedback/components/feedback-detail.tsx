@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react"
+import { safeAction } from "@/lib/optimistic"
 import NextLink from "next/link"
 import { toast } from "sonner"
 import { ArrowLeft, ShieldWarning, Trash2 } from "@/components/icons"
@@ -55,7 +56,7 @@ export function FeedbackDetail({
     const previous = status
     setStatus(next)
     startTransition(async () => {
-      const result = await setFeedbackStatus({ id: item.id, status: next })
+      const result = await safeAction(() => setFeedbackStatus({ id: item.id, status: next }))
       if (!result.ok) {
         setStatus(previous)
         return void toast.error(result.error)
@@ -66,7 +67,7 @@ export function FeedbackDetail({
           onClick: () =>
             startTransition(async () => {
               setStatus(previous)
-              const back = await setFeedbackStatus({ id: item.id, status: previous })
+              const back = await safeAction(() => setFeedbackStatus({ id: item.id, status: previous }))
               if (!back.ok) toast.error(back.error)
             }),
         },

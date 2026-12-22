@@ -1,6 +1,7 @@
 "use client"
 
 import { useLayoutEffect, useState, useTransition } from "react"
+import { safeAction } from "@/lib/optimistic"
 import { toast } from "sonner"
 import { ArrowDown, ArrowUp, Pencil, Trash2 } from "@/components/icons"
 import { Button } from "@/components/ui/button"
@@ -32,7 +33,7 @@ export function StopActions({
 
   function move(direction: "up" | "down") {
     startMove(async () => {
-      const res = await moveStop({ id: stop.id, direction })
+      const res = await safeAction(() => moveStop({ id: stop.id, direction }))
       if (!res.ok) toast.error(res.error)
     })
   }

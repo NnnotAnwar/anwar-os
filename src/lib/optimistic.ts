@@ -15,3 +15,24 @@ export function keepBusyIds(ids: ReadonlySet<string>, busy: ReadonlySet<string>)
   const kept = new Set([...ids].filter((id) => busy.has(id)))
   return kept.size === ids.size ? ids : kept
 }
+
+export type ActionFailure = { ok: false; error: string }
+
+/** What a server action that threw says: the request didn't get through, or the server failed. */
+export const ACTION_THREW = "That didn't go through. Check your connection and try again."
+
+/**
+ * Runs a server action so that a throw comes back as a failed result. An
+ * action awaited inside startTransition that throws (no network, a 500, a
+ * stale action after a deploy) is rethrown by React to the nearest error
+ * boundary, so a flipped switch replaced the whole page with the error screen.
+ * Callers already roll back and toast on `!result.ok`; this lets them do the
+ * same when the call itself fails.
+ */
+export async function safeAction<T>(call: () => Promise<T>): Promise<T | ActionFailure> {
+  try {
+    return await call()
+  } catch {
+    return { ok: false, error: ACTION_THREW }
+  }
+}
