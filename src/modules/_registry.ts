@@ -26,11 +26,12 @@ import { media } from "./media/manifest"
 import { people } from "./people/manifest"
 import { maintenance } from "./maintenance/manifest"
 import { trips } from "./trips/manifest"
+import { tax } from "./tax/manifest"
 
 // Adding a module: create src/modules/<id>/, a migration prefixed <id>_,
 // a thin route file under src/app/(private)/app/<id>/, and one line here.
 // Order is priority: the default "My services" and the order of the Services grid.
-const registered = [tasks, inbox, notes, calendar, budget, habits, journal, weather, files, documents, people, maintenance, trips, links, ideas, projects, goals, media, now, cv, feedback, analytics, ops, bots, tools, assistant, review] as const satisfies readonly ModuleManifest[]
+const registered = [tasks, inbox, notes, calendar, budget, habits, journal, weather, files, documents, people, maintenance, tax, trips, links, ideas, projects, goals, media, now, cv, feedback, analytics, ops, bots, tools, assistant, review] as const satisfies readonly ModuleManifest[]
 
 export type ModuleId = (typeof registered)[number]["id"]
 
