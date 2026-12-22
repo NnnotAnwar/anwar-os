@@ -110,11 +110,11 @@ export function Attachments({
         </ul>
       )}
       {uploads.length > 0 && (
-        <ul className="grid gap-1.5" aria-live="polite" aria-label="Uploads">
+        <ul className="grid grid-cols-1 gap-1.5" aria-live="polite" aria-label="Uploads">
           {uploads.map((u) => {
             const pct = u.size ? Math.round((u.loaded / u.size) * 100) : 100
             return (
-              <li key={u.id} className="grid gap-1 rounded-lg bg-field px-3 py-2">
+              <li key={u.id} className="grid grid-cols-1 gap-1 rounded-lg bg-field px-3 py-2">
                 <div className="flex items-center gap-2">
                   {u.error && <TriangleAlertIcon className="size-3.5 shrink-0 text-destructive" aria-label="Failed" />}
                   <span className="text-meta min-w-0 flex-1 truncate">{u.name}</span>
@@ -131,7 +131,7 @@ export function Attachments({
                   )}
                 </div>
                 {u.error ? (
-                  <p className="text-caption text-destructive">{u.error}</p>
+                  <p className="text-caption wrap-anywhere text-destructive">{u.error}</p>
                 ) : (
                   <div
                     className="h-1 overflow-hidden rounded-full bg-muted"

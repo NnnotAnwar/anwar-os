@@ -240,7 +240,7 @@ export function UploadPanel({ uploads, onClear }: { uploads: Upload[]; onClear: 
                 </span>
               </div>
               {u.status === "error" ? (
-                <p className="text-caption pl-5.5 text-destructive">{u.error}</p>
+                <p className="text-caption pl-5.5 wrap-anywhere text-destructive">{u.error}</p>
               ) : (
                 u.status !== "done" && (
                   <div

@@ -377,7 +377,7 @@ export function ScanDialog({
           }}
         />
         {error && (
-          <p role="alert" className="text-caption text-destructive">
+          <p role="alert" className="text-caption wrap-anywhere text-destructive">
             {error}
           </p>
         )}

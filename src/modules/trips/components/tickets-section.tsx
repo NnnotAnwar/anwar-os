@@ -128,7 +128,7 @@ export function TicketsSection({ tripId, files, folderId }: { tripId: string; fi
                   )}
                 </div>
                 {u.error ? (
-                  <p className="text-caption text-destructive">{u.error}</p>
+                  <p className="text-caption wrap-anywhere text-destructive">{u.error}</p>
                 ) : (
                   <div
                     className="h-1 overflow-hidden rounded-full bg-muted"

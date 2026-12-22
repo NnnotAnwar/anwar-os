@@ -151,7 +151,7 @@ export function FilesEditor({
                     <span className="text-caption text-muted-foreground tabular-nums">{pct < 100 ? `${pct}%` : "Saving…"}</span>
                   )}
                 </div>
-                {u.error && <p className="text-caption text-destructive">{u.error}</p>}
+                {u.error && <p className="text-caption wrap-anywhere text-destructive">{u.error}</p>}
               </li>
             )
           })}

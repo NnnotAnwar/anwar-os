@@ -277,7 +277,7 @@ function PaperRow({
                       )}
                     </div>
                     {u.error ? (
-                      <p className="text-caption text-destructive">{u.error}</p>
+                      <p className="text-caption wrap-anywhere text-destructive">{u.error}</p>
                     ) : (
                       <div className="h-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`Uploading ${u.name}`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
                         <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${pct}%` }} />
