@@ -165,7 +165,7 @@ function ViewList({ view, loans }: { view: LoanView; loans: LoanItem[] }) {
 function Balances({ balances }: { balances: Balance[] }) {
   if (!balances.length) return null
   return (
-    <section aria-labelledby="loans-balances" className="glass grid gap-2 rounded-xl p-4">
+    <section aria-labelledby="loans-balances" className="glass grid min-w-0 gap-2 rounded-xl p-4">
       <h2 id="loans-balances" className="text-small flex items-center gap-1.5 text-muted-foreground">
         <Coins className="size-4" />
         Money between you
@@ -175,11 +175,11 @@ function Balances({ balances }: { balances: Balance[] }) {
           <li key={`${b.personId ?? b.name}|${b.currency}`} className="text-body flex items-center gap-2 tabular-nums">
             <span aria-hidden className={cn("size-2 shrink-0 rounded-full", b.netMinor > 0 ? "bg-accent-500" : "bg-warning-text")} />
             {b.personId ? (
-              <Link href={`/app/people/${b.personId}`} className="min-w-0 truncate underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
+              <Link href={`/app/people/${b.personId}`} className="min-w-0 [overflow-wrap:anywhere] underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
                 {balanceSentence(b)}
               </Link>
             ) : (
-              <span className="min-w-0 truncate">{balanceSentence(b)}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{balanceSentence(b)}</span>
             )}
           </li>
         ))}

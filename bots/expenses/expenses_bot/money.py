@@ -9,6 +9,9 @@ from decimal import Decimal
 # Up to 9 integer digits and 2 decimals, "." or "," as separator: 15, 15.5, 15,50.
 _AMOUNT = r"\d{1,9}(?:[.,]\d{1,2})?"
 _AMOUNT_RE = re.compile(rf"^{_AMOUNT}$")
+# In an entry, thousands may be grouped with spaces, the Czech way: "1 250 lunch",
+# "lunch 1 250,50". Budget's quick-add parser reads them the same way.
+_GROUPED = r"\d{1,3}(?: \d{3}){1,2}(?:[.,]\d{1,2})?"
 
 # The currencies the bot understands: Budget's list (CURRENCIES in
 # src/modules/budget/lib/money.ts), the way people type them. A symbol may stand
@@ -67,7 +70,7 @@ CURRENCY_WORDS = {
 _SYMBOL = "|".join(re.escape(s) for s in CURRENCY_SYMBOLS)
 _SUFFIX = "|".join(re.escape(w) for w in sorted([*CURRENCY_WORDS, *CURRENCY_SYMBOLS], key=len, reverse=True))
 # "+", a symbol, the amount, a currency word: "+25000", "€12", "12 eur", "250,-".
-_MONEY = rf"(?P<sign>\+\s*)?(?:(?P<pre>{_SYMBOL})\s*)?(?P<amount>{_AMOUNT})(?:\s*(?P<post>{_SUFFIX}))?"
+_MONEY = rf"(?P<sign>\+\s*)?(?:(?P<pre>{_SYMBOL})\s*)?(?P<amount>{_GROUPED}|{_AMOUNT})(?:\s*(?P<post>{_SUFFIX}))?"
 # "250 coffee", "12€ coffee", "+500 refund", "15,50" -> amount first, then an optional note.
 _ENTRY_AMOUNT_FIRST = re.compile(rf"^{_MONEY}(?:\s+(?P<rest>.+))?$", re.IGNORECASE | re.DOTALL)
 # "coffee 250", "lunch 12 eur" -> note first, amount last.
@@ -115,7 +118,7 @@ def parse_money(text: str | None) -> tuple[int, str | None] | None:
     if match is None or match["sign"]:
         return None
     ok, currency = _currency(match)
-    amount = parse_amount(match["amount"])
+    amount = parse_amount(match["amount"].replace(" ", ""))
     if not ok or amount is None:
         return None
     return amount, currency
@@ -129,7 +132,7 @@ def parse_entry(text: str | None) -> Entry | None:
     match = _ENTRY_AMOUNT_FIRST.match(text) or _ENTRY_AMOUNT_LAST.match(text)
     if match is None:
         return None
-    amount = parse_amount(match["amount"])
+    amount = parse_amount(match["amount"].replace(" ", ""))
     ok, currency = _currency(match)
     if amount is None or not ok:
         return None
