@@ -103,9 +103,10 @@ describe("checkPage", () => {
     expect(seen.filter((s) => s.path === "/walled")).toHaveLength(1)
   })
 
-  it("treats 5xx as transient and 404 as gone", async () => {
+  it("treats 5xx and a host that doesn't resolve as transient, 404 as gone", async () => {
     expect((await checkPage(url("/busy"), deps)).outcome).toEqual({ kind: "error" })
     expect((await checkPage(url("/gone"), deps)).outcome).toEqual({ kind: "not-found" })
+    expect((await checkPage("https://www.nowhere.example.org/x", deps)).outcome).toEqual({ kind: "error" })
   })
 
   it("refuses private addresses and odd links before any request", async () => {

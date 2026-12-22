@@ -92,6 +92,15 @@ export type PageCheck = {
   detail: string
 }
 
+/**
+ * A refused address is for good ("invalid"); a host that doesn't resolve may
+ * be a DNS hiccup, so it counts as a failed try (after MAX_FAILURES in a row:
+ * "unreachable").
+ */
+function blockedOutcome(error: BlockedUrlError): CheckOutcome {
+  return error.message.endsWith("host not found") ? { kind: "error" } : { kind: "invalid" }
+}
+
 /** Fetches `url` once (robots.txt permitting) and reads its structured price. Never throws. */
 export async function checkPage(url: string, deps: CheckDeps = {}): Promise<PageCheck> {
   const fail = (outcome: CheckOutcome, detail: string): PageCheck => ({ outcome, product: null, finalUrl: null, detail })
@@ -103,7 +112,7 @@ export async function checkPage(url: string, deps: CheckDeps = {}): Promise<Page
     if (robots === "unreachable") return fail({ kind: "error" }, "robots.txt unreachable")
     if (!isAllowed(robots, BOT_TOKEN, `${target.pathname}${target.search}`)) return fail({ kind: "robots" }, "robots.txt")
   } catch (error) {
-    if (error instanceof BlockedUrlError) return fail({ kind: "invalid" }, error.message)
+    if (error instanceof BlockedUrlError) return fail(blockedOutcome(error), error.message)
     return fail({ kind: "error" }, "robots.txt failed")
   }
   let page: { body: string; finalUrl: string }
@@ -116,7 +125,7 @@ export async function checkPage(url: string, deps: CheckDeps = {}): Promise<Page
       timeoutMs: PAGE_TIMEOUT_MS,
     })
   } catch (error) {
-    if (error instanceof BlockedUrlError) return fail({ kind: "invalid" }, error.message)
+    if (error instanceof BlockedUrlError) return fail(blockedOutcome(error), error.message)
     if (error instanceof MetadataFetchError) {
       if (error.status !== null) return fail(outcomeOfStatus(error.status), error.message)
       if (error.message === "not an HTML page") return fail({ kind: "no-price" }, error.message)

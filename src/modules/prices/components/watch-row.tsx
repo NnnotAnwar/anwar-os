@@ -9,7 +9,8 @@ export function WatchRow({ watch }: { watch: PriceWatch }) {
   const unavailable = watch.status === "unavailable"
   const meta = [
     watch.shop,
-    unavailable ? "Price unavailable" : watch.lowestLabel && watch.lowestLabel !== watch.priceLabel ? `lowest ${watch.lowestLabel}` : null,
+    // Unavailable: the chip and the section already say so.
+    !unavailable && watch.lowestLabel && watch.lowestLabel !== watch.priceLabel ? `lowest ${watch.lowestLabel}` : null,
   ]
     .filter(Boolean)
     .join(" · ")
