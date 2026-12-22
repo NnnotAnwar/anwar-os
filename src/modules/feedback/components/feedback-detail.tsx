@@ -39,13 +39,19 @@ export function FeedbackDetail({
   const [status, setStatus] = useState<FeedbackStatus>(item.status === "new" ? "read" : item.status)
   const [, startTransition] = useTransition()
   const [deleting, startDeleting] = useTransition()
+  // Once per visit: picking "New" here revalidates the page with status "new",
+  // which must not mark it read again behind the owner's back.
+  const markedRead = useRef<string | null>(null)
 
   useEffect(() => {
-    if (item.status === "new") void markFeedbackRead({ id: item.id })
+    if (item.status !== "new" || markedRead.current === item.id) return
+    markedRead.current = item.id
+    void markFeedbackRead({ id: item.id })
   }, [item.id, item.status])
 
   function changeStatus(next: FeedbackStatus) {
     if (next === status) return
+    markedRead.current = item.id
     const previous = status
     setStatus(next)
     startTransition(async () => {
