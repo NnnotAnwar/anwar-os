@@ -39,10 +39,22 @@ export function EntryEditor({
   const [saving, startSave] = useTransition()
   const dirty = text.trim() !== saved
 
-  function apply(next: Pick<JournalEntry, "mood" | "text"> | null, keepTyping = false) {
+  // The day as saved elsewhere since (the Journal page, Telegram, another device):
+  // Today stays alive between visits, so its widget kept showing the old, often
+  // empty, entry. A line being typed stays.
+  const [source, setSource] = useState(entry)
+  if (source !== entry) {
+    setSource(entry)
+    setMood(entry?.mood ?? null)
+    setSaved(entry?.text ?? "")
+    if (!dirty) setText(entry?.text ?? "")
+  }
+
+  /** `sent`: the line this save sent; anything typed since stays in the field. */
+  function apply(next: Pick<JournalEntry, "mood" | "text"> | null, keepTyping = false, sent?: string) {
     setMood(next?.mood ?? null)
     setSaved(next?.text ?? "")
-    if (!keepTyping) setText(next?.text ?? "")
+    if (!keepTyping) setText((current) => (sent === undefined || current === sent ? (next?.text ?? "") : current))
   }
 
   function undo(previous: EntrySnapshot) {
@@ -78,13 +90,14 @@ export function EntryEditor({
   function saveText(event?: FormEvent) {
     event?.preventDefault()
     if (!dirty || saving) return
+    const sent = text
     startSave(async () => {
-      const result = await saveJournalEntry({ day, text })
+      const result = await saveJournalEntry({ day, text: sent })
       if (!result.ok) {
         toast.error(result.error)
         return
       }
-      apply(result.value.entry)
+      apply(result.value.entry, false, sent)
       toast(result.value.entry ? "Line saved" : "Line removed", {
         action: { label: "Undo", onClick: () => undo(result.value.previous) },
       })

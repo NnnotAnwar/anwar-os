@@ -8,7 +8,7 @@ import { HabitCheck, StreakBadge, useHabitToggle } from "./habit-check"
 
 /** The Today widget: today's habits, one tap to check each, the streak beside it. */
 export function TodayHabitList({ habits }: { habits: TodayHabit[] }) {
-  const { stateOf, toggle } = useHabitToggle()
+  const { stateOf, toggle } = useHabitToggle(habits)
   const done = habits.filter((habit) => stateOf(habit).done).length
 
   return (

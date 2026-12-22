@@ -345,11 +345,12 @@ export function CalendarApp(props: Props) {
               setQuick(e.target.value)
               setQuickError(null)
             }}
-            placeholder={`Quick add on ${formatDayMonth(utcMidnight(selected), locale, "UTC")} — e.g. Dentist tomorrow 14:00`}
+            // Short enough to fit a 360 px phone; the error below gives the longer example.
+            placeholder={`Add on ${formatDayMonth(utcMidnight(selected), locale, "UTC")} — “Gym 18:00”`}
             autoComplete="off"
             aria-describedby={quickError ? "quick-error" : undefined}
             // 16px on phones: iOS zooms the page into any field set smaller.
-            className="text-meta h-9 min-w-0 flex-1 rounded-lg border border-field-border bg-field px-3 outline-none placeholder:text-muted-foreground focus-visible:border-accent-500 focus-visible:ring-3 focus-visible:ring-ring/20 max-md:h-11 max-md:text-base"
+            className="text-meta h-9 min-w-0 flex-1 text-ellipsis rounded-lg border border-field-border bg-field px-3 outline-none placeholder:text-muted-foreground focus-visible:border-accent-500 focus-visible:ring-3 focus-visible:ring-ring/20 max-md:h-11 max-md:text-base"
           />
           <Button type="submit" variant="outline" size="lg" disabled={adding || !quick.trim()}>
             Add

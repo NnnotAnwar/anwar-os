@@ -32,7 +32,15 @@ export function HabitsBoard({
   const router = useRouter()
   const pathname = usePathname()
   const [editing, setEditing] = useState<{ habit: Habit | null } | null>(openNew ? { habit: null } : null)
-  const { stateOf, toggle } = useHabitToggle()
+  // ?new=1 opens the sheet on every visit: the page stays alive between visits,
+  // so "New habit" from the + menu found it already mounted and did nothing.
+  const visit = `${router.bfcacheId}|${openNew}`
+  const [lastVisit, setLastVisit] = useState(visit)
+  if (lastVisit !== visit) {
+    setLastVisit(visit)
+    if (openNew) setEditing({ habit: null })
+  }
+  const { stateOf, toggle } = useHabitToggle(data)
 
   const scheduled = data.habits.filter((h) => h.scheduledToday)
   const doneToday = scheduled.filter((h) => stateOf({ id: h.id, done: h.doneToday, current: h.current }).done).length

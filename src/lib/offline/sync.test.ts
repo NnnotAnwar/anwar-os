@@ -147,6 +147,22 @@ describe("syncOutbox", () => {
     expect(server.sends).toEqual(["a"])
   })
 
+  it("sends an item again when it was changed while on its way, so the last text wins", async () => {
+    const outbox = await outboxWith([{ kind: "note-edit", text: "draft" }, { text: "after" }])
+    const [edit] = await outbox.list()
+    const sends: string[] = []
+    const send = async (item: OutboxItem): Promise<SendOutcome> => {
+      sends.push(String(item.payload.text))
+      // The note is typed into as the connection comes back: the editor amends the waiting edit.
+      if (item.payload.text === "draft") await outbox.amend(edit!.id, { text: "draft, finished" })
+      return { type: "ok", value: null }
+    }
+    const report = await syncOutbox({ outbox, userId: "u1", send })
+    expect(sends).toEqual(["draft", "draft, finished", "after"])
+    expect(report.synced.map((s) => s.item.payload.text)).toEqual(["draft, finished", "after"])
+    expect(await outbox.list()).toEqual([])
+  })
+
   it("leaves another account's item alone when the server says so", async () => {
     const outbox = await outboxWith([{ text: "a" }])
     const report = await syncOutbox({ outbox, userId: "u1", send: async () => ({ type: "other-user" }) })

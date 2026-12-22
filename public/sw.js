@@ -289,6 +289,22 @@ function storeOp(db, mode, op) {
   })
 }
 
+/** Same as removeSent() in src/lib/offline/outbox.ts: one transaction, so an amend can't slip in between. */
+function removeSent(db, sent) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(OUTBOX_STORE, "readwrite")
+    const store = tx.objectStore(OUTBOX_STORE)
+    const read = store.get(sent.id)
+    read.onsuccess = () => {
+      const item = read.result
+      if (item && JSON.stringify(item.payload) === JSON.stringify(sent.payload)) store.delete(sent.id)
+    }
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error)
+    tx.onabort = () => reject(tx.error)
+  })
+}
+
 async function tellClients() {
   for (const client of await self.clients.matchAll({ type: "window" })) client.postMessage({ type: "outbox:changed" })
 }
@@ -319,7 +335,8 @@ async function replayOutbox() {
           // not JSON
         }
         if (response.ok && body && body.ok === true) {
-          await storeOp(db, "readwrite", (s) => s.delete(item.id))
+          // Not if it changed while on its way (a note typed into): it stays to be sent again.
+          await removeSent(db, item)
           continue
         }
         if (response.status === 401) break

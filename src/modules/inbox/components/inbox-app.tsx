@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ComponentType } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { NAV_TAB } from "@/components/motion"
 import {
@@ -31,7 +32,7 @@ import { formatRelative } from "@/lib/time"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { cn } from "@/lib/utils"
 import { formatBytes } from "@/modules/files/lib/validation"
-import { hostOf } from "../lib/extract"
+import { hostOf, linkIn } from "../lib/extract"
 import { outcomeLabels, outcomeModules, sourceLabels, type InboxItem, type InboxOutcome } from "../schema"
 import { deleteInboxItem, processInboxItem, unprocessInboxItem, updateInboxItem } from "../server-actions"
 import { SortWithAIButton } from "./ai-sort"
@@ -130,6 +131,20 @@ function Processor({
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const afterG = useAfterG()
 
+  // Each visit's ?item= (⌘K) and ?capture=1 (the + menu) apply again: the page stays alive
+  // between visits, and a search-param change alone doesn't remount it, so the first
+  // visit's item stayed on screen and the capture field wasn't focused.
+  const { bfcacheId } = useRouter()
+  const visit = `${bfcacheId}|${focusItemId ?? ""}|${autoCapture}`
+  const [lastVisit, setLastVisit] = useState(visit)
+  if (lastVisit !== visit) {
+    setLastVisit(visit)
+    if (focusItemId) setCurrentId(focusItemId)
+  }
+  useEffect(() => {
+    if (autoCapture) document.getElementById("inbox-capture")?.focus()
+  }, [visit, autoCapture])
+
   const visible = items.filter((i) => !hidden.has(i.id))
   const current = visible.find((i) => i.id === currentId) ?? visible[0] ?? null
   const position = current ? visible.indexOf(current) : -1
@@ -167,7 +182,7 @@ function Processor({
       return
     }
 
-    if (choice === "link" && !item.url) {
+    if (choice === "link" && !item.url && !linkIn(edited ?? "")) {
       toast.error("There's no link in this item — paste one into the text, or make it a note.")
       return
     }
@@ -195,7 +210,13 @@ function Processor({
         onClick: () => {
           setHide(item.id, false)
           setCurrentId(item.id)
-          void unprocessInboxItem({ id: item.id }).then((r) => !r.ok && toast.error(r.error))
+          void unprocessInboxItem({ id: item.id }).then((r) => {
+            if (r.ok) return
+            // Still processed: it leaves the queue again instead of waiting there as if sorted out.
+            setHide(item.id, true)
+            setCurrentId(next?.id ?? null)
+            toast.error(r.error)
+          })
         },
       },
     })
@@ -326,14 +347,15 @@ function Processor({
 
           <div role="group" aria-label="Turn it into" className="grid grid-cols-3 gap-2 md:grid-cols-6">
             {CHOICES.map((c, index) => {
-              const disabled = (c.key === "link" && !current.url) || (busy !== null && busy !== c.key)
+              const noLink = c.key === "link" && !current.url && !linkIn(text)
+              const disabled = noLink || (busy !== null && busy !== c.key)
               return (
                 <button
                   key={c.key}
                   type="button"
                   onClick={() => void choose(c.key)}
                   disabled={disabled}
-                  title={c.key === "link" && !current.url ? "No link in this item" : c.hint}
+                  title={noLink ? "No link in this item" : c.hint}
                   aria-keyshortcuts={String(index + 1)}
                   className={cn(
                     "press glass relative grid h-20 place-items-center content-center gap-1.5 rounded-xl outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-45",

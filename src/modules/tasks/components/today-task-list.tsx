@@ -9,7 +9,7 @@ import { useTaskMutations } from "./use-task-mutations"
 
 /** The Today widget's rows: tick to complete right here, tap the title to open it. */
 export function TodayTaskList({ tasks, total, today, locale }: { tasks: Task[]; total: number; today: string; locale: string }) {
-  const m = useTaskMutations({ today, locale })
+  const m = useTaskMutations({ today, locale, tasks })
   const visible = m.apply(tasks)
   const more = total - tasks.length
 

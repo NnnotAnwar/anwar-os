@@ -56,7 +56,8 @@ export const QuickAdd = forwardRef<
         setError(outcome.error)
         return
       }
-      setText("")
+      // The next task may already be half typed (the field stays open while this one saves).
+      setText((current) => (current.trim() === value ? "" : current))
       setError(null)
       if (outcome.status === "queued") {
         toast.success("Saved on this device", { description: "The task is added when you're back online." })
@@ -105,14 +106,14 @@ export const QuickAdd = forwardRef<
               e.currentTarget.blur()
             }
           }}
-          placeholder={placeholder ?? "Add a task — try “tomorrow 10:00 !high”"}
+          placeholder={placeholder ?? "Add a task — try “fri 10:00”"}
           maxLength={500}
           autoComplete="off"
           enterKeyHint="done"
           aria-invalid={Boolean(error)}
           aria-describedby={error ? "quick-task-error" : "quick-task-preview"}
           // 16px on phones: iOS zooms the page into any field set smaller.
-          className="text-body h-10 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/80 max-md:text-base"
+          className="text-body h-10 min-w-0 flex-1 text-ellipsis bg-transparent outline-none placeholder:text-muted-foreground/80 max-md:text-base"
         />
         <Button type="submit" size="lg" disabled={pending || !text.trim()} className="shrink-0">
           <Plus />

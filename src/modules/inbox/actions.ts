@@ -9,7 +9,7 @@ import { filesFiles, inboxFiles, inboxItems as i } from "@/db/schema"
 import { likeContains } from "@/lib/sql-like"
 import { parseQuickAdd } from "@/modules/calendar/lib/quick-add"
 import { formatIsoDate, formatTime, parseTime, wallClock } from "@/modules/calendar/lib/zoned"
-import { splitCapture, titleAndBody } from "./lib/extract"
+import { linkIn, splitCapture, titleAndBody } from "./lib/extract"
 import {
   captureInput,
   inboxIdInput,
@@ -215,12 +215,17 @@ export const actions = {
       }),
   }),
   update: defineAction({
-    description: "Change an inbox item's text before processing it.",
+    description:
+      "Change an inbox item's text before processing it. A link pasted into the text of an item that has none becomes its link.",
     kind: "write",
     input: updateInboxInput,
     handler: ({ id, text }): Promise<void> =>
       asViewer(async (tx) => {
-        await tx.update(i).set({ text: text.trim() }).where(eq(i.id, id))
+        // "Paste one into the text" (the Link choice's hint) has to give the item its link.
+        await tx
+          .update(i)
+          .set({ text: text.trim(), url: sql`coalesce(${i.url}, ${linkIn(text)})` })
+          .where(eq(i.id, id))
       }),
   }),
   process: defineAction({
@@ -237,7 +242,8 @@ export const actions = {
       if (!source && !item.url) throw new InboxInputError("This item is empty — write something first.")
       // Attached files stay in Files; what the item becomes links to them.
       const withFiles = [source, attachmentLines(item.files)].filter(Boolean).join("\n\n")
-      const created = await createFrom(as, withFiles, item.url, details)
+      // A link pasted into the text just now (not saved yet) counts for a Link too.
+      const created = await createFrom(as, withFiles, item.url ?? (as === "link" ? linkIn(source) : null), details)
       await asViewer((tx) =>
         tx
           .update(i)

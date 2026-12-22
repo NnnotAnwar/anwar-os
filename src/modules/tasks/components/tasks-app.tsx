@@ -104,7 +104,7 @@ export function TasksApp({
 }) {
   const router = useRouter()
   const { view, today } = data
-  const m = useTaskMutations({ today, locale })
+  const m = useTaskMutations({ today, locale, tasks: data.tasks })
   const quickRef = useRef<HTMLInputElement>(null)
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const [renamingId, setRenamingId] = useState<string | null>(null)
@@ -143,8 +143,11 @@ export function TasksApp({
   const drag = useDragReorder(flat.map((t) => t.id), commitOrder)
 
   // Deep links: ?task=<id> (⌘K search) opens its details; ?new=1 focuses quick add.
-  const deepLink = `${openTaskId ?? ""}|${openNew}`
-  const [lastDeepLink, setLastDeepLink] = useState("|false")
+  // Per visit (bfcacheId): the page stays alive, so "New task" from the + menu a
+  // second time (same ?new=1) did nothing.
+  const { bfcacheId } = router
+  const deepLink = `${bfcacheId}|${openTaskId ?? ""}|${openNew}`
+  const [lastDeepLink, setLastDeepLink] = useState("")
   if (lastDeepLink !== deepLink) {
     setLastDeepLink(deepLink)
     if (openTaskId) {
@@ -300,9 +303,9 @@ export function TasksApp({
         dueToday={view === "today"}
         placeholder={
           view === "lists" && data.selectedListId
-            ? `Add to ${listName(data.selectedListId)} — try “fri !high”`
+            ? `Add to ${listName(data.selectedListId)} — try “fri”`
             : view === "today"
-              ? "Add for today — try “10:00 !high #List”"
+              ? "Add for today — try “10:00”"
               : undefined
         }
         onAdded={onAdded}
