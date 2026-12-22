@@ -1,5 +1,5 @@
 import "server-only"
-import { and, asc, desc, eq, gte, ilike, inArray, isNull, lt, lte, or, sql, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, gte, ilike, inArray, isNull, lt, lte, ne, or, sql, type SQL } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
@@ -558,6 +558,35 @@ async function checkParent(tx: Tx, parentId: string | null, kind: string, selfId
   }
 }
 
+/**
+ * Editing one leg of a transfer keeps the pair whole: the other leg gets the
+ * opposite amount, the same date and note, and the two accounts must stay two
+ * different ones in the same currency.
+ */
+async function mirrorTransferLeg(
+  tx: Tx,
+  id: string,
+  transferId: string,
+  fields: { accountId: string; amountMinor: number; occurredOn: string; note: string },
+) {
+  const [other] = await tx
+    .select({ id: t.id, accountId: t.accountId })
+    .from(t)
+    .where(and(eq(t.transferId, transferId), ne(t.id, id)))
+  if (!other) return
+  if (other.accountId === fields.accountId) throw new BudgetInputError("Pick two different accounts.")
+  const accounts = await tx
+    .select({ currency: a.currency })
+    .from(a)
+    .where(inArray(a.id, [fields.accountId, other.accountId]))
+  if (accounts.length === 2 && accounts[0]!.currency !== accounts[1]!.currency)
+    throw new BudgetInputError("Transfers work between accounts in the same currency.")
+  await tx
+    .update(t)
+    .set({ amountMinor: -fields.amountMinor, occurredOn: fields.occurredOn, note: fields.note })
+    .where(eq(t.id, other.id))
+}
+
 function friendly(error: unknown): never {
   const code = (error as { code?: string; cause?: { code?: string } })?.cause?.code ?? (error as { code?: string })?.code
   if (code === "23505") throw new BudgetInputError("Something with that name already exists.")
@@ -725,12 +754,16 @@ export const actions = {
   }),
 
   updateTransaction: defineAction({
-    description: "Replace a transaction's account, category, signed amount, date, note and tags.",
+    description:
+      "Replace a transaction's account, category, signed amount, date, note and tags. On one leg of a transfer, the other leg follows: the opposite amount, the same date and note.",
     kind: "write",
     input: updateTransactionInput,
     handler: ({ id, ...fields }): Promise<void> =>
       asViewer(async (tx) => {
         try {
+          const [current] = await tx.select({ transferId: t.transferId }).from(t).where(eq(t.id, id))
+          if (!current) throw new BudgetInputError("That transaction doesn't exist any more.")
+          if (current.transferId) await mirrorTransferLeg(tx, id, current.transferId, fields)
           const [row] = await tx.update(t).set(fields).where(eq(t.id, id)).returning({ id: t.id })
           if (!row) throw new BudgetInputError("That transaction doesn't exist any more.")
         } catch (e) {
