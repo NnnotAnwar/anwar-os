@@ -2,6 +2,7 @@ import type { AppIcon } from "@/components/icons"
 import type { ReactNode } from "react"
 import type { z } from "zod"
 import type { AppRole } from "@/db/schema"
+import { stripNul } from "@/lib/strip-nul"
 
 export type { AppRole }
 
@@ -23,9 +24,15 @@ export type ActionDef<I extends z.ZodType = z.ZodType, O = unknown> = {
   handler: (input: z.infer<I>) => Promise<O>
 }
 
-/** Identity helper that infers the handler's input type from the zod schema. */
+/**
+ * Infers the handler's input type from the zod schema, and strips NUL from the
+ * input's strings: Postgres text can't hold one, so a pasted "\0" failed the
+ * whole insert. API, MCP and sync bodies are stripped as they're parsed; server
+ * actions have no shared parsing point, but every one ends in a handler.
+ */
 export function defineAction<I extends z.ZodType, O>(def: ActionDef<I, O>): ActionDef<I, O> {
-  return def
+  const { handler } = def
+  return { ...def, handler: (input) => handler(stripNul(input)) }
 }
 
 /** What the viewer's clock and language look like, for widgets that format dates. */
