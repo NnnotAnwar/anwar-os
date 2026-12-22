@@ -24,8 +24,9 @@ const admin = postgres(process.env.MIGRATION_DATABASE_URL!, { max: 1, onnotice: 
 const app = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} })
 
 const run = randomBytes(4).toString("hex")
-// A word no real row contains, so every hit below is a fixture.
-const marker = `zq${run}`
+// A word no real row contains, so every hit below is a fixture. Letters only:
+// a run like "d25159e6" made the "251" amount search match the note itself.
+const marker = `zq${run.replace(/\d/g, (d) => "ghijklmnop"[Number(d)]!)}`
 const bob = `test-search-bob-${run}`
 let owner = ""
 let createdOwner = false
