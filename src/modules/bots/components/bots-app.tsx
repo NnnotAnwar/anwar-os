@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useLayoutEffect, useState, useTransition } from "react"
 import NextLink from "next/link"
 import { toast } from "sonner"
 import { ArrowUpRight, MoreHorizontal, Pencil, Plus, Robot, TelegramLogo, Trash2 } from "@/components/icons"
@@ -33,9 +33,13 @@ export function BotsApp({
   locale: string
 }) {
   const [editing, setEditing] = useState<Bot | "new" | null>(null)
+  // The page is kept alive when left: the add/edit sheet would be open again on the next visit.
+  useLayoutEffect(() => () => setEditing(null), [])
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [adding, startAdding] = useTransition()
-  const [now] = useState(() => new Date(renderedAt))
+  // The server's clock of this render, not of the first one: the page is kept
+  // alive, and a bot that died since would read as alive against an old clock.
+  const now = new Date(renderedAt)
 
   function remove(bot: Bot) {
     removeWithUndo({

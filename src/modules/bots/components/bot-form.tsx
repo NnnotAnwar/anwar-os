@@ -28,7 +28,11 @@ function BotForm({ bot, onDone }: { bot: Bot | null; onDone: () => void }) {
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
 
-  function submit(form: FormData) {
+  // onSubmit, not <form action>: React resets a form after its action runs, so a
+  // refused save (a name already taken) would wipe everything typed.
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
     const input = {
       name: String(form.get("name") ?? ""),
       telegramUsername: String(form.get("telegramUsername") ?? ""),
@@ -48,7 +52,7 @@ function BotForm({ bot, onDone }: { bot: Bot | null; onDone: () => void }) {
   }
 
   return (
-    <form action={submit} className="grid gap-3 p-4">
+    <form onSubmit={submit} className="grid gap-3 p-4">
       <Field label="Name" htmlFor="bot-name">
         <Input id="bot-name" name="name" defaultValue={bot?.name ?? ""} required maxLength={60} autoFocus={!bot} />
       </Field>

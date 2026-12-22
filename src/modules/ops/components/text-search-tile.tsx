@@ -30,6 +30,12 @@ export function textSearchLevel(o: TextOverview): Level {
  */
 export function TextSearchTile({ initial }: { initial: TextOverview }) {
   const [o, setO] = useState(initial)
+  // Coming back to the kept-alive page brings a new snapshot from the server: take it over.
+  const [snapshot, setSnapshot] = useState(initial)
+  if (snapshot !== initial) {
+    setSnapshot(initial)
+    setO(initial)
+  }
   const [busy, setBusy] = useState<"backfill" | "retry" | null>(null)
   const working = o.pending > 0
 

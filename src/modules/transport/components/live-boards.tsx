@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Snowflake, TriangleAlertIcon, Wheelchair } from "@/components/icons"
 import { cn } from "@/lib/utils"
 import type { Boards } from "../actions"
@@ -32,8 +32,22 @@ export function LiveBoards({ initial, scope }: { initial: Boards; scope: "today"
   const [now, setNow] = useState(() => Date.parse(initial.now))
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
 
+  // Today and the page stay alive between visits: a new render from the server
+  // (coming back by a link) replaces what the last visit showed.
+  const [snapshot, setSnapshot] = useState(initial)
+  if (snapshot !== initial) {
+    setSnapshot(initial)
+    setData(initial)
+    setNow(Date.parse(initial.now))
+  }
+  // When the boards shown were made, for the check on coming back below.
+  const madeAt = useRef(Date.parse(initial.now))
   useEffect(() => {
-    let last = Date.now()
+    madeAt.current = Date.parse(data.now)
+  }, [data])
+
+  useEffect(() => {
+    let last = madeAt.current
     let cancelled = false
     const tick = () => setNow(Date.now())
     async function refresh() {
@@ -50,6 +64,9 @@ export function LiveBoards({ initial, scope }: { initial: Boards; scope: "today"
       if (Date.now() - last >= REFRESH_MS) void refresh()
     }
     tick()
+    // Shown again after a while (back to a kept-alive page): the boards may be
+    // hours old, with the stops in their Today window changed. Ask at once.
+    if (Date.now() - last >= REFRESH_MS) void refresh()
     const ticker = setInterval(tick, TICK_MS)
     const poller = setInterval(() => void refresh(), REFRESH_MS)
     document.addEventListener("visibilitychange", onVisibility)

@@ -33,6 +33,12 @@ const plural = (n: number, one: string, many = `${one}s`) => `${count(n)} ${n ==
  */
 export function FilesStorageTile({ initial, renderedAt, timezone, locale }: { initial: FilesCheckView; renderedAt: string; timezone: string; locale: string }) {
   const [view, setView] = useState(initial)
+  // Coming back to the kept-alive page brings a new snapshot from the server: take it over.
+  const [snapshot, setSnapshot] = useState(initial)
+  if (snapshot !== initial) {
+    setSnapshot(initial)
+    setView(initial)
+  }
   const [busy, setBusy] = useState<"check" | "delete" | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const now = new Date(renderedAt)

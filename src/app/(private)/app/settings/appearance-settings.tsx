@@ -109,7 +109,9 @@ function ScheduleForm({
       : null
 
   const draft: ThemeConfig = { mode: "scheduled", schedule, from, until, lat: place?.lat ?? null, lon: place?.lon ?? null }
-  const validHours = /^\d{2}:\d{2}$/.test(from) && /^\d{2}:\d{2}$/.test(until)
+  // The same two times make an empty window: it would never turn dark, though the toast says "on".
+  const sameHours = from === until
+  const validHours = /^\d{2}:\d{2}$/.test(from) && /^\d{2}:\d{2}$/.test(until) && !sameHours
   const canSave = schedule === "hours" ? validHours : place !== null
   const placeProblem = schedule === "sun" && placeText.trim() !== "" && !place ? "Pick a city from the list, or type coordinates like 50.1, 14.4" : null
   const preview = now !== 0 && canSave ? describeSchedule(draft, evaluateTheme(draft, now, false), locale, timeZone) : null
@@ -190,8 +192,21 @@ function ScheduleForm({
           </label>
           <label className="grid gap-1.5">
             <span className={fieldLabel}>Light from</span>
-            <Input type="time" value={until} onChange={(e) => setUntil(e.target.value)} required className="h-11 text-base md:h-9 md:text-sm" />
+            <Input
+              type="time"
+              value={until}
+              onChange={(e) => setUntil(e.target.value)}
+              required
+              aria-invalid={sameHours ? true : undefined}
+              aria-describedby={sameHours ? `${id}-hours-hint` : undefined}
+              className="h-11 text-base md:h-9 md:text-sm"
+            />
           </label>
+          {sameHours && (
+            <p id={`${id}-hours-hint`} className="text-caption col-span-2 text-destructive">
+              Pick two different times: dark from one, light from the other.
+            </p>
+          )}
         </div>
       ) : (
         <div className="grid gap-2">

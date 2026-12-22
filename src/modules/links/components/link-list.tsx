@@ -45,6 +45,14 @@ export function LinkList({ links }: { links: Link[] }) {
   const router = useRouter()
   const removed = usePendingRemovals()
   const [overrides, setOverrides] = useState<Map<string, Flags>>(new Map())
+  // Optimistic flags only bridge the wait for the server. A newer list (this
+  // action's refresh, or an edit made on the link's page while this page was
+  // kept alive) is the truth: stale flags would show a hidden link as public.
+  const [seen, setSeen] = useState(links)
+  if (seen !== links) {
+    setSeen(links)
+    setOverrides(new Map())
+  }
   const [, startTransition] = useTransition()
   const container = useRef<HTMLDivElement>(null)
 

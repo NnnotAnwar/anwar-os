@@ -27,11 +27,13 @@ export function ErrorsPanel({ initial, renderedAt, timezone, locale }: { initial
   const [expanded, setExpanded] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
 
-  // A server refresh brings a new snapshot: take it over.
+  // A server refresh (after an action, or coming back to the kept-alive page)
+  // brings a new snapshot: take it over, with the clock it was made at.
   const [snapshot, setSnapshot] = useState(initial)
   if (snapshot !== initial) {
     setSnapshot(initial)
     setView(initial)
+    setNow(new Date(renderedAt))
   }
 
   useEffect(() => {
@@ -60,7 +62,8 @@ export function ErrorsPanel({ initial, renderedAt, timezone, locale }: { initial
     const before = view
     setBusy(group.id)
     setView((v) => moveError(v, group.id, status, new Date().toISOString()))
-    const res = await changeErrorStatus({ id: group.id, status })
+    // A dropped connection (or a stale action after a deploy) throws: undo the move like any other failure.
+    const res = await changeErrorStatus({ id: group.id, status }).catch(() => ({ ok: false as const, error: "That didn't reach the server. Check your connection and try again." }))
     setBusy(null)
     if (!res.ok) {
       setView(before)

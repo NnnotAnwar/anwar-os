@@ -43,6 +43,18 @@ export function LinkEditor({ link: initial }: { link: Link }) {
   const [deleting, startDeleting] = useTransition()
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(fromLink(link))
+
+  // The page is kept alive: a link published or marked from the list since
+  // comes back as new props. Take them over unless there are unsaved edits,
+  // or the next save would quietly put the old switches back.
+  const [seen, setSeen] = useState(initial)
+  if (seen !== initial) {
+    setSeen(initial)
+    if (!dirty) {
+      setLink(initial)
+      setDraft(fromLink(initial))
+    }
+  }
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }))
 
   function save(e: React.FormEvent) {

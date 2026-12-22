@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useLayoutEffect, useState, useTransition } from "react"
 import { toast } from "sonner"
 import { ArrowDown, ArrowUp, Pencil, Trash2 } from "@/components/icons"
 import { Button } from "@/components/ui/button"
@@ -25,6 +25,8 @@ export function StopActions({
   onRestore: (id: string) => void
 }) {
   const [editing, setEditing] = useState(false)
+  // The page is kept alive when left: the edit dialog would be open again on the next visit.
+  useLayoutEffect(() => () => setEditing(false), [])
   const [moving, startMove] = useTransition()
   const title = stop.label || stop.name
 
