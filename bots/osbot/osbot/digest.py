@@ -106,9 +106,14 @@ def payments_keyboard(data: dict[str, Any]) -> InlineKeyboardMarkup | None:
     return InlineKeyboardMarkup(inline_keyboard=[[button]]) if button else None
 
 
-async def payments_once(bot: Any, api: Any, chat_id: int, now: datetime | None = None) -> int:
-    """From PAYMENT_REMINDER_HOUR on: tomorrow's unreminded charges in one message, then ack. Returns how many."""
+async def payments_once(bot: Any, api: Any, chat_id: int, now: datetime | None = None, sent: set[str] | None = None) -> int:
+    """From PAYMENT_REMINDER_HOUR on: tomorrow's unreminded charges in one message, then ack. Returns how many.
+
+    `sent` remembers the keys sent by this process, so a failing ack doesn't repeat the message every
+    minute until the bot restarts.
+    """
     now = now or datetime.now(UTC)
+    sent = sent if sent is not None else set()
     if local(now).hour < PAYMENT_REMINDER_HOUR:
         return 0
     try:
@@ -116,14 +121,16 @@ async def payments_once(bot: Any, api: Any, chat_id: int, now: datetime | None =
     except Exception:
         log.warning("could not fetch due payments", exc_info=True)
         return 0
-    items = data.get("items") or []
+    items = [item for item in data.get("items") or [] if item["key"] not in sent]
     if not items:
         return 0
+    data = {**data, "items": items}
     try:
         await send_card(bot, chat_id, payments_text(data), payments_keyboard(data))
     except Exception:
         log.warning("could not send a payment reminder", exc_info=True)
         return 0  # not acked: retried next minute
+    sent.update(item["key"] for item in items)
     try:
         await api.ack_payments([item["key"] for item in items])
     except Exception:
@@ -318,7 +325,8 @@ async def weekly_once(bot: Any, api: Any, chat_id: int, now: datetime | None = N
 
 
 def digest_tasks(bot: Any, api: Any, chat_id: int, memory: WeeklyMemory) -> list[asyncio.Task]:
+    payments: set[str] = set()
     return [
-        asyncio.create_task(every_minute(lambda: payments_once(bot, api, chat_id), name="payments"), name="payments"),
+        asyncio.create_task(every_minute(lambda: payments_once(bot, api, chat_id, sent=payments), name="payments"), name="payments"),
         asyncio.create_task(every_minute(lambda: weekly_once(bot, api, chat_id, memory=memory), name="weekly"), name="weekly"),
     ]

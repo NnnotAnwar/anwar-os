@@ -130,9 +130,16 @@ async def send_task_reminder(bot: Any, chat_id: int, item: dict[str, Any], memor
     memory.remember(item)
 
 
-async def task_reminders_once(bot: Any, api: Any, chat_id: int, memory: TaskReminderMemory, now: datetime | None = None) -> int:
-    """Sends snoozed reminders whose time has come, then the due ones (each acked after sending)."""
+async def task_reminders_once(
+    bot: Any, api: Any, chat_id: int, memory: TaskReminderMemory, now: datetime | None = None, delivered: set[str] | None = None
+) -> int:
+    """Sends snoozed reminders whose time has come, then the due ones (each acked after sending).
+
+    `delivered` remembers the keys sent by this process, so a failing ack doesn't repeat a card every
+    minute until the bot restarts.
+    """
     now = now or datetime.now(UTC)
+    delivered = delivered if delivered is not None else set()
     sent = 0
     for item in memory.due(now):
         try:
@@ -147,20 +154,25 @@ async def task_reminders_once(bot: Any, api: Any, chat_id: int, memory: TaskRemi
         log.warning("could not fetch due task reminders", exc_info=True)
         return sent
     for item in items:
+        if item["key"] in delivered:
+            continue
         try:
             await send_task_reminder(bot, chat_id, item, memory)
         except Exception:
             log.warning("could not send a task reminder", exc_info=True, extra={"task_id": item.get("id")})
             continue  # not acked: tried again next minute
+        delivered.add(item["key"])
+        sent += 1
         try:
             await api.ack_task_reminders([item["key"]])
-            sent += 1
         except Exception:
             log.warning("could not ack a task reminder", exc_info=True, extra={"task_id": item.get("id")})
     return sent
 
 
 def task_reminders_task(bot: Any, api: Any, chat_id: int, memory: TaskReminderMemory) -> asyncio.Task:
+    delivered: set[str] = set()
     return asyncio.create_task(
-        every_minute(lambda: task_reminders_once(bot, api, chat_id, memory), name="task-reminders"), name="task-reminders"
+        every_minute(lambda: task_reminders_once(bot, api, chat_id, memory, delivered=delivered), name="task-reminders"),
+        name="task-reminders",
     )

@@ -207,3 +207,27 @@ async def test_every_minute_survives_a_failing_step():
     except asyncio.CancelledError:
         pass
     assert steps == [0, 1, 2]
+
+
+async def test_a_failing_ack_does_not_repeat_a_card_every_minute():
+    # The web app keeps returning what wasn't acked; the loop's own memory stops a repeat.
+    api = SimpleNamespace(reminders_due=AsyncMock(return_value=[DENTIST]), ack_reminders=AsyncMock(side_effect=OSError("down")))
+    bot = fake_bot()
+    delivered: set[str] = set()
+    assert await loops.reminders_once(bot, api, CHAT, NOW, ReminderMemory(), delivered) == 1
+    assert await loops.reminders_once(bot, api, CHAT, NOW + timedelta(minutes=1), ReminderMemory(), delivered) == 0
+    assert bot.send_message.await_count == 1
+
+    item = {"id": "f1", "kindLabel": "Thanks", "message": "Great site", "name": "Jana", "createdAt": NOW.isoformat()}
+    api = SimpleNamespace(new_feedback=AsyncMock(return_value=[item]), ack_feedback=AsyncMock(side_effect=OSError("down")))
+    bot, delivered = fake_bot(), set()
+    assert await loops.feedback_once(bot, api, CHAT, NOW, delivered) == 1
+    assert await loops.feedback_once(bot, api, CHAT, NOW, delivered) == 0
+    assert bot.send_message.await_count == 1
+
+    item = {"id": "c1", "topicLabel": "Job offer", "name": "Petr", "email": "p@x.cz", "message": "Hi", "createdAt": NOW.isoformat()}
+    api = SimpleNamespace(new_contact=AsyncMock(return_value=[item]), ack_contact=AsyncMock(side_effect=OSError("down")))
+    bot, delivered = fake_bot(), set()
+    assert await loops.contact_once(bot, api, CHAT, NOW, delivered) == 1
+    assert await loops.contact_once(bot, api, CHAT, NOW, delivered) == 0
+    assert bot.send_message.await_count == 1

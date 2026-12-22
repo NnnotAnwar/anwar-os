@@ -3,7 +3,9 @@
 Each runs once a minute, just after the minute turns (so a reminder due at 13:30
 goes out at ~13:30:02). Each step is "send, then ack": the web app only stops
 returning an item once the bot acknowledged it, so a crash between the two
-can at worst repeat one message, never lose one.
+can at worst repeat one message, never lose one. Each loop also remembers what
+it sent (`delivered`), so an ack that keeps failing doesn't repeat a card every
+minute until the bot restarts.
 
 Snoozed reminders (snooze.py) go out from the same reminders step.
 """
@@ -64,10 +66,20 @@ async def send_reminder(
 
 
 async def reminders_once(
-    bot: Any, api: OsbotApi, chat_id: int, now: datetime | None = None, memory: ReminderMemory | None = None
+    bot: Any,
+    api: OsbotApi,
+    chat_id: int,
+    now: datetime | None = None,
+    memory: ReminderMemory | None = None,
+    delivered: set[str] | None = None,
 ) -> int:
-    """Sends due reminders, then snoozed ones whose time has come; returns how many were sent."""
+    """Sends due reminders, then snoozed ones whose time has come; returns how many were sent.
+
+    `delivered` remembers the keys sent by this process, so a failing ack doesn't repeat a card
+    every minute until the bot restarts.
+    """
     now = now or utcnow()
+    delivered = delivered if delivered is not None else set()
     sent = 0
     if memory is not None:
         for reminder in memory.due(now):
@@ -83,21 +95,28 @@ async def reminders_once(
         log.warning("could not fetch due reminders", exc_info=True)
         return sent
     for reminder in reminders:
+        keys = [k for k in reminder.get("keys") or [] if k not in delivered]
+        if not keys:
+            continue
         try:
             await send_reminder(bot, chat_id, reminder, now, memory)
         except Exception:
             log.warning("could not send a reminder", exc_info=True, extra={"event_id": reminder.get("eventId")})
             continue  # not acked: retried next minute
+        delivered.update(keys)
+        sent += 1
         try:
-            await api.ack_reminders(reminder["keys"])
-            sent += 1
+            await api.ack_reminders(keys)
         except Exception:
             log.warning("could not ack a reminder", exc_info=True, extra={"event_id": reminder.get("eventId")})
     return sent
 
 
-async def feedback_once(bot: Any, api: OsbotApi, chat_id: int, now: datetime | None = None) -> int:
-    """Sends new feedback alerts; returns how many were sent and acknowledged."""
+async def feedback_once(
+    bot: Any, api: OsbotApi, chat_id: int, now: datetime | None = None, delivered: set[str] | None = None
+) -> int:
+    """Sends new feedback alerts; returns how many were sent. `delivered`: the ids this process sent."""
+    delivered = delivered if delivered is not None else set()
     try:
         items = await api.new_feedback()
     except Exception:
@@ -105,21 +124,27 @@ async def feedback_once(bot: Any, api: OsbotApi, chat_id: int, now: datetime | N
         return 0
     sent = 0
     for item in items:
+        if item["id"] in delivered:
+            continue
         try:
             await send_card(bot, chat_id, feedback_text(item, now or utcnow()), feedback_keyboard(item["id"], item.get("url")))
         except Exception:
             log.warning("could not send a feedback alert", exc_info=True, extra={"feedback_id": item.get("id")})
             continue
+        delivered.add(item["id"])
+        sent += 1
         try:
             await api.ack_feedback([item["id"]])
-            sent += 1
         except Exception:
             log.warning("could not ack a feedback alert", exc_info=True, extra={"feedback_id": item.get("id")})
     return sent
 
 
-async def contact_once(bot: Any, api: OsbotApi, chat_id: int, now: datetime | None = None) -> int:
-    """Sends new contact-form messages; returns how many were sent and acknowledged."""
+async def contact_once(
+    bot: Any, api: OsbotApi, chat_id: int, now: datetime | None = None, delivered: set[str] | None = None
+) -> int:
+    """Sends new contact-form messages; returns how many were sent. `delivered`: the ids this process sent."""
+    delivered = delivered if delivered is not None else set()
     try:
         items = await api.new_contact()
     except Exception:
@@ -127,14 +152,17 @@ async def contact_once(bot: Any, api: OsbotApi, chat_id: int, now: datetime | No
         return 0
     sent = 0
     for item in items:
+        if item["id"] in delivered:
+            continue
         try:
             await send_card(bot, chat_id, contact_text(item, now or utcnow()), contact_keyboard(item["id"], item.get("url")))
         except Exception:
             log.warning("could not send a contact alert", exc_info=True, extra={"contact_id": item.get("id")})
             continue
+        delivered.add(item["id"])
+        sent += 1
         try:
             await api.ack_contact([item["id"]])
-            sent += 1
         except Exception:
             log.warning("could not ack a contact alert", exc_info=True, extra={"contact_id": item.get("id")})
     return sent
@@ -158,14 +186,22 @@ async def every_minute(step: Callable[[], Awaitable[object]], *, name: str, slee
 def background_tasks(
     bot: Any, api: OsbotApi, chat_id: int, version: str, started_at: datetime, memory: ReminderMemory | None = None
 ) -> list[asyncio.Task]:
+    reminders: set[str] = set()
+    feedback: set[str] = set()
+    contact: set[str] = set()
     return [
         asyncio.create_task(
             every_minute(lambda: heartbeat_once(api, version, started_at, HEARTBEAT_FILE), name="heartbeat"),
             name="heartbeat",
         ),
         asyncio.create_task(
-            every_minute(lambda: reminders_once(bot, api, chat_id, memory=memory), name="reminders"), name="reminders"
+            every_minute(lambda: reminders_once(bot, api, chat_id, memory=memory, delivered=reminders), name="reminders"),
+            name="reminders",
         ),
-        asyncio.create_task(every_minute(lambda: feedback_once(bot, api, chat_id), name="feedback"), name="feedback"),
-        asyncio.create_task(every_minute(lambda: contact_once(bot, api, chat_id), name="contact"), name="contact"),
+        asyncio.create_task(
+            every_minute(lambda: feedback_once(bot, api, chat_id, delivered=feedback), name="feedback"), name="feedback"
+        ),
+        asyncio.create_task(
+            every_minute(lambda: contact_once(bot, api, chat_id, delivered=contact), name="contact"), name="contact"
+        ),
     ]

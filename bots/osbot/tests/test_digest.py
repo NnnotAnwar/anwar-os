@@ -341,3 +341,12 @@ async def test_refresh_edits_the_card_in_place():
     await tg.press("wk:ref", message=bot_message("old"))
     assert tg.session.last("EditMessageText").text == weekly_text(WEEKLY)
     tg.api.weekly.assert_awaited_once_with()
+
+
+async def test_a_failing_payments_ack_does_not_repeat_the_message_every_minute():
+    api = digest_api(ack_payments=AsyncMock(side_effect=ApiUnreachable("down")))
+    bot = fake_bot()
+    sent: set[str] = set()
+    assert await payments_once(bot, api, CHAT, MONDAY_MORNING, sent) == 2
+    assert await payments_once(bot, api, CHAT, MONDAY_MORNING, sent) == 0
+    assert bot.send_message.await_count == 1
