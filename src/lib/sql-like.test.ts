@@ -11,6 +11,10 @@ describe("likeContains", () => {
     expect(likeContains(String.raw`C:\temp`)).toBe(String.raw`%C:\\temp%`)
   })
 
+  it("drops NUL characters, which Postgres refuses in text", () => {
+    expect(likeContains("a\0b")).toBe("%ab%")
+  })
+
   it("leaves quotes and punctuation alone (they are bound parameters)", () => {
     expect(likeContains(`a,b(c)"'`)).toBe(`%a,b(c)"'%`)
   })
