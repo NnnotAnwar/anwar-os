@@ -95,7 +95,7 @@ export function IdeaEditor({ idea, timezone, locale }: { idea: Idea | null; time
           maxLength={200}
           autoFocus={!idea}
           autoComplete="off"
-          className="w-full bg-transparent font-display text-2xl font-bold tracking-tight outline-none placeholder:text-muted-foreground/60"
+          className="w-full bg-transparent font-display text-2xl font-bold tracking-tight outline-none placeholder:text-muted-foreground/80"
         />
         <div className="grid gap-3 sm:grid-cols-[12rem_minmax(0,1fr)]">
           <Field label="Status">
@@ -143,7 +143,7 @@ export function IdeaEditor({ idea, timezone, locale }: { idea: Idea | null; time
             value={value.body}
             onChange={(e) => update({ body: e.target.value })}
             placeholder="Why it matters, who it's for, the first step. Markdown is fine."
-            className="field-sizing-content min-h-[40svh] w-full resize-none bg-transparent text-[15px] leading-7 outline-none placeholder:text-muted-foreground/60 max-md:text-base"
+            className="field-sizing-content min-h-[40svh] w-full resize-none bg-transparent text-[15px] leading-7 outline-none placeholder:text-muted-foreground max-md:text-base"
           />
         </div>
       </div>

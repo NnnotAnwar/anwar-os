@@ -223,7 +223,7 @@ export function WeekView({
               <span
                 className={cn(
                   "text-small flex size-6 items-center justify-center rounded-full tabular-nums",
-                  isToday && "bg-accent-500 font-semibold text-white",
+                  isToday && "bg-accent-600 font-semibold text-white",
                 )}
               >
                 {d.day}

@@ -127,8 +127,8 @@ export function MonthView({
                   <span
                     className={cn(
                       "text-small flex size-6 items-center justify-center rounded-full tabular-nums",
-                      !inMonth && "text-muted-foreground/60",
-                      isToday && "bg-accent-500 font-semibold text-white",
+                      !inMonth && "text-muted-foreground",
+                      isToday && "bg-accent-600 font-semibold text-white",
                     )}
                   >
                     {day.day}

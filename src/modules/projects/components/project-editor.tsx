@@ -190,7 +190,7 @@ export function ProjectEditor({
               maxLength={120}
               autoFocus={!project}
               autoComplete="off"
-              className="w-full bg-transparent font-display text-2xl font-bold tracking-tight outline-none placeholder:text-muted-foreground/60"
+              className="w-full bg-transparent font-display text-2xl font-bold tracking-tight outline-none placeholder:text-muted-foreground/80"
             />
           </div>
           <Field label="Summary" hint="One or two sentences. Shows on cards and the landing page.">

@@ -210,7 +210,7 @@ function SidePicker({ name, side, onPick }: { name: string; side: DocumentSide |
             onClick={() => onPick(on ? null : option.side)}
             className={cn(
               "text-caption h-9 rounded-full px-3 outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 md:h-7 md:px-2.5",
-              on ? "bg-accent-500 text-white" : "text-muted-foreground hover:text-foreground",
+              on ? "bg-accent-600 text-white" : "text-muted-foreground hover:text-foreground",
             )}
           >
             {option.label}

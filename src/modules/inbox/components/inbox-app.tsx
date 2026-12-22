@@ -94,7 +94,7 @@ export function InboxApp({
                   )}
                 >
                   {label}
-                  {count ? <span className="text-caption tabular-nums opacity-70">{count}</span> : null}
+                  {count ? <span className={cn("text-caption tabular-nums", view === key && "opacity-70")}>{count}</span> : null}
                 </Link>
               </li>
             ))}

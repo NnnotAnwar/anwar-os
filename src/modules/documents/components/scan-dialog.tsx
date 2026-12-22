@@ -298,7 +298,7 @@ export function ScanDialog({
                     onClick={() => setCurrent(i)}
                     className={cn(
                       "text-caption h-11 rounded-full px-4 outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 md:h-8 md:px-3",
-                      i === current ? "bg-accent-500 text-white" : "bg-track text-muted-foreground hover:text-foreground",
+                      i === current ? "bg-accent-600 text-white" : "bg-track text-muted-foreground hover:text-foreground",
                     )}
                   >
                     {sideLabel[sideAt(i)]}

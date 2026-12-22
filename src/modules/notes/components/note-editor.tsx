@@ -96,7 +96,7 @@ function PlainBody({
       defaultValue={initialBody}
       onChange={(e) => onChange(e.target.value)}
       placeholder="Write anything. Markdown is fine; “- [ ] ” starts a checklist."
-      className="field-sizing-content min-h-[50svh] w-full resize-none bg-transparent text-base leading-7 outline-none placeholder:text-muted-foreground/60"
+      className="field-sizing-content min-h-[50svh] w-full resize-none bg-transparent text-base leading-7 outline-none placeholder:text-muted-foreground"
     />
   )
 }
@@ -541,7 +541,7 @@ export function NoteEditor(props: Props) {
           autoFocus={props.mode === "create"}
           autoComplete="off"
           enterKeyHint="next"
-          className="font-display field-sizing-content w-full resize-none bg-transparent text-2xl leading-tight font-semibold tracking-tight outline-none placeholder:text-muted-foreground/60 md:text-3xl"
+          className="font-display field-sizing-content w-full resize-none bg-transparent text-2xl leading-tight font-semibold tracking-tight outline-none placeholder:text-muted-foreground/80 md:text-3xl"
         />
 
         <div className="relative min-h-[50svh]">

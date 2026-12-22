@@ -276,7 +276,7 @@ export function MediaEditor({
               maxLength={MEDIA_TITLE_MAX}
               rows={1}
               autoComplete="off"
-              className="field-sizing-content w-full resize-none bg-transparent font-display text-2xl leading-tight font-bold tracking-tight outline-none placeholder:text-muted-foreground/60"
+              className="field-sizing-content w-full resize-none bg-transparent font-display text-2xl leading-tight font-bold tracking-tight outline-none placeholder:text-muted-foreground/80"
             />
             <div className="grid grid-cols-[minmax(0,1fr)_5.5rem] gap-3">
               <Field label={creatorLabel[value.kind]}>
@@ -505,7 +505,7 @@ function Rating({ value, onChange }: { value: number | null; onChange: (rating: 
               onClick={() => onChange(value === n ? null : n)}
               className={cn(
                 "-m-0.5 flex size-11 items-center justify-center rounded-lg outline-none hover:bg-track focus-visible:ring-3 focus-visible:ring-ring/50 md:size-9",
-                on ? "text-text-accent" : "text-muted-foreground/60",
+                on ? "text-text-accent" : "text-muted-foreground/80",
               )}
             >
               <Icon className="size-6 md:size-5" />

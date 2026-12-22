@@ -12,7 +12,7 @@ export function NotePreview({ body }: { body: string }) {
   const parts = segments(body)
   return (
     <div className="text-base leading-7" aria-busy="true">
-      {parts.length === 0 && <p className="text-muted-foreground/60">Write anything, or type / for headings, lists and more</p>}
+      {parts.length === 0 && <p className="text-muted-foreground">Write anything, or type / for headings, lists and more</p>}
       {parts.map((part, i) =>
         part.kind === "text" ? (
           <div key={i}>{renderMarkdown(part.text, { breaks: true })}</div>

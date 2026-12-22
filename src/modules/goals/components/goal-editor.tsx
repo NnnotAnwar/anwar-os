@@ -211,7 +211,7 @@ export function GoalEditor({
           rows={1}
           autoFocus={!goal}
           autoComplete="off"
-          className="field-sizing-content w-full resize-none bg-transparent font-display text-2xl leading-tight font-bold tracking-tight outline-none placeholder:text-muted-foreground/60"
+          className="field-sizing-content w-full resize-none bg-transparent font-display text-2xl leading-tight font-bold tracking-tight outline-none placeholder:text-muted-foreground/80"
         />
         <Field label="Why it matters" hint="One or two sentences. Read it again when it gets hard.">
           {(fid) => (

@@ -134,7 +134,7 @@ async function Ideas({ searchParams }: Pick<PageProps<"/app/ideas">, "searchPara
                     )}
                   >
                     {f.label}
-                    <span className="text-caption tabular-nums opacity-70">{f.count}</span>
+                    <span className={cn("text-caption tabular-nums", active && "opacity-70")}>{f.count}</span>
                   </Link>
                 </li>
               )
