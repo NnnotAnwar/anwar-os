@@ -1,11 +1,11 @@
 import "server-only"
-import { and, asc, eq, ilike, ne, or, type SQL } from "drizzle-orm"
+import { and, asc, eq, ilike, inArray, ne, or, type SQL } from "drizzle-orm"
 import { z } from "zod"
 import { asViewer, requireViewer } from "@/core/auth"
 import { defineAction } from "@/core/module"
 import { hasModule, runModuleAction } from "@/core/module-actions"
 import type { Tx } from "@/db"
-import { filesFiles, loansLoans as l, peoplePeople } from "@/db/schema"
+import { budgetTransactions, filesFiles, loansLoans as l, peoplePeople } from "@/db/schema"
 import { likeContains } from "@/lib/sql-like"
 import type { Account } from "@/modules/budget/schema"
 import { LoanInputError } from "./errors"
@@ -145,9 +145,23 @@ function matching(query: string) {
   return or(ilike(l.what, like), ilike(l.name, like), ilike(peoplePeople.name, like), ilike(l.note, like))!
 }
 
+/**
+ * The row with its Budget links only where the transaction is still there: one
+ * deleted in Budget is no longer "logged", so it can be logged again.
+ */
+async function withLiveTransactions(tx: Tx, row: LoanRow): Promise<LoanRow> {
+  const ids = [row.budgetTransactionId, row.returnTransactionId].filter((x): x is string => x !== null)
+  if (!ids.length) return row
+  const found = await tx.select({ id: budgetTransactions.id }).from(budgetTransactions).where(inArray(budgetTransactions.id, ids))
+  const live = new Set(found.map((x) => x.id))
+  const keep = (id: string | null) => (id && live.has(id) ? id : null)
+  return { ...row, budgetTransactionId: keep(row.budgetTransactionId), returnTransactionId: keep(row.returnTransactionId) }
+}
+
 async function detail(tx: Tx, id: string, clock: { today: string; time: string }): Promise<LoanDetail | null> {
-  const row = await findRow(tx, id)
-  if (!row) return null
+  const found = await findRow(tx, id)
+  if (!found) return null
+  const row = await withLiveTransactions(tx, found)
   return {
     ...toItem(row, clock.today),
     today: clock.today,
@@ -431,7 +445,7 @@ export const actions = {
     kind: "write",
     input: logInBudgetInput,
     handler: async ({ id, which }): Promise<{ id: string; href: string }> => {
-      const row = await asViewer((tx) => requireRow(tx, id))
+      const row = await asViewer(async (tx) => withLiveTransactions(tx, await requireRow(tx, id)))
       const existing = which === "handover" ? row.budgetTransactionId : row.returnTransactionId
       if (existing) return { id: existing, href: budgetHref(existing, which === "handover" ? row.startedOn : (row.closedOn ?? row.startedOn)) }
       const made = await recordInBudget(row, which)

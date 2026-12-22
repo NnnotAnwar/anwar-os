@@ -326,6 +326,13 @@ describe("as the site owner: Budget and osbot", () => {
     const detail = await asOwner(() => actions.get.handler({ id: money }))
     expect(detail?.budget).toEqual({ handover: expect.stringContaining(handover.id), return: expect.stringContaining(back.id) })
 
+    // Deleted in Budget: no dead link, and it can be logged again.
+    await admin`delete from budget_transactions where id = ${handover.id}`
+    expect((await asOwner(() => actions.get.handler({ id: money })))?.budget.handover).toBeNull()
+    const again = await asOwner(() => actions.logInBudget.handler({ id: money, which: "handover" }))
+    expect(again.id).not.toBe(handover.id)
+    expect((await asOwner(() => actions.get.handler({ id: money })))?.budget.handover).toContain(again.id)
+
     // A thing, not money: nothing to log.
     await expect(asOwner(() => actions.logInBudget.handler({ id: late, which: "handover" }))).rejects.toThrow(/Only money/)
   })
