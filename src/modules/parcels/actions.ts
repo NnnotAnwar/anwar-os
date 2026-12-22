@@ -134,7 +134,8 @@ async function eventsOf(tx: Tx, id: string): Promise<ParcelEvent[]> {
 async function detail(tx: Tx, id: string, today: string): Promise<ParcelDetail | null> {
   const row = await findRow(tx, id)
   if (!row) return null
-  const provider = providerFor(row.carrier)
+  // What this server tracks the carrier with, for this viewer (the module is the owner's).
+  const provider = await trackingProvider(row.carrier)
   return {
     ...toParcel(row),
     events: await eventsOf(tx, id),
