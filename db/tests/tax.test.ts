@@ -198,6 +198,18 @@ describe("tax actions (as a signed-in viewer)", () => {
     expect(file!.n).toBe(1)
   })
 
+  it("keeps a paper to 20 files across calls, not only within one", async () => {
+    const year = (await asAlice(() => actions.getYear.handler({ year: 2032 })))!
+    const paper = year.items[1]!
+    const many = await Promise.all(Array.from({ length: 21 }, (_, i) => insertFile(alice, `scan-${i}-${marker}.pdf`)))
+    await asAlice(() => actions.attachFiles.handler({ id: paper.id, fileIds: many.slice(0, 20) }))
+    // Attaching one already there again is fine; one more is not.
+    await asAlice(() => actions.attachFiles.handler({ id: paper.id, fileIds: [many[0]!] }))
+    await expect(asAlice(() => actions.attachFiles.handler({ id: paper.id, fileIds: [many[20]!] }))).rejects.toThrow(/up to 20 files/)
+    const after = (await asAlice(() => actions.getYear.handler({ year: 2032 })))!
+    expect(after.items[1]!.files).toHaveLength(20)
+  })
+
   it("lists years, finds papers, never Bob's, and deletes a year", async () => {
     const years = await asAlice(() => actions.listYears.handler({}))
     expect(years.map((y) => y.year)).toEqual([2032, 2030])

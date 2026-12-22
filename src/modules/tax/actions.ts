@@ -23,6 +23,7 @@ import {
   detachFileInput,
   excludeInput,
   itemIdInput,
+  MAX_FILES_PER_ITEM,
   MAX_ITEMS,
   reminderInput,
   updateItemInput,
@@ -436,6 +437,12 @@ export const actions = {
         // RLS shows only the viewer's own files; the insert policy checks it again.
         const found = await tx.select({ id: filesFiles.id }).from(filesFiles).where(inArray(filesFiles.id, unique))
         if (found.length !== unique.length) throw new TaxInputError("One of the files no longer exists. Pick it again.")
+        // The page stops at MAX_FILES_PER_ITEM; the assistant and MCP come through here too.
+        const linked = await tx.select({ fileId: f.fileId }).from(f).where(eq(f.itemId, id))
+        const have = new Set(linked.map((l) => l.fileId))
+        if (have.size + unique.filter((fileId) => !have.has(fileId)).length > MAX_FILES_PER_ITEM) {
+          throw new TaxInputError(`A paper holds up to ${MAX_FILES_PER_ITEM} files. Detach some first.`)
+        }
         await tx
           .insert(f)
           .values(unique.map((fileId) => ({ itemId: id, fileId })))
