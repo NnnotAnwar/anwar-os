@@ -32,7 +32,8 @@ const fieldLabel = "text-eyebrow text-muted-foreground"
 const selectClass =
   "text-body h-11 w-full max-md:text-base rounded-lg border border-field-border bg-field px-2.5 outline-none focus-visible:border-accent-500 focus-visible:ring-3 focus-visible:ring-accent-500/20 md:h-9"
 
-function ago(iso: string, timeZone: string, now = Date.now()) {
+/** `now` is the server's render time, so the server and the browser print the same words. */
+function ago(iso: string, timeZone: string, now: number) {
   const minutes = Math.round((now - new Date(iso).getTime()) / 60_000)
   if (minutes < 2) return "just now"
   if (minutes < 60) return `${minutes} minutes ago`
@@ -46,12 +47,15 @@ export function ApiTokens({
   fresh,
   siteUrl,
   timeZone,
+  renderedAt,
 }: {
   tokens: ApiTokenItem[]
   fresh: boolean
   siteUrl: string
   timeZone: string
+  renderedAt: string
 }) {
+  const now = new Date(renderedAt).getTime()
   const [creating, setCreating] = useState(false)
   const [created, setCreated] = useState<CreatedToken | null>(null)
   const [refusedAsStale, setRefusedAsStale] = useState(false)
@@ -73,7 +77,7 @@ export function ApiTokens({
       {tokens.length ? (
         <ul className="grid" aria-label="API tokens">
           {tokens.map((token) => (
-            <TokenRow key={token.id} token={token} timeZone={timeZone} />
+            <TokenRow key={token.id} token={token} timeZone={timeZone} now={now} />
           ))}
         </ul>
       ) : (
@@ -121,7 +125,7 @@ function ReauthNotice() {
   )
 }
 
-function TokenRow({ token, timeZone }: { token: ApiTokenItem; timeZone: string }) {
+function TokenRow({ token, timeZone, now }: { token: ApiTokenItem; timeZone: string; now: number }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [pending, startTransition] = useTransition()
@@ -139,7 +143,7 @@ function TokenRow({ token, timeZone }: { token: ApiTokenItem; timeZone: string }
 
   const meta = [
     `Created ${dateFormat(timeZone).format(new Date(token.createdAt))}`,
-    token.lastUsedAt ? `used ${ago(token.lastUsedAt, timeZone)}` : "never used",
+    token.lastUsedAt ? `used ${ago(token.lastUsedAt, timeZone, now)}` : "never used",
     token.expired ? "expired" : token.expiresAt ? `expires ${dateFormat(timeZone).format(new Date(token.expiresAt))}` : "no expiry",
   ].join(" · ")
 
