@@ -319,27 +319,39 @@ async function loadOverview(month: string, today: string): Promise<Overview> {
   }
   for (const row of raw.nets) addNet(row, row.amountMinor)
 
-  const converted = new Map<string, Overview["convertedCurrencies"][number]>()
-  const unconverted = new Map<string, Overview["otherCurrencies"][number]>()
+  // The per-currency notes net the same way: each category within its currency.
+  const foreignNets = new Map<string, { currency: string; amountMinor: number; baseMinor: number | null }>()
   for (const row of raw.foreign) {
     const minor = fx.convert(row.amount, row.currency, row.day)
-    if (minor === null) {
-      const left = unconverted.get(row.currency) ?? { currency: row.currency, incomeMinor: 0, expenseMinor: 0 }
-      if (row.amount > 0) left.incomeMinor += row.amount
-      else left.expenseMinor -= row.amount
-      unconverted.set(row.currency, left)
+    if (minor !== null) addNet({ id: row.categoryId, name: row.name, color: row.color }, minor)
+    const key = `${row.currency} ${minor === null ? "left" : "in"} ${netKey(row.categoryId, row.amount)}`
+    const net = foreignNets.get(key) ?? { currency: row.currency, amountMinor: 0, baseMinor: minor === null ? null : 0 }
+    net.amountMinor += row.amount
+    if (net.baseMinor !== null && minor !== null) net.baseMinor += minor
+    foreignNets.set(key, net)
+  }
+  const converted = new Map<string, Overview["convertedCurrencies"][number]>()
+  const unconverted = new Map<string, Overview["otherCurrencies"][number]>()
+  for (const { currency, amountMinor, baseMinor } of foreignNets.values()) {
+    if (baseMinor === null) {
+      if (!amountMinor) continue
+      const left = unconverted.get(currency) ?? { currency, incomeMinor: 0, expenseMinor: 0 }
+      if (amountMinor > 0) left.incomeMinor += amountMinor
+      else left.expenseMinor -= amountMinor
+      unconverted.set(currency, left)
       continue
     }
-    const sum = converted.get(row.currency) ?? { currency: row.currency, incomeMinor: 0, expenseMinor: 0, baseIncomeMinor: 0, baseExpenseMinor: 0 }
-    if (row.amount > 0) {
-      sum.incomeMinor += row.amount
-      sum.baseIncomeMinor += minor
+    // The side follows the converted net, as in the totals.
+    if (!baseMinor) continue
+    const sum = converted.get(currency) ?? { currency, incomeMinor: 0, expenseMinor: 0, baseIncomeMinor: 0, baseExpenseMinor: 0 }
+    if (baseMinor > 0) {
+      sum.incomeMinor += amountMinor
+      sum.baseIncomeMinor += baseMinor
     } else {
-      sum.expenseMinor -= row.amount
-      sum.baseExpenseMinor -= minor
+      sum.expenseMinor -= amountMinor
+      sum.baseExpenseMinor -= baseMinor
     }
-    addNet({ id: row.categoryId, name: row.name, color: row.color }, minor)
-    converted.set(row.currency, sum)
+    converted.set(currency, sum)
   }
 
   const { spending, incomeMinor: income, expenseMinor: expense } = splitNets(categories.values())
