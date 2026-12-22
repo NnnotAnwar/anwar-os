@@ -1,6 +1,7 @@
 import "server-only"
 import { revalidateTag } from "next/cache"
 import type { ActionDef } from "@/core/module"
+import { bumpPublishedSlugs } from "@/lib/published-slugs"
 import { queueIndexNowSync } from "@/modules/ops/lib/indexnow-queue"
 
 // The public site (projects, notes, CV, ideas, /now) is cached for days and
@@ -13,12 +14,17 @@ import { queueIndexNowSync } from "@/modules/ops/lib/indexnow-queue"
 // The same moment queues an IndexNow sync (src/modules/ops/lib/indexnow-queue.ts):
 // a few minutes later, Bing, Seznam & co. hear about the sitemap URLs that
 // changed. Fire-and-forget, production only, never in the write's way.
+//
+// It also tells the proxy its published-slug sets are stale, so a page that was
+// just unpublished or deleted answers 404 on the next request
+// (src/lib/published-slugs.ts).
 
 /**
  * Marks `tags` stale with no stale window: the next visit renders fresh data.
  * Outside a request (tests, scripts) there's no cache to drop; that's not an error.
  */
 export function dropPublicCache(tags: readonly string[]) {
+  bumpPublishedSlugs()
   for (const tag of tags) {
     try {
       revalidateTag(tag, { expire: 0 })

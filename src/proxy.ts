@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { getSessionCookie } from "better-auth/cookies"
 import { contentSecurityPolicy, createNonce } from "@/core/csp"
+import { isPublishedSlug } from "@/core/published-slugs"
+import { publicDetailPath } from "@/lib/published-slugs"
 import { isMiniAppPath, MINI_APP_PREFIX, safeMiniAppNext } from "@/lib/telegram-mini-app"
 
 /**
@@ -15,8 +17,11 @@ import { isMiniAppPath, MINI_APP_PREFIX, safeMiniAppNext } from "@/lib/telegram-
  *    The same policy goes on the response. Other security headers (HSTS,
  *    X-Frame-Options, Permissions-Policy, ...) are set by Caddy: docs/DEPLOY.md.
  * 3. `x-pathname` on the request, for layouts that need the current page.
+ * 4. /projects/<slug> and /writing/<slug> that aren't published: the site's 404
+ *    page with a real 404 status. The pages stream, so their own notFound()
+ *    can only send 200 + noindex (src/lib/published-slugs.ts).
  */
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   if ((pathname === "/app" || pathname.startsWith("/app/")) && !getSessionCookie(request)) {
@@ -57,6 +62,15 @@ export function proxy(request: NextRequest) {
   // The page's path for server components that layouts render (the site footer
   // leaves the phone out on /tools). Set here, so a client can't send its own.
   requestHeaders.set("x-pathname", pathname)
+
+  const detail = publicDetailPath(pathname)
+  if (detail && (await isPublishedSlug(detail.kind, detail.slug)) === false) {
+    // Next's built-in /_not-found route: app/not-found.tsx (the public frame)
+    // with a 404. The address bar keeps the visited URL.
+    const response = NextResponse.rewrite(new URL("/_not-found", request.url), { request: { headers: requestHeaders } })
+    response.headers.set("content-security-policy", csp)
+    return response
+  }
 
   const response = NextResponse.next({ request: { headers: requestHeaders } })
   response.headers.set("content-security-policy", csp)

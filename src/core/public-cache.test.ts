@@ -39,6 +39,16 @@ describe("droppingPublicCache", () => {
     expect(queueIndexNowSync).toHaveBeenCalledOnce()
   })
 
+  it("tells the proxy its published-slug sets are stale", async () => {
+    const key = Symbol.for("anwar-os.published-slugs.generation")
+    const g = globalThis as { [key]?: number }
+    const before = g[key] ?? 0
+    await actions.update.handler({ title: "Shiftella Game" })
+    expect(g[key]).toBe(before + 1)
+    await actions.list.handler({})
+    expect(g[key]).toBe(before + 1)
+  })
+
   it("leaves the cache alone for reads and failed writes", async () => {
     expect(await actions.list.handler({})).toEqual(["a"])
     await expect(actions.update.handler({ title: "" })).rejects.toThrow("no title")
