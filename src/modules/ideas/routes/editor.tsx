@@ -30,7 +30,14 @@ async function Loader({ params }: Pick<PageProps<"/app/ideas/[id]">, "params">) 
   const { id } = await params
   const [viewer, idea] = await Promise.all([requireViewer(), getIdea(id)])
   if (!idea) notFound()
-  return <IdeaEditor key={idea.id} idea={idea} timezone={viewer.timezone} locale={viewer.locale} />
+  // Each link visit starts from the saved item: Next keeps a left page alive,
+  // so a change made elsewhere (the list, a bot) would show stale and the next
+  // autosave would write the old values back.
+  return (
+    <FreshEachVisit>
+      <IdeaEditor key={idea.id} idea={idea} timezone={viewer.timezone} locale={viewer.locale} />
+    </FreshEachVisit>
+  )
 }
 
 export function NewIdeaPage() {

@@ -1,3 +1,4 @@
+import { FreshEachVisit } from "@/components/fresh-each-visit"
 import { cache, Suspense } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -33,8 +34,11 @@ async function DocumentLoader({ params }: Pick<PageProps<"/app/files/doc/[id]">,
   const { id } = await params
   const [viewer, doc] = await Promise.all([requireViewer(), getDocument(id)])
   if (!doc) notFound()
+  // Each link visit starts from the saved text: Next keeps a left page alive,
+  // so a change made elsewhere (the list, a bot) would show stale and the next
+  // autosave would write the old values back.
   return (
-    <>
+    <FreshEachVisit>
       <DocumentEditor
         key={doc.id}
         path={doc.path}
@@ -47,7 +51,7 @@ async function DocumentLoader({ params }: Pick<PageProps<"/app/files/doc/[id]">,
         timezone={viewer.timezone}
         locale={viewer.locale}
       />
-    </>
+    </FreshEachVisit>
   )
 }
 

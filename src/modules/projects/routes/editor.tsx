@@ -32,7 +32,14 @@ async function Loader({ params }: Pick<PageProps<"/app/projects/[id]">, "params"
   const { id } = await params
   const [viewer, project] = await Promise.all([requireViewer(), getProject(id)])
   if (!project) notFound()
-  return <ProjectEditor key={project.id} project={project} timezone={viewer.timezone} locale={viewer.locale} />
+  // Each link visit starts from the saved item: Next keeps a left page alive,
+  // so a change made elsewhere (the list, a bot) would show stale and the next
+  // autosave would write the old values back.
+  return (
+    <FreshEachVisit>
+      <ProjectEditor key={project.id} project={project} timezone={viewer.timezone} locale={viewer.locale} />
+    </FreshEachVisit>
+  )
 }
 
 export function NewProjectPage() {

@@ -32,14 +32,19 @@ async function Loader({ params }: Pick<PageProps<"/app/media/[id]">, "params">) 
   const { id } = await params
   const [viewer, item] = await Promise.all([requireViewer(), getItem(id)])
   if (!item) notFound()
+  // Each link visit starts from the saved item: Next keeps a left page alive,
+  // so a change made elsewhere (the list, a bot) would show stale and the next
+  // autosave would write the old values back.
   return (
-    <MediaEditor
-      key={item.id}
-      item={item}
-      today={todayIn(viewer.timezone)}
-      timezone={viewer.timezone}
-      locale={viewer.locale}
-    />
+    <FreshEachVisit>
+      <MediaEditor
+        key={item.id}
+        item={item}
+        today={todayIn(viewer.timezone)}
+        timezone={viewer.timezone}
+        locale={viewer.locale}
+      />
+    </FreshEachVisit>
   )
 }
 

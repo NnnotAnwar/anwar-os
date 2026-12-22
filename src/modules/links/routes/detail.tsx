@@ -1,3 +1,4 @@
+import { FreshEachVisit } from "@/components/fresh-each-visit"
 import { cache, Suspense } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -27,7 +28,13 @@ export default function LinkDetailPage({ params }: PageProps<"/app/links/[id]">)
 async function LinkLoader({ params }: Pick<PageProps<"/app/links/[id]">, "params">) {
   const link = await getLink((await params).id)
   if (!link) notFound()
-  return <LinkEditor key={link.id} link={link} />
+  // Each link visit starts from the saved link: Next keeps a left page alive,
+  // so the form would show the values (and edits never saved) of the last visit.
+  return (
+    <FreshEachVisit>
+      <LinkEditor key={link.id} link={link} />
+    </FreshEachVisit>
+  )
 }
 
 function EditorSkeleton() {
