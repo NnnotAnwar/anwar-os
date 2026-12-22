@@ -35,7 +35,9 @@ export function BotsApp({
   const [editing, setEditing] = useState<Bot | "new" | null>(null)
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [adding, startAdding] = useTransition()
-  const [now] = useState(() => new Date(renderedAt))
+  // The server's clock of this render, not of the first one: the page is kept
+  // alive, and a bot that died since would read as alive against an old clock.
+  const now = new Date(renderedAt)
 
   function remove(bot: Bot) {
     removeWithUndo({
