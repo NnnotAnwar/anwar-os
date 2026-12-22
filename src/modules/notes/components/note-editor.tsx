@@ -15,6 +15,7 @@ import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import { cn } from "@/lib/utils"
+import { shouldFollowServer } from "@/lib/use-autosave"
 import { titleFromBody } from "../lib/title"
 import { countWords, taskProgress } from "../lib/checklist"
 import { createNote, deleteNotes, pinNotes, restoreNote, saveNote } from "../server-actions"
@@ -88,7 +89,14 @@ function PlainBody({
   const field = useRef<HTMLTextAreaElement>(null)
   const ready = useRef(onReady)
   useEffect(() => ready.current?.(), [])
-  useImperativeHandle(ref, () => ({ focusStart: () => field.current?.focus() }))
+  useImperativeHandle(ref, () => ({
+    focusStart: () => field.current?.focus(),
+    caret: () => (field.current && document.activeElement === field.current ? field.current.selectionStart : null),
+    restoreCaret: (at) => {
+      field.current?.focus()
+      field.current?.setSelectionRange(at, at)
+    },
+  }))
   return (
     <textarea
       ref={field}
@@ -161,6 +169,53 @@ export function NoteEditor(props: Props) {
   const editItem = useRef<string | null>(null)
   /** Set while a save is being kept on the device (an amend that found the item gone queues a new one). */
   const queuedOnce = useRef(false)
+
+  // Following the server: the page brings a newer copy (a refresh, or Back to
+  // this kept-alive page) after the note changed elsewhere (MCP, a bot, another
+  // tab). It replaces what's shown only while nothing here is unsaved, so the
+  // next save can't put the old text back and typing is never interrupted.
+  const server =
+    props.mode === "edit"
+      ? { at: props.initialUpdatedAt, title: props.initialTitle, body: props.initialBody, pinned: props.initialPinned, icon: props.initialIcon }
+      : null
+  const serverAt = server?.at ?? null
+  const serverRef = useRef(server)
+  const statusRef = useRef(status)
+  useEffect(() => {
+    serverRef.current = server
+    statusRef.current = status
+  })
+  /** The newest server copy this editor knows: the one it opened with, one it followed, or its own last save. */
+  const knownAt = useRef(serverAt)
+  /** Bumped to load a new copy of the text into the body editor. */
+  const [bodyCopy, setBodyCopy] = useState(0)
+  /** Where the caret was in the text the new copy replaced. */
+  const caretAt = useRef<number | null>(null)
+  const follow = useCallback(() => {
+    const copy = serverRef.current
+    if (!copy || statusRef.current.kind === "trashed") return
+    const unsaved =
+      inFlight.current !== null ||
+      queued.current ||
+      editItem.current !== null ||
+      latest.current.title !== saved.current.title ||
+      latest.current.body !== saved.current.body
+    if (!shouldFollowServer({ serverAt: copy.at, knownAt: knownAt.current, unsaved })) return
+    knownAt.current = copy.at
+    if (copy.body !== latest.current.body) {
+      // The block editor reads its text once: a new copy loads it afresh, the caret kept in the same block.
+      caretAt.current = blocks.current?.caret() ?? null
+      setBody(copy.body)
+      setBodyCopy((n) => n + 1)
+    }
+    latest.current = { title: copy.title, body: copy.body }
+    saved.current = latest.current
+    setTitle(copy.title)
+    setPinned(copy.pinned)
+    setIcon(copy.icon)
+    setStatus({ kind: "saved", at: copy.at })
+  }, [])
+  useEffect(follow, [follow, serverAt])
 
   /** The queued note reached the server: from now on it's an ordinary note with this id. */
   const adopt = useCallback((noteId: string) => {
@@ -261,6 +316,7 @@ export function NoteEditor(props: Props) {
         return
       }
       saved.current = snapshot
+      if (!knownAt.current || Date.parse(result.updatedAt) > Date.parse(knownAt.current)) knownAt.current = result.updatedAt
       if (!idRef.current) {
         idRef.current = result.id
         setId(result.id)
@@ -271,9 +327,11 @@ export function NoteEditor(props: Props) {
     }
     inFlight.current = run().finally(() => {
       inFlight.current = null
+      // A copy saved elsewhere may have come in while this one was on its way.
+      follow()
     })
     return inFlight.current
-  }, [adopt, setId, parentId])
+  }, [adopt, setId, parentId, follow])
 
   // The waiting note was sent (by this tab, another one or the service worker):
   // carry on as an ordinary note, and send once more whatever was typed while
@@ -549,10 +607,16 @@ export function NoteEditor(props: Props) {
           {!editorReady && <NotePreview body={body} />}
           <div className={cn(!editorReady && "absolute inset-x-0 top-0 opacity-0")}>
             <BlockEditor
+              key={bodyCopy}
               ref={blocks}
               initialBody={initial.body}
               onChange={(next) => edit({ body: next })}
-              onReady={() => setEditorReady(true)}
+              onReady={() => {
+                setEditorReady(true)
+                const at = caretAt.current
+                caretAt.current = null
+                if (at !== null) requestAnimationFrame(() => blocks.current?.restoreCaret(at))
+              }}
             />
           </div>
         </div>

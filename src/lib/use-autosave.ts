@@ -31,12 +31,16 @@ type Options<T> = {
   /** Bind ⌘S / Ctrl+S to save now. Use for single-editor pages only. */
   shortcut?: boolean
   /**
-   * Take over a newer server copy (a later `initialSavedAt` that this editor
-   * didn't save) while nothing here is unsaved. For kept-alive pages whose
-   * data can change elsewhere (MCP, a bot), so the next save doesn't quietly
-   * put the old values back.
+   * On by default: a newer server copy (a later `initialSavedAt` that this
+   * editor didn't save) replaces the value while nothing here is unsaved or
+   * on its way. Next keeps a page you left alive, and data can change
+   * elsewhere (MCP, a bot, another tab), so without it the page shows the old
+   * values and the next save quietly puts them back. Pass `false` only for an
+   * editor whose `initial` can't be rebuilt from the server copy, and say why.
    */
   followServer?: boolean
+  /** Called with the server's value when the editor takes it over (for state kept beside the form). */
+  onFollow?: (value: T) => void
 }
 
 /**
@@ -59,6 +63,29 @@ export function shouldFollowServer({
 }
 
 /**
+ * Whether an editor has something the server doesn't: an edit not yet saved
+ * (or not yet accepted), or a draft that was touched before its first save.
+ */
+export function hasUnsaved<T>({ latest, saved, touched }: { latest: T; saved: T | null; touched: boolean }) {
+  return saved === null ? touched : JSON.stringify(latest) !== JSON.stringify(saved)
+}
+
+/**
+ * The whole decision useAutosave makes when a server copy arrives. Following
+ * is the default (`follow` left out); never after the item is gone, nor while
+ * a save is on its way (its answer says which copy is newer).
+ */
+export function takesServerCopy({
+  follow = true,
+  gone,
+  saving,
+  ...rest
+}: { follow?: boolean; gone: boolean; saving: boolean } & Parameters<typeof shouldFollowServer>[0]) {
+  if (!follow || gone || saving) return false
+  return shouldFollowServer(rest)
+}
+
+/**
  * The notes editor's save queue, generalised: edits are debounced, saves are
  * serialized, a full unload warns while something is unsaved, and in-app
  * navigation flushes on unmount.
@@ -70,7 +97,8 @@ export function useAutosave<T>({
   validate,
   delay = 800,
   shortcut,
-  followServer,
+  followServer = true,
+  onFollow,
 }: Options<T>) {
   const [value, setValue] = useState(initial)
   const [status, setStatus] = useState<AutosaveStatus>(
@@ -87,26 +115,44 @@ export function useAutosave<T>({
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const saveRef = useRef(save)
   const validateRef = useRef(validate)
-  /** The newest server copy this editor knows: the one it opened with or its own last save. */
+  /** The newest server copy this editor knows: the one it opened with, one it followed, or its own last save. */
   const knownAt = useRef(initialSavedAt)
+  /** When the server copy the page has now was saved (`initialRef` holds its value). */
+  const serverAt = useRef(initialSavedAt)
   const initialRef = useRef(initial)
+  const followRef = useRef(followServer)
+  const onFollowRef = useRef(onFollow)
   useEffect(() => {
     saveRef.current = save
     validateRef.current = validate
     initialRef.current = initial
+    serverAt.current = initialSavedAt
+    followRef.current = followServer
+    onFollowRef.current = onFollow
   })
 
-  useEffect(() => {
-    if (!followServer || gone.current || inFlight.current) return
-    const unsaved =
-      saved.current === null ? touched.current : JSON.stringify(latest.current) !== JSON.stringify(saved.current)
-    if (!shouldFollowServer({ serverAt: initialSavedAt, knownAt: knownAt.current, unsaved })) return
-    knownAt.current = initialSavedAt
-    latest.current = initialRef.current
-    saved.current = initialRef.current
-    setValue(initialRef.current)
-    setStatus({ kind: "saved", at: initialSavedAt! })
-  }, [followServer, initialSavedAt])
+  /** Takes the page's server copy when it's newer than what this editor knows and nothing here is unsaved. */
+  const follow = useCallback(() => {
+    const at = serverAt.current
+    const take = takesServerCopy({
+      follow: followRef.current,
+      gone: gone.current,
+      saving: inFlight.current !== null,
+      serverAt: at,
+      knownAt: knownAt.current,
+      unsaved: hasUnsaved({ latest: latest.current, saved: saved.current, touched: touched.current }),
+    })
+    if (!take || !at) return
+    const next = initialRef.current
+    knownAt.current = at
+    latest.current = next
+    saved.current = next
+    setValue(next)
+    setStatus({ kind: "saved", at })
+    onFollowRef.current?.(next)
+  }, [])
+
+  useEffect(follow, [follow, followServer, initialSavedAt])
 
   /** Saves now. Says whether the current value is saved, or why it isn't (invalid, or the save failed). */
   const flush = useCallback(async (): Promise<FlushResult> => {
@@ -147,10 +193,12 @@ export function useAutosave<T>({
     }
     const running = run().finally(() => {
       inFlight.current = null
+      // A copy saved elsewhere may have come in while this one was on its way.
+      follow()
     })
     inFlight.current = running
     return running
-  }, [])
+  }, [follow])
 
   const update = useCallback(
     (patch: Partial<T> | ((prev: T) => T)) => {
@@ -167,11 +215,26 @@ export function useAutosave<T>({
     [delay, flush],
   )
 
-  /** Marks the current value as saved without sending it (e.g. after a delete). */
+  /**
+   * Marks the current value as saved without sending it (e.g. before a delete).
+   * Returns an undo for when the delete fails: what wasn't saved counts as
+   * unsaved again and saves on the next pause.
+   */
   const discard = useCallback(() => {
     clearTimeout(timer.current)
-    saved.current = latest.current
-  }, [])
+    const was = saved.current
+    const discarded = latest.current
+    saved.current = discarded
+    return () => {
+      // Taken over or saved since: nothing to give back.
+      if (saved.current !== discarded) return
+      saved.current = was
+      if (gone.current || !hasUnsaved({ latest: latest.current, saved: was, touched: touched.current })) return
+      setStatus({ kind: "dirty" })
+      clearTimeout(timer.current)
+      timer.current = setTimeout(() => void flush(), delay)
+    }
+  }, [delay, flush])
 
   useEffect(() => {
     if (!shortcut) return

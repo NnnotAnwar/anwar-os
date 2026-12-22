@@ -30,6 +30,15 @@ import { uploadNoteImage } from "../lib/upload-image"
 export type BlockEditorHandle = {
   /** Puts the caret at the start of the first block (Enter in the title). */
   focusStart: () => void
+  /** Where the caret is while the text has focus (null without focus), for `restoreCaret` on a new copy of the text. */
+  caret: () => number | null
+  /** Focuses the text and puts the caret back near where `caret` said it was. */
+  restoreCaret: (at: number) => void
+}
+
+/** Every block in reading order, nested ones included: a caret position that survives a reload of the text. */
+function flatten(blocks: { id: string; children?: unknown[] }[]): { id: string }[] {
+  return blocks.flatMap((b) => [b, ...flatten((b.children ?? []) as { id: string; children?: unknown[] }[])])
 }
 
 /** Slash menu entries that have no Markdown in a note. */
@@ -97,6 +106,17 @@ export default function BlockEditor({
     focusStart() {
       const first = editor.document[0]
       if (first) editor.setTextCursorPosition(first, "start")
+      editor.focus()
+    },
+    caret() {
+      if (!editor.isFocused()) return null
+      const at = editor.getTextCursorPosition().block.id
+      return Math.max(0, flatten(editor.document).findIndex((b) => b.id === at))
+    },
+    restoreCaret(at) {
+      const blocks = flatten(editor.document)
+      const block = blocks[Math.min(at, blocks.length - 1)]
+      if (block) editor.setTextCursorPosition(block.id, "end")
       editor.focus()
     },
   }))

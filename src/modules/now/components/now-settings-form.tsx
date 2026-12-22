@@ -57,8 +57,6 @@ export function NowSettingsForm({
     initial,
     initialSavedAt: settings.updatedAt,
     shortcut: true,
-    // Kept alive between visits: an intro changed over MCP meanwhile must not be saved over.
-    followServer: true,
     save: (v) => saveNowSettings(v),
   })
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Eye, Pencil, Trash2 } from "@/components/icons"
@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { safeAction } from "@/lib/optimistic"
+import { shouldFollowServer } from "@/lib/use-autosave"
 import { cn } from "@/lib/utils"
 import { folderHref } from "../lib/links"
 import { renderMarkdown } from "../lib/markdown"
@@ -72,6 +73,42 @@ export function DocumentEditor(props: Props) {
   const inFlight = useRef<Promise<void> | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const { folderId } = props
+  const bodyField = useRef<HTMLTextAreaElement>(null)
+
+  // Following the server: the page brings a newer copy (a refresh, or Back to
+  // this kept-alive page) after the document changed elsewhere (MCP, a bot,
+  // another tab). It replaces what's shown only while nothing here is unsaved,
+  // so the next save can't put the old text back and typing is never interrupted.
+  const server = props.mode === "edit" ? { at: props.initialUpdatedAt, title: props.initialTitle, body: props.initialBody } : null
+  const serverAt = server?.at ?? null
+  const serverRef = useRef(server)
+  useEffect(() => {
+    serverRef.current = server
+  })
+  /** The newest server copy this editor knows: the one it opened with, one it followed, or its own last save. */
+  const knownAt = useRef(serverAt)
+  /** The caret in the body when a new copy replaced its text, put back once it's shown. */
+  const caretAt = useRef<number | null>(null)
+  const follow = useCallback(() => {
+    const copy = serverRef.current
+    const unsaved =
+      inFlight.current !== null || latest.current.title !== saved.current.title || latest.current.body !== saved.current.body
+    if (!copy || !shouldFollowServer({ serverAt: copy.at, knownAt: knownAt.current, unsaved })) return
+    knownAt.current = copy.at
+    const field = bodyField.current
+    if (field && document.activeElement === field && copy.body !== latest.current.body) caretAt.current = field.selectionStart
+    latest.current = { title: copy.title, body: copy.body }
+    saved.current = latest.current
+    setTitle(copy.title)
+    setBody(copy.body)
+    setStatus({ kind: "saved", at: copy.at })
+  }, [])
+  useEffect(follow, [follow, serverAt])
+  useLayoutEffect(() => {
+    const at = caretAt.current
+    caretAt.current = null
+    if (at !== null) bodyField.current?.setSelectionRange(at, at)
+  }, [body])
 
   const persist = useCallback(async (): Promise<void> => {
     clearTimeout(timer.current)
@@ -92,6 +129,7 @@ export function DocumentEditor(props: Props) {
         return
       }
       saved.current = snapshot
+      if (!knownAt.current || Date.parse(result.updatedAt) > Date.parse(knownAt.current)) knownAt.current = result.updatedAt
       if (!idRef.current) {
         idRef.current = result.id
         setId(result.id)
@@ -102,9 +140,11 @@ export function DocumentEditor(props: Props) {
     }
     inFlight.current = run().finally(() => {
       inFlight.current = null
+      // A copy saved elsewhere may have come in while this one was on its way.
+      follow()
     })
     return inFlight.current
-  }, [folderId])
+  }, [folderId, follow])
 
   function edit(next: { title?: string; body?: string }) {
     latest.current = { ...latest.current, ...next }
@@ -228,6 +268,7 @@ export function DocumentEditor(props: Props) {
               Body (markdown)
             </label>
             <textarea
+              ref={bodyField}
               id="doc-body"
               value={body}
               onChange={(e) => edit({ body: e.target.value })}

@@ -114,10 +114,12 @@ export function GoalEditor({
 
   function remove() {
     if (!id) return
-    discard()
+    // Nothing to save once it's gone; if the delete fails, what was typed saves again.
+    const keep = discard()
     startTransition(async () => {
       const result = await safeAction(() => deleteGoalAndReturn({ id }))
       if (result && !result.ok) {
+        keep()
         toast.error(result.error)
         return
       }
@@ -585,6 +587,12 @@ function LinkedCard({ goalId, tasks, projects }: { goalId: string; tasks: GoalTa
 function NowCard({ id, initial, thisYear, dropped }: { id: string; initial: boolean; thisYear: boolean; dropped: boolean }) {
   const [on, setOn] = useState(initial)
   const [pending, startTransition] = useTransition()
+  // The switch follows a change made elsewhere (MCP, the Now page) that comes back with the page.
+  const [seen, setSeen] = useState(initial)
+  if (initial !== seen) {
+    setSeen(initial)
+    setOn(initial)
+  }
 
   function change(next: boolean) {
     setOn(next)

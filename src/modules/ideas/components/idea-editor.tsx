@@ -51,10 +51,14 @@ export function IdeaEditor({ idea, timezone, locale }: { idea: Idea | null; time
 
   function remove() {
     if (!id) return
-    discard()
+    // Nothing to save once it's gone; if the delete fails, what was typed saves again.
+    const keep = discard()
     startTransition(async () => {
       const result = await safeAction(() => deleteIdeaAndReturn({ id }))
-      if (actionFailed(result)) return void toast.error(result.error)
+      if (actionFailed(result)) {
+        keep()
+        return void toast.error(result.error)
+      }
       toast.success("Idea deleted")
     })
   }
