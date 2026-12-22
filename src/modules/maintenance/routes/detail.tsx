@@ -33,7 +33,13 @@ async function Detail({ params }: Pick<PageProps<"/app/maintenance/[id]">, "para
   const { id } = await params
   const [item, budget] = await Promise.all([getItem(id), hasModule("budget")])
   if (!item) notFound()
-  return <ItemView key={item.id} item={item} budget={budget} />
+  // Each link visit starts from the saved item: Next keeps a left page alive,
+  // so its fields (and any dialog left open) would show the last visit's values.
+  return (
+    <FreshEachVisit>
+      <ItemView key={item.id} item={item} budget={budget} />
+    </FreshEachVisit>
+  )
 }
 
 export async function generateEditMetadata({ params }: PageProps<"/app/maintenance/[id]/edit">): Promise<Metadata> {
@@ -55,7 +61,13 @@ export function EditItemPage({ params }: PageProps<"/app/maintenance/[id]/edit">
 async function Edit({ params }: Pick<PageProps<"/app/maintenance/[id]/edit">, "params">) {
   const item = await getItem((await params).id)
   if (!item) notFound()
-  return <ItemForm key={item.id} item={item} template={null} today={item.today} />
+  // Each link visit starts from the saved item: Next keeps a left page alive,
+  // so its fields (and any dialog left open) would show the last visit's values.
+  return (
+    <FreshEachVisit>
+      <ItemForm key={item.id} item={item} template={null} today={item.today} />
+    </FreshEachVisit>
+  )
 }
 
 /** /app/maintenance/new[?template=<id>] */

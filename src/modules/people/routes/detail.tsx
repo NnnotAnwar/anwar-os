@@ -41,7 +41,13 @@ async function Detail({ params }: Pick<PageProps<"/app/people/[id]">, "params">)
       <PersonLoans personId={person.id} />
     </Suspense>
   )
-  return <PersonView key={person.id} person={person} giftWatches={await giftWatches(person)} extra={extra} />
+  // Each link visit starts from the saved person: Next keeps a left page alive,
+  // so its fields (and any dialog left open) would show the last visit's values.
+  return (
+    <FreshEachVisit>
+      <PersonView key={person.id} person={person} giftWatches={await giftWatches(person)} extra={extra} />
+    </FreshEachVisit>
+  )
 }
 
 /**
@@ -80,7 +86,13 @@ export function EditPersonPage({ params }: PageProps<"/app/people/[id]/edit">) {
 async function Edit({ params }: Pick<PageProps<"/app/people/[id]/edit">, "params">) {
   const person = await getPerson((await params).id)
   if (!person) notFound()
-  return <PersonForm key={person.id} person={person} knownTags={await knownTags()} today={person.today} />
+  // Each link visit starts from the saved person: Next keeps a left page alive,
+  // so its fields (and any dialog left open) would show the last visit's values.
+  return (
+    <FreshEachVisit>
+      <PersonForm key={person.id} person={person} knownTags={await knownTags()} today={person.today} />
+    </FreshEachVisit>
+  )
 }
 
 /** /app/people/new */

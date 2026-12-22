@@ -41,7 +41,13 @@ async function Detail({ params }: Pick<PageProps<"/app/parcels/[id]">, "params">
   if (!parcel) notFound()
   // After the session read above: the clock only makes this render dynamic.
   const checkedLabel = parcel.lastCheckedAt ? formatRelative(new Date(parcel.lastCheckedAt), new Date(), "en") : null
-  return <ParcelView key={parcel.id} parcel={parcel} checkedLabel={checkedLabel} />
+  // Each link visit starts from the saved parcel: Next keeps a left page alive,
+  // so its fields (and any dialog left open) would show the last visit's values.
+  return (
+    <FreshEachVisit>
+      <ParcelView key={parcel.id} parcel={parcel} checkedLabel={checkedLabel} />
+    </FreshEachVisit>
+  )
 }
 
 export async function generateEditMetadata({ params }: PageProps<"/app/parcels/[id]/edit">): Promise<Metadata> {
@@ -63,7 +69,13 @@ export function EditParcelPage({ params }: PageProps<"/app/parcels/[id]/edit">) 
 async function Edit({ params }: Pick<PageProps<"/app/parcels/[id]/edit">, "params">) {
   const parcel = await getParcel((await params).id)
   if (!parcel) notFound()
-  return <ParcelForm key={parcel.id} parcel={parcel} autoCarriers={await autoCarriers()} />
+  // Each link visit starts from the saved parcel: Next keeps a left page alive,
+  // so its fields (and any dialog left open) would show the last visit's values.
+  return (
+    <FreshEachVisit>
+      <ParcelForm key={parcel.id} parcel={parcel} autoCarriers={await autoCarriers()} />
+    </FreshEachVisit>
+  )
 }
 
 /** /app/parcels/new */

@@ -61,30 +61,34 @@ async function Detail({ params }: Pick<PageProps<"/app/trips/[id]">, "params">) 
   const { id } = await params
   const [trip, documents, viewer] = await Promise.all([getTrip(id), documentOptions(), requireViewer()])
   if (!trip) notFound()
+  // Each link visit starts from the saved trip: Next keeps a left page alive,
+  // so its fields (and any dialog left open) would show the last visit's values.
   return (
-    <article key={trip.id} className="mx-auto grid w-full max-w-3xl gap-4">
-      <TripHeader trip={trip} />
-      <PlanSection tripId={trip.id} startsOn={trip.startsOn} endsOn={trip.endsOn} today={trip.today} items={trip.items} />
-      <TicketsSection tripId={trip.id} files={trip.files} folderId={trip.folderId} />
-      <DocumentsSection tripId={trip.id} check={trip.documents} options={documents.options} documentsAvailable={documents.available} />
-      <PackingSection tripId={trip.id} items={trip.packingItems} />
-      <Suspense fallback={<SectionSkeleton />}>
-        <Reveal>
-          <Budget trip={trip} locale={viewer.locale} />
-        </Reveal>
-      </Suspense>
-      <Suspense
-        fallback={
-          <SkeletonExit>
-            <SectionSkeleton />
-          </SkeletonExit>
-        }
-      >
-        <Reveal>
-          <Weather trip={trip} />
-        </Reveal>
-      </Suspense>
-    </article>
+    <FreshEachVisit>
+      <article key={trip.id} className="mx-auto grid w-full max-w-3xl gap-4">
+        <TripHeader trip={trip} />
+        <PlanSection tripId={trip.id} startsOn={trip.startsOn} endsOn={trip.endsOn} today={trip.today} items={trip.items} />
+        <TicketsSection tripId={trip.id} files={trip.files} folderId={trip.folderId} />
+        <DocumentsSection tripId={trip.id} check={trip.documents} options={documents.options} documentsAvailable={documents.available} />
+        <PackingSection tripId={trip.id} items={trip.packingItems} />
+        <Suspense fallback={<SectionSkeleton />}>
+          <Reveal>
+            <Budget trip={trip} locale={viewer.locale} />
+          </Reveal>
+        </Suspense>
+        <Suspense
+          fallback={
+            <SkeletonExit>
+              <SectionSkeleton />
+            </SkeletonExit>
+          }
+        >
+          <Reveal>
+            <Weather trip={trip} />
+          </Reveal>
+        </Suspense>
+      </article>
+    </FreshEachVisit>
   )
 }
 
@@ -117,7 +121,13 @@ export function EditTripPage({ params }: PageProps<"/app/trips/[id]/edit">) {
 async function Edit({ params }: Pick<PageProps<"/app/trips/[id]/edit">, "params">) {
   const [trip, context] = await Promise.all([getTrip((await params).id), formContext()])
   if (!trip) notFound()
-  return <TripForm key={trip.id} trip={trip} baseCurrency={context.baseCurrency} today={context.today} />
+  // Each link visit starts from the saved trip: Next keeps a left page alive,
+  // so its fields (and any dialog left open) would show the last visit's values.
+  return (
+    <FreshEachVisit>
+      <TripForm key={trip.id} trip={trip} baseCurrency={context.baseCurrency} today={context.today} />
+    </FreshEachVisit>
+  )
 }
 
 /** /app/trips/new */

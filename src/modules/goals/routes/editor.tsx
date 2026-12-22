@@ -33,15 +33,19 @@ async function Loader({ params }: Pick<PageProps<"/app/goals/[id]">, "params">) 
   const [viewer, goal] = await Promise.all([requireViewer(), getGoal(id)])
   if (!goal) notFound()
   const today = calendarDate(new Date(), viewer.timezone)
+  // Each link visit starts from the saved goal: Next keeps a left page alive,
+  // so the form would show the last visit's values and autosave them back.
   return (
-    <GoalEditor
-      key={goal.id}
-      goal={goal}
-      thisYear={today.year}
-      elapsed={yearElapsed(today)}
-      timezone={viewer.timezone}
-      locale={viewer.locale}
-    />
+    <FreshEachVisit>
+      <GoalEditor
+        key={goal.id}
+        goal={goal}
+        thisYear={today.year}
+        elapsed={yearElapsed(today)}
+        timezone={viewer.timezone}
+        locale={viewer.locale}
+      />
+    </FreshEachVisit>
   )
 }
 

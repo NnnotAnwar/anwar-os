@@ -40,7 +40,13 @@ export default function LoanPage({ params }: PageProps<"/app/loans/[id]">) {
 async function Detail({ params }: Pick<PageProps<"/app/loans/[id]">, "params">) {
   const loan = await getLoan((await params).id)
   if (!loan) notFound()
-  return <LoanView key={loan.id} loan={loan} />
+  // Each link visit starts from the saved loan: Next keeps a left page alive,
+  // so its fields (and any dialog left open) would show the last visit's values.
+  return (
+    <FreshEachVisit>
+      <LoanView key={loan.id} loan={loan} />
+    </FreshEachVisit>
+  )
 }
 
 export async function generateEditMetadata({ params }: PageProps<"/app/loans/[id]/edit">): Promise<Metadata> {
@@ -62,7 +68,13 @@ export function EditLoanPage({ params }: PageProps<"/app/loans/[id]/edit">) {
 async function Edit({ params }: Pick<PageProps<"/app/loans/[id]/edit">, "params">) {
   const [loan, people] = await Promise.all([getLoan((await params).id), peopleOptions()])
   if (!loan) notFound()
-  return <LoanForm key={loan.id} loan={loan} today={loan.today} people={people} />
+  // Each link visit starts from the saved loan: Next keeps a left page alive,
+  // so its fields (and any dialog left open) would show the last visit's values.
+  return (
+    <FreshEachVisit>
+      <LoanForm key={loan.id} loan={loan} today={loan.today} people={people} />
+    </FreshEachVisit>
+  )
 }
 
 /** /app/loans/new[?person=<id>][&direction=borrowed] */
