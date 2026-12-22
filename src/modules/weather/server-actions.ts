@@ -1,7 +1,8 @@
 "use server"
 
 import { refresh } from "next/cache"
-import { actions } from "./actions"
+import { actions, saveAlertSettings, setAlertsMuted } from "./actions"
+import { alertSettingsInput, type AlertSettings } from "./lib/alert-settings"
 import { placeInput, searchInput, type Place } from "./lib/places"
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string }
@@ -28,6 +29,30 @@ export async function choosePlace(input: unknown): Promise<Result<Place>> {
   } catch (error) {
     console.error("weather: saving the place failed", error)
     return { ok: false, error: "The place wasn't saved. Try again." }
+  }
+}
+
+/** The Weather page's Telegram alerts card: on/off, windows, before events. */
+export async function updateAlertSettings(input: unknown): Promise<Result<AlertSettings>> {
+  const parsed = alertSettingsInput.safeParse(input)
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the alert windows" }
+  try {
+    return { ok: true, value: await saveAlertSettings(parsed.data) }
+  } catch (error) {
+    console.error("weather: saving the alert settings failed", error)
+    return { ok: false, error: "The alerts weren't saved. Try again." }
+  }
+}
+
+/** Undoes a "Mute today" from Telegram. */
+export async function unmuteAlerts(): Promise<Result<AlertSettings>> {
+  try {
+    const value = await setAlertsMuted(null)
+    refresh()
+    return { ok: true, value }
+  } catch (error) {
+    console.error("weather: unmuting the alerts failed", error)
+    return { ok: false, error: "That didn't work. Try again." }
   }
 }
 
