@@ -1261,8 +1261,9 @@ list for a day; the browser and osbot never see the key. Without it Transport sa
    osbot needs nothing new (it must run a build with `/bus`).
 3. Check: **Transport** → Add a stop → search "Malostranská" → tick the platforms going
    your way → Add stop: the board shows departures with line badges and delays. Then
-   `/bus` in osbot. "Departures from here are unavailable right now" on a board means the key is wrong or Golemio
-   is down (web's log has `transport: board unavailable` with the status).
+   `/bus` in osbot. "Departures from here are unavailable right now" on a board means
+   the key is wrong or Golemio is down (web's log has `transport: board unavailable`
+   with the reason, e.g. "Golemio refused the key").
 
 For development without a key, `GOLEMIO_FIXTURE=1` in the shell running `next dev` serves
 made-up stops (Malostranská, Anděl, Bílá Hora, two Nádraží) and moving departures from
