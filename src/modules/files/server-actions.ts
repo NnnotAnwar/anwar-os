@@ -2,6 +2,7 @@
 
 import { refresh, revalidatePath } from "next/cache"
 import type { z } from "zod"
+import { getViewer } from "@/core/auth"
 import { actions, FilesError } from "./actions"
 import { StorageNotConfiguredError } from "./lib/s3"
 import {
@@ -32,6 +33,11 @@ async function run<S extends z.ZodType, T>(
   fn: (data: z.output<S>) => Promise<T>,
   fallback: string,
 ): Promise<Result<T>> {
+  // An owner-only module (manifest access): server actions skip the app's
+  // module gate, so they check themselves, like the raw-file route. Without
+  // this another signed-in role could get presigned uploads into the bucket.
+  const viewer = await getViewer()
+  if (viewer && viewer.role !== "owner") return { ok: false, error: "Files isn't available on this account." }
   const parsed = schema.safeParse(input)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? fallback }
   try {
