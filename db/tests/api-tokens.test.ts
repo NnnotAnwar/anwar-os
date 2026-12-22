@@ -27,6 +27,7 @@ const { hashToken, tokenPrefix } = await import("@/core/api-tokens/token")
 const { API_RATE_LIMITS } = await import("@/core/api-tokens/route")
 const v1 = await import("@/core/api-v1/routes")
 const { mcpRoute } = await import("@/core/mcp/server")
+const { publicErrorMessage } = await import("@/core/api-tokens/errors")
 
 const admin = postgres(process.env.MIGRATION_DATABASE_URL!, { max: 1, onnotice: () => {} })
 const app = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} })
@@ -197,6 +198,9 @@ describe("token management", () => {
       )
     expect(await pgError(write({ id: aliceRead.id, write: false }))).toBe("25006")
     expect(await pgError(write({ id: aliceWrite.id, write: true }))).toBeNull()
+    // …and the MCP server and /api/v1 say so, rather than a generic failure.
+    const refused = await write({ id: aliceRead.id, write: false }).catch((e: unknown) => e)
+    expect(publicErrorMessage(refused)).toBe("This token is read-only.")
   })
 })
 

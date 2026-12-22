@@ -41,6 +41,8 @@ export function publicErrorMessage(error: unknown): string | null {
     return issue ? (issue.path.length ? `${issue.path.join(".")}: ${issue.message}` : issue.message) : "Invalid input."
   }
   if (PUBLIC_ERRORS.some((type) => error instanceof type)) return (error as Error).message
-  if ((error as { code?: string } | null)?.code === READ_ONLY_TRANSACTION) return "This token is read-only."
+  // Drizzle wraps the driver's error: the Postgres code is on its cause.
+  const e = error as { code?: string; cause?: { code?: string } } | null
+  if (e?.code === READ_ONLY_TRANSACTION || e?.cause?.code === READ_ONLY_TRANSACTION) return "This token is read-only."
   return null
 }
