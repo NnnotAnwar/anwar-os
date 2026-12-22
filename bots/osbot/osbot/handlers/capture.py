@@ -45,7 +45,7 @@ from ..keyboards import (
 )
 from ..targets import CaptureTargets
 from ..tg import accessible, edit, edit_markup, typing
-from .common import URL_RE, message_content, without_command
+from .common import message_content, without_command
 from .voice import full_transcript
 
 log = logging.getLogger(__name__)
@@ -100,8 +100,9 @@ async def cmd_capture(message: types.Message, command: CommandObject, api: Osbot
     if not text:
         await message.answer(texts.prompt_text(key), reply_markup=force_reply(key))
         return
-    match = URL_RE.search(text)
-    await save_reply(message, api, targets, key, text, match.group(0) if key in LINK_COMMANDS and match else None, app_url)
+    # The link as Telegram marked it, so "react.dev/learn" counts too (as in an answer to the prompt).
+    _, url = message_content(message)
+    await save_reply(message, api, targets, key, text, url if key in LINK_COMMANDS else None, app_url)
 
 
 async def menu_task(message: types.Message) -> None:
