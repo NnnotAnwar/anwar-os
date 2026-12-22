@@ -1,3 +1,4 @@
+import { FreshEachVisit } from "@/components/fresh-each-visit"
 import { Suspense } from "react"
 import { Page } from "@/components/motion"
 import { PageHeader } from "@/components/shell/page-header"
@@ -37,16 +38,20 @@ async function Loader() {
     mediaActions.list.handler({ status: ["in_progress"], limit: 50 }),
     getPublicCv().catch(() => null),
   ])
+  // Each link visit starts from what's saved: Next keeps a left page alive, so
+  // a book started (or a goal added) since showed with its switch off.
   return (
-    <NowSettingsForm
-      settings={settings}
-      goals={goals.map((g) => ({ id: g.id, title: g.title, status: g.status, showOnNow: g.showOnNow }))}
-      media={media.map((m) => ({ id: m.id, title: m.title, kind: m.kind, creator: m.creator, showOnNow: m.showOnNow }))}
-      year={year}
-      cvLocation={cv?.profile?.location ?? ""}
-      timezone={viewer.timezone}
-      locale={viewer.locale}
-    />
+    <FreshEachVisit>
+      <NowSettingsForm
+        settings={settings}
+        goals={goals.map((g) => ({ id: g.id, title: g.title, status: g.status, showOnNow: g.showOnNow }))}
+        media={media.map((m) => ({ id: m.id, title: m.title, kind: m.kind, creator: m.creator, showOnNow: m.showOnNow }))}
+        year={year}
+        cvLocation={cv?.profile?.location ?? ""}
+        timezone={viewer.timezone}
+        locale={viewer.locale}
+      />
+    </FreshEachVisit>
   )
 }
 

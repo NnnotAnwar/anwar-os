@@ -1,3 +1,4 @@
+import { FreshEachVisit } from "@/components/fresh-each-visit"
 import { Suspense } from "react"
 import Link from "next/link"
 import { ArrowUpRight } from "@/components/icons"
@@ -34,7 +35,13 @@ export default function CvPage() {
 
 async function Editor() {
   const [viewer, cv] = await Promise.all([requireViewer(), actions.get.handler({})])
-  return <CvEditor cv={cv} timezone={viewer.timezone} locale={viewer.locale} />
+  // Each link visit starts from the saved CV (Next keeps a left page alive; an
+  // import or an edit from MCP since would show stale and be saved over).
+  return (
+    <FreshEachVisit>
+      <CvEditor cv={cv} timezone={viewer.timezone} locale={viewer.locale} />
+    </FreshEachVisit>
+  )
 }
 
 function EditorSkeleton() {
