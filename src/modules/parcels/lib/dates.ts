@@ -10,6 +10,14 @@ export function ownerToday(timezone: string, now: Date) {
   return `${d.year}-${pad(d.month)}-${pad(d.day)}`
 }
 
+/** True for a real calendar day written as YYYY-MM-DD (not 2026-02-31). */
+export function isIsoDay(value: string) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  if (!m) return false
+  const d = at(value)
+  return !Number.isNaN(d.getTime()) && d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() + 1 === Number(m[2]) && d.getUTCDate() === Number(m[3])
+}
+
 export function daysBetween(a: string, b: string) {
   return Math.round((at(b).getTime() - at(a).getTime()) / 86_400_000)
 }
