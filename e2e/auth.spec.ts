@@ -21,6 +21,25 @@ test("a wrong password is refused without saying which part was wrong", async ({
   await expect(page).toHaveURL(/\/login/)
 })
 
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false })
+
+  // A plain POST, answered with the page itself (it was a 500 in `next dev`).
+  test("a wrong password shows the error and keeps the email", async ({ page }) => {
+    await page.goto("/login?next=%2Fapp")
+    await page.getByLabel("Email").fill(user.email)
+    await page.getByLabel("Password").fill("not the password")
+    const [response] = await Promise.all([
+      page.waitForResponse((r) => r.request().method() === "POST"),
+      page.getByRole("button", { name: "Sign in", exact: true }).click(),
+    ])
+    expect(response.status()).toBe(200)
+    await expect(page.getByRole("alert").filter({ hasText: "Invalid email or password." })).toBeVisible()
+    await expect(page.getByLabel("Email")).toHaveValue(user.email)
+    await expect(page).toHaveURL(/\/login/)
+  })
+})
+
 test("private pages send signed-out visitors to sign in, and back afterwards", async ({ page }) => {
   await page.goto("/app/notes")
   await expect(page).toHaveURL(/\/login\?next=%2Fapp%2Fnotes$/)

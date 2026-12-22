@@ -32,7 +32,8 @@ const noSubscribe = () => () => {}
  * useActionState for a form that also works without JavaScript, with a throw
  * shown as `onThrow`'s state. The server render (and hydration) gets the
  * server action itself: only a server action gives the form a real POST
- * target, so the form still submits before or without scripts. Once hydrated
+ * target, so the form still submits before or without scripts (an action that
+ * returns state there ends with renderForNoJsPost, src/lib/no-js-form.ts). Once hydrated
  * the action is wrapped by catchFormThrow. `onThrow` should be a module-level
  * function, so the wrapper isn't rebuilt on every render.
  */
