@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { formatDelta, formatPercent, formatPrice, percentChange } from "./format"
-import { shopName } from "./shops"
-import { alertFor, isLowest, needsPoint, nextCheckAt, outcomeOfStatus, statusAfter, type Observation } from "./watch"
+import { canonicalUrl, shopName } from "./shops"
+import { alertFor, isLowest, needsPoint, nextCheckAt, outcomeOfStatus, statusAfter, targetFromText, type Observation } from "./watch"
 
 const now = new Date("2026-12-22T10:00:00Z")
 const hours = (d: Date) => (d.getTime() - now.getTime()) / 3_600_000
@@ -82,6 +82,20 @@ describe("alertFor", () => {
   })
 })
 
+describe("targetFromText", () => {
+  it.each([
+    ["7500", 750000],
+    ["7 499 Kč", 749900],
+    ["below 7 499,-", 749900],
+    ["129.90 €", 12990],
+    ["for Mum", null],
+    ["", null],
+    ["-5", null],
+  ])("%s → %s", (text, expected) => {
+    expect(targetFromText(text)).toBe(expected)
+  })
+})
+
 describe("history", () => {
   it("is the lowest so far only with earlier prices, all at least as high", () => {
     expect(isLowest(799000, [899000, 799000])).toBe(true)
@@ -113,6 +127,13 @@ describe("format", () => {
     expect(percentChange(null, 1)).toBeNull()
     expect(formatPercent(-11.1)).toBe("−11.1 %")
     expect(formatPercent(3)).toBe("+3 %")
+  })
+})
+
+describe("canonicalUrl", () => {
+  it("drops the fragment and tracking parameters, keeps the rest", () => {
+    expect(canonicalUrl("https://www.alza.cz/sony-d123.htm?utm_source=x&gclid=1&color=black#reviews")).toBe("https://www.alza.cz/sony-d123.htm?color=black")
+    expect(canonicalUrl("https://www.alza.cz/sony-d123.htm?srsltid=abc")).toBe("https://www.alza.cz/sony-d123.htm")
   })
 })
 

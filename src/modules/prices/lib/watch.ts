@@ -2,6 +2,7 @@
 // check's outcome does to the watch's status, when it is checked next (rarely,
 // with jitter), and whether a new price deserves a Telegram alert.
 
+import { parseAmount } from "@/modules/budget/lib/money"
 import type { Availability } from "./parse"
 
 export const alertModes = ["drop", "target", "stock"] as const
@@ -113,6 +114,17 @@ export function alertFor(
 /** Is `price` the lowest so far (no earlier price in the same currency was lower)? */
 export function isLowest(price: number, earlier: number[]) {
   return earlier.length > 0 && earlier.every((p) => price <= p)
+}
+
+/**
+ * A target price typed after the link ("/watch <link> 7500", "… 7 499 Kč"),
+ * in minor units; null when the text doesn't end in an amount.
+ */
+export function targetFromText(text: string): number | null {
+  const m = /(?:^|\s)(\d[\d\s.,]*(?:\s*(?:kč|czk|€|eur|\$|usd|zł|pln|£|gbp))?)(?:,-)?\s*$/i.exec(text.trim())
+  if (!m) return null
+  const parsed = parseAmount(m[1]!.replace(/[.,]-$/, ""))
+  return parsed && parsed.sign !== "-" && parsed.minor > 0 ? parsed.minor : null
 }
 
 /** Points kept in the history: a new point when the price or stock changes, else at most one a day. */

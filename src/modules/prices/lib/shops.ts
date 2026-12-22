@@ -28,6 +28,21 @@ const KNOWN: [RegExp, string][] = [
   [/(^|\.)about-you\.cz$|(^|\.)aboutyou\.(cz|de)$/, "About You"],
 ]
 
+/** Tracking parameters that make the same page look like another one. */
+const TRACKING = /^(utm_[a-z_]+|gclid|gbraid|wbraid|fbclid|msclkid|yclid|mc_[a-z]+|srsltid|_ga|_gl|igshid|ref_src)$/i
+
+/** The link to watch: no #fragment and no tracking parameters, so one product is one watch. */
+export function canonicalUrl(raw: string): string {
+  try {
+    const url = new URL(raw.trim())
+    url.hash = ""
+    for (const key of [...url.searchParams.keys()]) if (TRACKING.test(key)) url.searchParams.delete(key)
+    return url.href
+  } catch {
+    return raw.trim()
+  }
+}
+
 export function hostOf(url: string) {
   try {
     return new URL(url).hostname.replace(/^www\./, "").toLowerCase()
