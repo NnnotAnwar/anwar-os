@@ -35,8 +35,9 @@ export function UserMenu({ name, email, role, variant }: Props) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        // The sidebar's shows the name and role: say them first, so voice control ("click Anwar") finds it.
-        aria-label={variant === "full" ? `${name} ${role}, account and appearance` : "Account and appearance"}
+        // The sidebar's shows the name and role, so its name starts with them (voice control:
+        // "click Anwar"); the avatar's alone gets a label.
+        aria-label={variant === "full" ? undefined : "Account and appearance"}
         className={cn(
           "flex items-center gap-2.5 rounded-md text-left outline-none hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-ring/50",
           variant === "full" ? "w-full px-2 py-1.5" : "touch-target relative p-1 max-sm:size-11 max-sm:justify-center max-sm:rounded-lg max-sm:p-0",
@@ -49,6 +50,7 @@ export function UserMenu({ name, email, role, variant }: Props) {
           <span className="grid min-w-0 leading-tight">
             <span className="truncate text-sm font-medium">{name}</span>
             <span className="text-caption text-muted-foreground">{role}</span>
+            <span className="sr-only">, account and appearance</span>
           </span>
         )}
       </DropdownMenuTrigger>
