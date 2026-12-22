@@ -40,7 +40,7 @@ export function HabitsBoard({
     setLastVisit(visit)
     if (openNew) setEditing({ habit: null })
   }
-  const { stateOf, toggle } = useHabitToggle()
+  const { stateOf, toggle } = useHabitToggle(data)
 
   const scheduled = data.habits.filter((h) => h.scheduledToday)
   const doneToday = scheduled.filter((h) => stateOf({ id: h.id, done: h.doneToday, current: h.current }).done).length

@@ -14,7 +14,7 @@ import { Empty } from "./bits"
  * app's Today widget).
  */
 export function HabitButtons({ habits }: { habits: TodayHabit[] }) {
-  const { stateOf, toggle } = useHabitToggle()
+  const { stateOf, toggle } = useHabitToggle(habits)
 
   if (habits.length === 0) return <Empty>No habits for today. Add some in the full app.</Empty>
 

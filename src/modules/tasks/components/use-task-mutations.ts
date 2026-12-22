@@ -4,7 +4,7 @@ import { useCallback, useState } from "react"
 import { toast } from "sonner"
 import { removeWithUndo } from "@/lib/undo-toast"
 import { dueLabel } from "../lib/format"
-import { keepBusy, keepBusyIds } from "../lib/overlay"
+import { keepBusy, keepBusyIds } from "@/lib/optimistic"
 import type { Task } from "../schema"
 import { completeTask, deleteTask, reopenTask, scheduleTask, updateTask } from "../server-actions"
 import type { RowState } from "./task-row"
@@ -27,7 +27,7 @@ export function useTaskMutations({ today, locale, tasks }: { today: string; loca
   /** Tasks with a write still under way (count per id): their local state outlives a refresh. */
   const [busy, setBusy] = useState<Record<string, number>>({})
 
-  // New server data: drop what finished writes left behind (src/modules/tasks/lib/overlay.ts).
+  // New server data: drop what finished writes left behind (src/lib/optimistic.ts).
   const [source, setSource] = useState(tasks)
   if (source !== tasks) {
     setSource(tasks)

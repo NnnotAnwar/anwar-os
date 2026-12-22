@@ -1,7 +1,7 @@
 "use server"
 
 import { refresh } from "next/cache"
-import type { z } from "zod"
+import { z } from "zod"
 import { actions, HabitInputError } from "./actions"
 import {
   archiveHabitInput,
@@ -53,8 +53,19 @@ export async function deleteHabit(input: unknown) {
   return run(habitIdInput, input, (d) => actions.delete.handler(d), "The habit wasn't deleted. Try again.")
 }
 
-export async function toggleHabit(input: unknown): Promise<Result<ToggleResult>> {
-  return run(checkHabitInput, input, (d) => actions.toggle.handler(d), "That didn't save. Check your connection and try again.")
+/**
+ * Sets the check the way the person saw it: a toggle flipped whatever the server
+ * had, so a screen behind a tick made in Telegram undid that tick when tapped.
+ */
+const setDoneInput = checkHabitInput.extend({ done: z.boolean() })
+
+export async function setHabitDone(input: unknown): Promise<Result<ToggleResult>> {
+  return run(
+    setDoneInput,
+    input,
+    ({ done, ...d }) => (done ? actions.check.handler(d) : actions.uncheck.handler(d)),
+    "That didn't save. Check your connection and try again.",
+  )
 }
 
 export async function updateHabitsSettings(input: unknown): Promise<Result<HabitsSettings>> {

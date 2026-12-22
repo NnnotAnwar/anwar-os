@@ -132,7 +132,7 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
 
 function MonthGrid({ detail, locale, disabled }: { detail: HabitDetail; locale: string; disabled: boolean }) {
   const { habit, month, days, today } = detail
-  const { stateOf, toggle } = useHabitToggle()
+  const { stateOf, toggle } = useHabitToggle(detail)
   const lead = weekdayOf(days[0]!.day)
   const prev = shiftMonth(month, -1)
   const next = shiftMonth(month, 1)

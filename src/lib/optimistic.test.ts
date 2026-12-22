@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { keepBusy, keepBusyIds } from "./overlay"
+import { keepBusy, keepBusyIds } from "./optimistic"
 
 describe("keepBusy", () => {
   it("drops entries whose write has finished", () => {

@@ -4,7 +4,8 @@ import { useState, useTransition } from "react"
 import { toast } from "sonner"
 import { Flame } from "@/components/icons"
 import { cn } from "@/lib/utils"
-import { toggleHabit } from "../server-actions"
+import { keepBusy } from "@/lib/optimistic"
+import { setHabitDone } from "../server-actions"
 
 /**
  * The round check for a habit: fills with the accent and pops when done. 44px
@@ -75,11 +76,21 @@ type Override = { done: boolean; current: number }
 
 /**
  * Optimistic check-offs: the tick shows at once, the streak follows the
- * server's answer, and a failed write puts it back with the reason.
+ * server's answer, and a failed write puts it back with the reason. `source`
+ * is the server data on screen: when a new one arrives, it replaces the local
+ * answers whose write is done (a kept-alive page otherwise went on showing a
+ * tick undone elsewhere, or yesterday's tick the next morning).
  */
-export function useHabitToggle() {
+export function useHabitToggle(source: unknown) {
   const [overrides, setOverrides] = useState<Record<string, Override>>({})
+  const [busy, setBusy] = useState<Record<string, number>>({})
   const [, start] = useTransition()
+
+  const [seen, setSeen] = useState(source)
+  if (seen !== source) {
+    setSeen(source)
+    setOverrides((prev) => keepBusy(prev, new Set(Object.keys(busy))))
+  }
 
   function key(id: string, date?: string) {
     return date ? `${id}:${date}` : id
@@ -94,14 +105,24 @@ export function useHabitToggle() {
     const before = overrides[k] ?? { done: habit.done, current: habit.current }
     const done = !before.done
     setOverrides((prev) => ({ ...prev, [k]: { done, current: Math.max(0, before.current + (done ? 1 : -1)) } }))
+    setBusy((prev) => ({ ...prev, [k]: (prev[k] ?? 0) + 1 }))
     start(async () => {
-      const result = await toggleHabit({ id: habit.id, date })
-      if (!result.ok) {
-        setOverrides((prev) => ({ ...prev, [k]: before }))
-        toast.error(result.error)
-        return
+      try {
+        const result = await setHabitDone({ id: habit.id, date, done })
+        if (!result.ok) {
+          setOverrides((prev) => ({ ...prev, [k]: before }))
+          toast.error(result.error)
+          return
+        }
+        setOverrides((prev) => ({ ...prev, [k]: { done: result.value.done, current: result.value.current } }))
+      } finally {
+        setBusy((prev) => {
+          const next = { ...prev }
+          if ((next[k] ?? 0) > 1) next[k]! -= 1
+          else delete next[k]
+          return next
+        })
       }
-      setOverrides((prev) => ({ ...prev, [k]: { done: result.value.done, current: result.value.current } }))
     })
   }
 
