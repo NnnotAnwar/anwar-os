@@ -39,6 +39,19 @@ describe("highlightParts", () => {
     expect(highlightParts("Účet za ŠKOLKU", "školku").at(-1)).toEqual({ text: "ŠKOLKU", match: true })
   })
 
+  it("ignores accents both ways and keeps the original spelling", () => {
+    expect(highlightParts("Nájemní smlouva", "najemni").at(0)).toEqual({ text: "Nájemní", match: true })
+    expect(highlightParts("Najemni smlouva", "nájemní").at(0)).toEqual({ text: "Najemni", match: true })
+    expect(highlightParts("Ёлка и елка", "елка").filter((p) => p.match).map((p) => p.text)).toEqual(["Ёлка", "елка"])
+    // A prefix of an accented word: the matching part only.
+    expect(highlightParts("žluťoučký kůň", "zlut")).toEqual([
+      { text: "žluť", match: true },
+      { text: "oučký kůň", match: false },
+    ])
+    // Decomposed input (a letter plus a combining accent) keeps its accent in the match.
+    expect(highlightParts("Café au lait", "cafe").at(0)).toEqual({ text: "Café", match: true })
+  })
+
   it("returns the text unmarked without a query, and nothing for empty text", () => {
     expect(highlightParts("Notes", "")).toEqual([{ text: "Notes", match: false }])
     expect(highlightParts("", "x")).toEqual([])
@@ -55,6 +68,11 @@ describe("matches", () => {
     expect(matches("Monday: dentist", "dentist monday")).toBe(true)
     expect(matches("Dentist", "dentist friday")).toBe(false)
     expect(matches(null, "x")).toBe(false)
+  })
+
+  it("ignores accents", () => {
+    expect(matches("Nájemní smlouva", "najemni smlouva")).toBe(true)
+    expect(matches("Najemni smlouva", "Nájemní")).toBe(true)
   })
 })
 
@@ -90,6 +108,13 @@ describe("excerptAround", () => {
     expect(out.endsWith("…")).toBe(true)
     expect(out).toContain("invoice for March")
     expect(out.length).toBeLessThanOrEqual(64)
+  })
+
+  it("finds the match without its accents", () => {
+    const text = `${"Lorem ipsum dolor sit amet ".repeat(6)}a nájemní smlouva na byt ${"and more text ".repeat(10)}`
+    const out = excerptAround(text, "najemni", 60)
+    expect(out.startsWith("…")).toBe(true)
+    expect(out).toContain("a nájemní smlouva")
   })
 
   it("starts at the beginning when the match is early or absent", () => {
