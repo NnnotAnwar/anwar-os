@@ -89,6 +89,12 @@ function clip(text: string, max: number) {
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text
 }
 
+/**
+ * At most `lines` lines, the last ending in "…": a cap on characters alone let
+ * a long title with a subtitle push the subtitle and the ticks off the card.
+ */
+const clamp = (lines: number) => ({ display: "block", lineClamp: lines }) as const
+
 const COVER_TYPES = new Set(["image/png", "image/jpeg", "image/gif"])
 const COVER_MAX_BYTES = 4 * 1024 * 1024
 const PUBLIC_DIR = join(process.cwd(), "public")
@@ -206,7 +212,7 @@ export async function ogImage({
                 <div style={{ display: "flex", flexDirection: "column", gap: 18, flex: 1, minWidth: 0 }}>
                   <div
                     style={{
-                      display: "flex",
+                      ...clamp(3),
                       color: ink,
                       fontSize: title.length > 36 ? 46 : 58,
                       fontWeight: 700,
@@ -217,7 +223,7 @@ export async function ogImage({
                     {clip(title, 90)}
                   </div>
                   {subtitle && (
-                    <div style={{ display: "flex", color: soft, fontSize: 24, fontWeight: 500, lineHeight: 1.3 }}>
+                    <div style={{ ...clamp(3), color: soft, fontSize: 24, fontWeight: 500, lineHeight: 1.3 }}>
                       {clip(subtitle, 110)}
                     </div>
                   )}
@@ -242,7 +248,8 @@ export async function ogImage({
               <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
                 <div
                   style={{
-                    display: "flex",
+                    // Room for four lines of the smaller size, or three of the larger; one less beside a subtitle.
+                    ...clamp((long ? 4 : 3) - (subtitle ? 1 : 0)),
                     color: ink,
                     fontSize: long ? 64 : 80,
                     fontWeight: 700,
@@ -254,7 +261,7 @@ export async function ogImage({
                   {clip(title, 110)}
                 </div>
                 {subtitle && (
-                  <div style={{ display: "flex", color: soft, fontSize: 30, fontWeight: 500, lineHeight: 1.3, maxWidth: 900 }}>
+                  <div style={{ ...clamp(2), color: soft, fontSize: 30, fontWeight: 500, lineHeight: 1.3, maxWidth: 900 }}>
                     {clip(subtitle, 140)}
                   </div>
                 )}
