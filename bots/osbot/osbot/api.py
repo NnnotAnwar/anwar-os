@@ -463,3 +463,16 @@ class OsbotApi:
     async def ack_trips(self, keys: list[str]) -> int:
         data = await self._request("POST", "/trips/reminders/ack", payload={"keys": keys})
         return int(data["acked"])
+
+    # --- transport (transport.py) ---------------------------------------------------------
+
+    async def transport(self, *, stop: str | None = None, query: str | None = None, platform: str | None = None) -> dict[str, Any]:
+        """/bus: the saved stops' boards, one saved stop (`stop`), any stop by name (`query`) or by one of its
+        platforms (`platform`, a match button). {"kind": "boards", "view": "all" | "stop" | "lookup", "boards": [{"id",
+        "platform", "title", "subtitle", "departures": [{"line", "mode", "emoji", "headsign", "when", "delay", "text"}],
+        "notices", "unavailable"}], "stops": [{"id", "title"}], "time", "url"}, {"kind": "matches", "query", "matches":
+        [{"platform", "name", "detail"}], "url"} or {"kind": "none", "url"}.
+        Refusals: 503 transport_disabled (no GOLEMIO_API_KEY), 502 transport_unavailable (the stop search is down)."""
+        # Only what's set: an empty query would leave a bare "?" on the signed path.
+        params = {k: v for k, v in {"stop": stop, "q": query, "platform": platform}.items() if v}
+        return await self._request("GET", "/transport", params=params or None)

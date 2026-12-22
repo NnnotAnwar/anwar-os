@@ -40,6 +40,7 @@ from .keyboards import TaskCb, url_button
 from .loops import every_minute
 from .maintenance import maintenance_line
 from .tg import send_card
+from .transport import transport_brief_lines
 from .trips import trip_brief_lines
 
 log = logging.getLogger(__name__)
@@ -201,7 +202,7 @@ def brief_text(data: dict[str, Any], *, footer: str | None = None) -> str:
 
 
 def _brief_text(data: dict[str, Any], *, footer: str | None, plan: bool) -> str:
-    lines = [f"{MARKER} <b>{esc(data['label'])}</b>", *_weather(data)]
+    lines = [f"{MARKER} <b>{esc(data['label'])}</b>", *_weather(data), *transport_brief_lines(data.get("transport"))]
     lines += _birthdays(data)
     lines += trip_brief_lines(data.get("trip"))
     if data.get("clear"):

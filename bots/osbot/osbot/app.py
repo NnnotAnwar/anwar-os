@@ -57,6 +57,7 @@ COMMANDS = [
     BotCommand(command="reading", description="Books & films in progress: log a page, mark done"),
     BotCommand(command="journal", description="How was today? A face and one line"),
     BotCommand(command="people", description="Someone's birthday, contacts and gift ideas"),
+    BotCommand(command="bus", description="Next trams and buses from your stops (or /bus Anděl)"),
     BotCommand(command="closing", description="The closing checklist for the shift"),
     BotCommand(command="task", description="Add a task"),
     BotCommand(command="event", description="Add a calendar event"),
