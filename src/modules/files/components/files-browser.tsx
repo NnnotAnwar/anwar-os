@@ -64,7 +64,7 @@ import {
 import { MoveDialog, NameDialog } from "./dialogs"
 import { ItemIcon } from "./file-type-icon"
 import { previewable, QuickLook } from "./quick-look"
-import { DropZone, UploadPanel, useUploader } from "./uploader"
+import { DropZone, uploads } from "./uploader"
 
 type Row = (Folder & { kind: "folder" }) | Item
 
@@ -110,7 +110,8 @@ export function FilesBrowser({
   const router = useRouter()
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
-  const { uploads, add, clear } = useUploader(folderId)
+  // The tray (UploadPanel) is the page's, not this folder's: it stays when another folder opens.
+  const add = (files: FileList | File[]) => uploads().add(files, folderId, folderId ? folderName : "Files")
   const [dialog, setDialog] = useState<DialogState>(null)
   const [look, setLook] = useState<number | null>(null)
   const [dropTarget, setDropTarget] = useState<string | null>(null)
@@ -324,7 +325,6 @@ export function FilesBrowser({
           File storage isn&apos;t configured, so uploads are off. Documents and folders still work.
         </p>
       )}
-      <UploadPanel uploads={uploads} onClear={clear} />
       <DropZone onFiles={add} folderName={folderName}>
         {rows.length === 0 ? (
           <EmptyState

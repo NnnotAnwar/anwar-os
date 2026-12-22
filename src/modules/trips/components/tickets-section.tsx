@@ -12,6 +12,7 @@ import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import { cn } from "@/lib/utils"
 import { ItemIcon } from "@/modules/files/components/file-type-icon"
 import { folderHref, rawHref } from "@/modules/files/lib/links"
+import { filePercent } from "@/modules/files/lib/upload-progress"
 import { formatBytes } from "@/modules/files/lib/validation"
 import { MAX_FILES, type AttachedFile } from "../schema"
 import { attachFiles, detachFile, searchFiles, type PickableFile } from "../server-actions"
@@ -110,7 +111,7 @@ export function TicketsSection({ tripId, files, folderId }: { tripId: string; fi
       {uploads.length > 0 && (
         <ul className="grid grid-cols-1 gap-1.5" aria-live="polite" aria-label="Uploads">
           {uploads.map((u) => {
-            const pct = u.size ? Math.round((u.loaded / u.size) * 100) : 100
+            const pct = filePercent(u.loaded, u.size)
             return (
               <li key={u.id} className="grid grid-cols-1 gap-1 rounded-lg bg-field px-3 py-2">
                 <div className="flex items-center gap-2">

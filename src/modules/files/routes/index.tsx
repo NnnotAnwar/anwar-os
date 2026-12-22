@@ -15,6 +15,7 @@ import { FilesBrowser } from "../components/files-browser"
 import { FilesSearch } from "../components/files-search"
 import { FolderTree } from "../components/folder-tree"
 import { SortSwitch } from "../components/sort-switch"
+import { UploadPanel } from "../components/uploader"
 import { itemHref } from "../lib/links"
 import { storageConfigured } from "../lib/s3"
 import { formatBytes } from "../lib/validation"
@@ -40,6 +41,10 @@ export default function FilesPage({ searchParams }: PageProps<"/app/files">) {
           <Reveal>
             <FilesBody searchParams={searchParams} />
           </Reveal>
+        </Suspense>
+        {/* Outside the folder's own boundary: the tray stays while another folder loads. */}
+        <Suspense>
+          <UploadPanel />
         </Suspense>
       </div>
     </Page>
