@@ -44,6 +44,7 @@ import {
   listTransactionsInput,
   moneyFlowInput,
   monthInput,
+  overviewInput,
   planInput,
   quickAddInput,
   removeLimitInput,
@@ -236,9 +237,11 @@ type ForeignRow = {
   color: string | null
 }
 
-async function readOverview(tx: Tx, month: string) {
+async function readOverview(tx: Tx, month: string, throughDay?: number) {
   const base = await baseCurrency(tx)
-  const { from, to } = monthRange(month)
+  const range = monthRange(month)
+  const from = range.from
+  const to = throughDay && throughDay < Number(range.to.slice(8)) ? `${month}-${String(throughDay).padStart(2, "0")}` : range.to
 
   const [totals, nets, foreign, accounts] = await Promise.all([
     tx
@@ -303,8 +306,8 @@ const accountNeeds = (accounts: Account[], base: string, today: string): FxNeed[
  * converted at the ČNB rate of their own day (fx/convert.ts); what can't be
  * converted stays apart in otherCurrencies, out of the totals.
  */
-async function loadOverview(month: string, today: string): Promise<Overview> {
-  const raw = await asViewer((tx) => readOverview(tx, month))
+async function loadOverview(month: string, today: string, throughDay?: number): Promise<Overview> {
+  const raw = await asViewer((tx) => readOverview(tx, month, throughDay))
   const { base } = raw
   const book = await rateBookFor([...raw.foreign.map((r) => ({ currency: r.currency, day: r.day })), ...accountNeeds(raw.accounts, base, today)], base)
   const fx = new FxTally(book, base)
@@ -614,12 +617,12 @@ export const actions = {
 
   overview: defineAction({
     description:
-      "Summary of one month (default: the current month in the user's timezone): income, spending and net in the base currency (transfers between own accounts excluded), savings rate in percent, spending per top-level category, and every open account with its balance (baseBalance: in the base currency at the latest rate). Amounts in other currencies are included, converted at the Czech National Bank (ČNB) rate of each transaction's day (convertedCurrencies lists them; fx tells the newest rate date and whether an older rate had to stand in). otherCurrencies holds only what couldn't be converted (no rate); it is not in the totals.",
+      "Summary of one month (default: the current month in the user's timezone): income, spending and net in the base currency (transfers between own accounts excluded), savings rate in percent, spending per top-level category, and every open account with its balance (baseBalance: in the base currency at the latest rate). Amounts in other currencies are included, converted at the Czech National Bank (ČNB) rate of each transaction's day (convertedCurrencies lists them; fx tells the newest rate date and whether an older rate had to stand in). otherCurrencies holds only what couldn't be converted (no rate); it is not in the totals. With throughDay, only days 1..throughDay of the month count (month-to-date).",
     kind: "read",
-    input: monthInput,
-    handler: async ({ month }): Promise<Overview> => {
+    input: overviewInput,
+    handler: async ({ month, throughDay }): Promise<Overview> => {
       const today = await viewerToday()
-      return loadOverview(month ?? monthOf(today), today)
+      return loadOverview(month ?? monthOf(today), today, throughDay)
     },
   }),
 

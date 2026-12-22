@@ -11,7 +11,7 @@ import { monthlyInput, savePdfInput, type MonthlyReport, type SavedReport } from
 export const actions = {
   monthly: defineAction({
     description:
-      "The user's monthly report for one month (YYYY-MM; default the current month so far, in their timezone): money spent and received in the base currency against the month before, spending per category with the biggest changes, active subscriptions per month, tasks done and added, notes/ideas/links/feedback added, and public site page views with the top pages. Sections are null when their module is off.",
+      "The user's monthly report for one month (YYYY-MM; default the current month so far, in their timezone): money spent and received in the base currency against the month before (for the current month: days 1 to today against the same days of the month before, see period / previousPeriod; a past month: whole months), spending per category with the biggest changes, active subscriptions per month, tasks done and added, notes/ideas/links/feedback added, and public site page views with the top pages. Sections are null when their module is off.",
     kind: "read",
     input: monthlyInput,
     handler: async ({ month }): Promise<MonthlyReport> => monthlyReport(month, (await requireViewer()).timezone),
