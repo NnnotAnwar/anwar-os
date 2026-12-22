@@ -166,10 +166,18 @@ export function PackingSection({ tripId, items }: { tripId: string; items: Packi
             if (!pasted.includes("\n")) return
             e.preventDefault()
             const lines = parseItems(pasted)
-            if (lines.length) start(async () => void (await addPacking({ id: tripId, items: lines })))
+            if (!lines.length) return
+            start(async () => {
+              const result = await addPacking({ id: tripId, items: lines })
+              // The pasted text never reached the field: keep it there to try again.
+              if (!result.ok) {
+                setText(pasted)
+                toast.error(result.error)
+              }
+            })
           }}
           maxLength={MAX_ITEM_CHARS}
-          placeholder="Add something, e.g. Adapter plug"
+          placeholder="e.g. Adapter plug"
           autoComplete="off"
           enterKeyHint="done"
           className="h-11 flex-1 text-base md:h-9 md:text-sm"

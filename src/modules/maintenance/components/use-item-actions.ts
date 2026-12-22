@@ -52,7 +52,14 @@ export function useItemActions() {
       const result = await snoozeItem({ id: item.id, period })
       if (!result.ok) return void toast.error(result.error)
       toast.success(`Snoozed until ${formatDate(result.value.item.snoozedUntil ?? result.value.item.dueOn)}`, {
-        action: { label: "Undo", onClick: () => start(async () => void (await unsnoozeItem({ id: item.id }))) },
+        action: {
+          label: "Undo",
+          onClick: () =>
+            start(async () => {
+              const undone = await unsnoozeItem({ id: item.id })
+              if (!undone.ok) toast.error(undone.error)
+            }),
+        },
       })
     })
   }

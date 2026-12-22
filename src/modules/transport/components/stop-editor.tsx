@@ -94,7 +94,7 @@ function StopSearch({ onPick }: { onPick: (g: StopMatch) => void }) {
           id={`${id}-q`}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Stop name, e.g. Malostranská"
+          placeholder="e.g. Malostranská"
           autoComplete="off"
           enterKeyHint="search"
           aria-describedby={problem ? `${id}-problem` : undefined}

@@ -1,12 +1,13 @@
 // Inputs and shared types for the parcels module. Client-safe.
 import { z } from "zod"
 import { parcelCarriers, type ParcelCarrier } from "./lib/carriers"
+import { isIsoDay } from "./lib/dates"
 import { manualStatuses, type ParcelStatus, type StatusTone } from "./lib/status"
 
 export { parcelCarriers, manualStatuses }
 export type { ParcelCarrier, ParcelStatus, StatusTone }
 
-const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-12-28.")
+const isoDay = z.string().refine(isIsoDay, "Use a date like 2026-12-28.")
 
 const fields = {
   number: z

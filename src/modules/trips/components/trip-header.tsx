@@ -155,7 +155,7 @@ export function TripHeader({ trip }: { trip: TripDetail }) {
         </div>
       </section>
 
-      <nav aria-label="Sections" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0">
+      <nav aria-label="Sections" className="-mx-3 overflow-x-auto px-3 [scrollbar-width:none] md:mx-0 md:px-0">
         <ul className="flex gap-1.5">
           {SECTIONS.map((s) => (
             <li key={s.id}>

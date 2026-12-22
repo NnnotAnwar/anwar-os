@@ -125,4 +125,23 @@ describe("POST /telegram/sign-in", () => {
     expect(topCookie).toMatch(/SameSite=Lax/i)
     expect(topCookie).not.toMatch(/Partitioned/i)
   })
+
+  it("never counts as a recent sign-in: no new passkey, no Google link", async () => {
+    await setSwitch(true)
+    const browser = new Browser()
+    const response = await browser.request(auth, "/telegram/sign-in", { body: { initData: ownerData() } })
+    expect(response.status).toBe(200)
+
+    const passkey = await browser.request(auth, "/passkey/generate-register-options")
+    expect(passkey.status).toBe(403)
+    expect(await json(passkey)).toMatchObject({ code: "SESSION_NOT_FRESH" })
+
+    const link = await browser.request(auth, "/link-social", { body: { provider: "google", callbackURL: "/app/settings" } })
+    expect(link.status).toBe(403)
+    expect(await json(link)).toMatchObject({ code: "SESSION_NOT_FRESH" })
+
+    // Still an ordinary, working session for the Mini Apps.
+    const session = await json<{ user: { id: string } } | null>(await browser.request(auth, "/get-session"))
+    expect(session?.user.id).toBe(owner)
+  })
 })

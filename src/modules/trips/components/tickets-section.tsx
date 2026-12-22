@@ -202,17 +202,23 @@ function FilePicker({
 
   useEffect(() => {
     if (!open) return
+    // An older search that answers late must not replace a newer one.
+    let live = true
     const timer = setTimeout(
       () =>
         start(async () => {
           const result = await searchFiles({ query })
+          if (!live) return
           if (!result.ok) return setError(result.error)
           setError(null)
           setResults(result.value)
         }),
       query ? 250 : 0,
     )
-    return () => clearTimeout(timer)
+    return () => {
+      live = false
+      clearTimeout(timer)
+    }
   }, [open, query])
 
   function pick(file: PickableFile) {

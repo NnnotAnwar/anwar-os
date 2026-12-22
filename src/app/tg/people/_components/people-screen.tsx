@@ -81,7 +81,7 @@ function SearchBox({ value, onChange }: { value: string; onChange: (v: string) =
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Find someone: name, tag, number…"
+        placeholder="Name, tag or number"
         enterKeyHint="search"
         autoComplete="off"
         maxLength={100}
@@ -107,17 +107,23 @@ function SearchResults({ query, today }: { query: string; today: string }) {
   const [pending, start] = useTransition()
 
   useEffect(() => {
+    // An older search that answers late must not replace a newer one.
+    let live = true
     const timer = setTimeout(
       () =>
         start(async () => {
           const found = await searchPeople({ query }).catch(() => ({ ok: false as const, error: "Search didn't work. Try again." }))
+          if (!live) return
           if (!found.ok) return setError(found.error)
           setError(null)
           setResults({ query, people: found.value })
         }),
       250,
     )
-    return () => clearTimeout(timer)
+    return () => {
+      live = false
+      clearTimeout(timer)
+    }
   }, [query])
 
   if (error) return <Empty>{error}</Empty>
