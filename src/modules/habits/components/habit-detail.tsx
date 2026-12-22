@@ -40,7 +40,10 @@ export function HabitDetailView({ detail, locale }: { detail: HabitDetail; local
       if (!archived) return void toast.success(`${habit.name} restored`)
       toast.success(`${habit.name} archived`, {
         description: "Its history is kept.",
-        action: { label: "Undo", onClick: () => void archiveHabit({ id: habit.id, archived: false }) },
+        action: {
+          label: "Undo",
+          onClick: () => void archiveHabit({ id: habit.id, archived: false }).then((undone) => !undone.ok && toast.error(undone.error)),
+        },
       })
     })
   }

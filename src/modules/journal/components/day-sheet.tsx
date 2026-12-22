@@ -54,7 +54,11 @@ export function DaySheet({
                   close()
                   toast(`Deleted ${label}`, {
                     action: previous
-                      ? { label: "Undo", onClick: () => void saveJournalEntry({ day, mood: previous.mood, text: previous.text }) }
+                      ? {
+                          label: "Undo",
+                          onClick: () =>
+                            void saveJournalEntry({ day, mood: previous.mood, text: previous.text }).then((undone) => !undone.ok && toast.error(undone.error)),
+                        }
                       : undefined,
                   })
                 })
