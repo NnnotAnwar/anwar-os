@@ -31,6 +31,7 @@ from .common import (
     card_text,
     category_candidates,
     end_flow,
+    offer_warranty,
     picker_names,
     put_draft,
     restore_draft,
@@ -76,8 +77,8 @@ async def show_picker(
     kind: str = "expense",
     suggested: Category | None = None,
     source: str | None = None,
-) -> None:
-    """The category picker for an entry not saved yet; saving happens on the tap (_pick).
+) -> types.Message | None:
+    """The category picker for an entry not saved yet; saving happens on the tap (_pick). Returns the picker.
 
     Also the second half of a receipt photo (handlers/receipt.py): `suggested` is the
     category Claude picked (its button comes first, ticked), `source` a line above.
@@ -87,7 +88,7 @@ async def show_picker(
         default_currency = await api.currency()
     except Exception as exc:
         await message.answer(describe(exc, action="load categories").html())
-        return
+        return None
     if suggested is not None:
         names = [suggested, *(c for c in names if c.id != suggested.id)]
     plain = kind == "expense" and currency == default_currency
@@ -107,6 +108,7 @@ async def show_picker(
     )
     sent = await message.answer(f"{source}\n{text}" if source else text, reply_markup=markup)
     await put_draft(state, sent.message_id, amount_minor, note, occurred_on.isoformat(), None if plain else currency, kind)
+    return sent
 
 
 @router.message(StateFilter(Flow.amount))
@@ -206,5 +208,11 @@ async def _pick(
         await callback.answer(describe(exc, action=action).toast(), show_alert=True)
         return
 
-    await show(callback, card_text(saved.expense, "s", totals=saved.totals, limit=saved.limit), keyboards.expense_actions(saved.expense["id"]))
+    # Saved from a receipt photo: the card offers 🛡 Add warranty (handlers/receipt.py).
+    warranty = kind == "expense" and await offer_warranty(state, message_id, saved.expense["id"])
+    await show(
+        callback,
+        card_text(saved.expense, "s", totals=saved.totals, limit=saved.limit),
+        keyboards.expense_actions(saved.expense["id"], warranty=warranty),
+    )
     await callback.answer("Saved")

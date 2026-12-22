@@ -84,6 +84,16 @@ and never stores the photo: it is downloaded into memory, sent once and dropped 
 disk, not in logs; the web app doesn't keep it either). The photo size sent is the one up
 to 1600 px, like osbot's `/ask`.
 
+**🛡 Add warranty.** The card of an expense saved from a receipt gets one more button:
+**🛡 Add warranty** adds the purchase to Warranties in anwar.os (`POST warranty`) with the
+name, shop, day and price from the receipt (its own currency), 24 months (the Czech
+statutory period), linked to the expense, and the photo kept in Files → Warranties as its
+receipt. This tap is the only time a photo is kept: the bot remembers the photo's Telegram
+file id in memory (like the pickers) and downloads it again for that one call. The button
+then becomes **🛡 Warranty ↗** (a link to the purchase); a second tap finds the same
+purchase. After a restart the purchase is still added, without the photo (the toast says
+to add the receipt in the app). Typed and voice expenses don't get the button.
+
 **Voice messages.** Say it instead of typing: "двести пятьдесят кофе", "two hundred fifty
 coffee", "dvě stě padesát káva", "сто евро обед", "плюс двадцать пять тысяч зарплата". An
 audio file works too. The bot shows "typing…", sends the recording to anwar.os, which
@@ -180,6 +190,7 @@ bot's own-database days) get a short "expired" answer instead of spinning.
   | `GET subscriptions` | `/subscriptions`: Budget's recurring expenses with next charge and monthly/yearly cost |
   | `GET limits` | `/limits`: this month's category limits with spent, left and status |
 | `POST receipt` | a receipt photo (base64, up to ≈ 4 MB of it) → a draft for the category picker (`src/modules/budget/receipts`; Claude runs on web, 75 s timeout, `expenses_bot/receipt_api.py`) |
+| `POST warranty` | 🛡 Add warranty: `{ transactionId, name?, shop?, price?: { minor, currency }, image? }` → the purchase in Warranties linked to that expense, the photo kept in Files as its receipt: `{ id, name, created, endsOn, endsLabel, months, photoSaved, photoError, url }`; a second call returns the same purchase (`created: false`); 404 `gone` once the expense is deleted (`src/modules/warranties/bot-route.ts`) |
 | `POST voice` · `POST voice/entry` | a voice message (base64) → its text (ElevenLabs on web, 100 s timeout); a transcript the bot can't parse → one entry line or null (Claude on web) (`src/modules/budget/voice`, `expenses_bot/voice_api.py`) |
 
 - **Errors** are specific (`expenses_bot/errors.py`): anwar.os not answering, signature
@@ -236,7 +247,8 @@ The web side is covered by `src/modules/budget/bot-api/lib.test.ts` (shared sign
 vector, the original amount in the note, account words for transfers),
 `db/tests/budget-bot-api.test.ts` (every endpoint, RLS) and
 `db/tests/budget-receipt.test.ts` (the receipt endpoint with a scripted Claude).
-`tests/test_receipt.py` drives the photo flow (picker, one-tap save, currencies, captions, failures) against the fake API plus a canned draft.
+`tests/test_receipt.py` drives the photo flow (picker, one-tap save, currencies, captions, failures, 🛡 Add warranty) against the fake API plus a canned draft;
+`db/tests/warranties.test.ts` covers `POST warranty`.
 Voice: `tests/test_voice.py` (the bot's own reading, the flow, refusals, with canned
 transcripts), `src/modules/budget/voice/lib.test.ts` (Claude's fields → the entry line,
 the call with a scripted client) and `db/tests/budget-voice.test.ts` (both endpoints with

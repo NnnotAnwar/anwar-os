@@ -500,6 +500,28 @@ class OsbotApi:
         """/parcels: {"items": [parcel as in parcels_due, without "key"], "url"}, ready for pickup first."""
         return await self._request("GET", "/parcels")
 
+    # --- warranties (warranties.py) -------------------------------------------------------
+
+    async def warranties_due(self) -> dict[str, Any]:
+        """"Warranty ends soon" cards due now: {"today", "time", "reminderTime", "items": [{"id", "name", "shop",
+        "endsOn", "dateLabel", "daysLeft", "stage", "late", "sendLabel", "purchaseLabel", "receiptUrl", "key",
+        "url"}], "url"}"""
+        return await self._request("GET", "/warranties/reminders/due")
+
+    async def ack_warranties(self, keys: list[str]) -> int:
+        data = await self._request("POST", "/warranties/reminders/ack", payload={"keys": keys})
+        return int(data["acked"])
+
+    async def warranties(self, query: str | None = None) -> dict[str, Any]:
+        """/warranty [name]: {"kind": "item", "item": {…}} for one match, {"kind": "matches", "items": [{"id", "name",
+        "meta", "url"}], "more"}, {"kind": "none"}, or without a name {"kind": "overview", "items", "active", "ending"}."""
+        return await self._request("GET", "/warranties", params={"q": query} if query else None)
+
+    async def warranty(self, item_id: str) -> dict[str, Any]:
+        """One purchase's /warranty card: {"kind": "item", "item": {"id", "name", "shop", "purchaseLabel", "endsLabel",
+        "periodLabel", "tone", "statusLabel", "statusDetail", "serialNumber", "receiptUrl", "otherFiles", "url"}}."""
+        return await self._request("GET", "/warranties/card", params={"id": item_id})
+
     # --- trips (trips.py) -----------------------------------------------------------------
 
     async def trips_due(self) -> dict[str, Any]:

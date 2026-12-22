@@ -7,6 +7,10 @@ restart like the old bot's /add):
            "c": currency as typed (when not the default), "k": "income" (for income)}}
   used    [picker message ids]                                               pickers already saved
   edit    {"id", "origin", "card"}                                           expense being edited by text
+  receipts {picker message id: receipt}                                     pickers opened from a receipt photo
+  offers  {expense id: receipt}                                             saved from one: "🛡 Add warranty"
+          receipt = {"f": Telegram file id of the photo, "w": what was bought, "s": shop,
+                     "p": [amount_minor, currency] as on the receipt}
 """
 
 from __future__ import annotations
@@ -90,6 +94,43 @@ async def restore_draft(state: FSMContext, message_id: int, draft: dict[str, Any
     await state.update_data(used=used)
     if draft is not None:
         await put_draft(state, message_id, draft["a"], draft["n"], draft.get("d"), draft.get("c"), draft.get("k") or "expense")
+
+
+async def put_receipt(state: FSMContext, message_id: int, receipt: dict[str, Any]) -> None:
+    """Remember the receipt behind a picker, for "🛡 Add warranty" once it's saved."""
+    data = await state.get_data()
+    receipts: dict[str, Any] = dict(data.get("receipts", {}))
+    receipts[str(message_id)] = receipt
+    while len(receipts) > MAX_DRAFTS:
+        receipts.pop(next(iter(receipts)))
+    await state.update_data(receipts=receipts)
+
+
+async def offer_warranty(state: FSMContext, message_id: int, expense_id: str) -> bool:
+    """The picker was saved as `expense_id`: True (and its receipt kept for the button) when it came from a receipt."""
+    data = await state.get_data()
+    receipts: dict[str, Any] = dict(data.get("receipts", {}))
+    receipt = receipts.pop(str(message_id), None)
+    if receipt is None:
+        return False
+    offers: dict[str, Any] = dict(data.get("offers", {}))
+    offers[expense_id] = receipt
+    while len(offers) > MAX_USED:
+        offers.pop(next(iter(offers)))
+    await state.update_data(receipts=receipts, offers=offers)
+    return True
+
+
+async def warranty_offer(state: FSMContext, expense_id: str) -> dict[str, Any] | None:
+    """The receipt behind a saved expense, while the bot still remembers it."""
+    return (await state.get_data()).get("offers", {}).get(expense_id)
+
+
+async def drop_offer(state: FSMContext, expense_id: str) -> None:
+    data = await state.get_data()
+    offers: dict[str, Any] = dict(data.get("offers", {}))
+    if offers.pop(expense_id, None) is not None:
+        await state.update_data(offers=offers)
 
 
 async def category_candidates(api: BudgetApi, kind: str = "expense") -> list[Category]:

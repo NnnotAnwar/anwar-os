@@ -24,9 +24,11 @@ from .common import (
     card_text,
     category_candidates,
     category_of,
+    drop_offer,
     end_flow,
     history_screen,
     picker_names,
+    warranty_offer,
 )
 
 log = logging.getLogger(__name__)
@@ -72,6 +74,7 @@ async def _act(callback: types.CallbackQuery, callback_data: EntryCb, state: FSM
     if action in ("u", "dy"):
         await end_flow(state)
         removed = await api.delete(expense_id)
+        await drop_offer(state, expense_id)
         if action == "u" or not origin.isdigit():
             await show(callback, render.undone(removed.expense))
             await callback.answer("Removed")
@@ -90,7 +93,7 @@ async def _act(callback: types.CallbackQuery, callback_data: EntryCb, state: FSM
             return
         saved = await api.update(expense_id, category_id=category.id)
         title = "✅ <b>Updated</b>" if origin == "s" else None
-        await show(callback, card_text(saved.expense, origin, totals=saved.totals, title=title, limit=saved.limit), keyboards.expense_actions(expense_id, origin))
+        await show(callback, card_text(saved.expense, origin, totals=saved.totals, title=title, limit=saved.limit), keyboards.expense_actions(expense_id, origin, warranty=await _offered(state, expense_id, origin)))
         await callback.answer(f"Category: {category.name}")
         return
 
@@ -99,7 +102,7 @@ async def _act(callback: types.CallbackQuery, callback_data: EntryCb, state: FSM
 
     if action == "v":
         await end_flow(state)
-        await show(callback, card_text(row, origin, totals=current.totals), keyboards.expense_actions(expense_id, origin))
+        await show(callback, card_text(row, origin, totals=current.totals), keyboards.expense_actions(expense_id, origin, warranty=await _offered(state, expense_id, origin)))
     elif action == "c":
         await end_flow(state)
         kind = row.get("kind") or "expense"
@@ -130,6 +133,11 @@ async def _act(callback: types.CallbackQuery, callback_data: EntryCb, state: FSM
     await callback.answer()
 
 
+async def _offered(state: FSMContext, expense_id: str, origin: str) -> bool:
+    """The card just after saving from a receipt keeps its 🛡 Add warranty through edits."""
+    return origin == "s" and await warranty_offer(state, expense_id) is not None
+
+
 async def _finish_edit(message: types.Message, state: FSMContext, saved: Saved | None, edit: dict[str, Any]) -> None:
     """Replace the old card (now above the owner's reply) with a fresh one below it."""
     await end_flow(state)
@@ -141,7 +149,7 @@ async def _finish_edit(message: types.Message, state: FSMContext, saved: Saved |
         await delete_quietly(message.bot, message.chat.id, edit["card"])
     await message.answer(
         card_text(saved.expense, origin, totals=saved.totals, title="✅ <b>Updated</b>", limit=saved.limit),
-        reply_markup=keyboards.expense_actions(edit["id"], origin),
+        reply_markup=keyboards.expense_actions(edit["id"], origin, warranty=await _offered(state, edit["id"], origin)),
     )
 
 
