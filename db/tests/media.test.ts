@@ -191,6 +191,14 @@ describe("media actions", () => {
     expect(done.map((i) => i.id)).toContain(id)
   })
 
+  it("start again something finished on an earlier day (done → want → start) without a finish before the start", async () => {
+    const id = await add(owner, "Again")
+    await as(owner, (sql) => sql`update media_items set status = 'done', finished_on = '2025-03-01' where id = ${id}`)
+    await asOwner(() => actions.setStatus.handler({ id, status: "want" }))
+    const { item } = await asOwner(() => actions.setStatus.handler({ id, status: "in_progress" }))
+    expect(item).toMatchObject({ status: "in_progress", startedOn: today, finishedOn: null })
+  })
+
   it("start something on the want list when progress is logged", async () => {
     const id = await add(owner, "Progress")
     const { item, nowPage } = await asOwner(() => actions.setProgress.handler({ id, currentPage: 42, totalPages: 300 }))
