@@ -6,7 +6,8 @@ import { z } from "zod"
 import { runModuleAction } from "@/core/module-actions"
 import { NOW_PUBLIC_TAG } from "@/modules/now/schema"
 import { TaskInputError } from "@/modules/tasks/actions"
-import { actions, GoalInputError } from "./actions"
+import { GONE } from "@/lib/item-gone"
+import { actions, GoalGoneError, GoalInputError } from "./actions"
 import {
   createGoalInput,
   goalIdInput,
@@ -23,7 +24,7 @@ import {
   type GoalStatus,
 } from "./schema"
 
-export type GoalSaveResult = { ok: true; id: string; updatedAt: string } | { ok: false; error: string }
+export type GoalSaveResult = { ok: true; id: string; updatedAt: string } | { ok: false; error: string; gone?: boolean }
 export type GoalResult = { ok: true; goal: Goal } | { ok: false; error: string }
 export type GoalWriteResult = { ok: true } | { ok: false; error: string }
 
@@ -59,6 +60,7 @@ export async function saveGoal(id: string | null, input: unknown): Promise<GoalS
     changed()
     return { ok: true, id, updatedAt }
   } catch (error) {
+    if (error instanceof GoalGoneError) return GONE
     if (error instanceof GoalInputError) return { ok: false, error: error.message }
     return { ok: false, error: "Changes weren't saved. Check your connection; they retry on the next edit." }
   }

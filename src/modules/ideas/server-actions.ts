@@ -12,8 +12,9 @@ import {
   updateIdeaInput,
   type IdeaStatus,
 } from "./schema"
+import { GONE, ItemGoneError } from "@/lib/item-gone"
 
-export type IdeaSaveResult = { ok: true; id: string; updatedAt: string } | { ok: false; error: string }
+export type IdeaSaveResult = { ok: true; id: string; updatedAt: string } | { ok: false; error: string; gone?: boolean }
 
 function firstIssue(error: { issues: { message: string }[] }) {
   return error.issues[0]?.message ?? "Check the idea and try again."
@@ -53,7 +54,8 @@ export async function saveIdea(id: string | null, input: unknown): Promise<IdeaS
     const { updatedAt } = await actions.update.handler(parsed.data)
     updateTag(PUBLIC_IDEAS_TAG)
     return { ok: true, id, updatedAt }
-  } catch {
+  } catch (error) {
+    if (error instanceof ItemGoneError) return GONE
     return { ok: false, error: "Changes weren't saved. Check your connection; they retry on the next edit." }
   }
 }

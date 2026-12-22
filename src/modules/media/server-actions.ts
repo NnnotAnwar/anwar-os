@@ -2,7 +2,8 @@
 
 import { revalidatePath, updateTag } from "next/cache"
 import { NOW_PUBLIC_TAG } from "@/modules/now/schema"
-import { actions, MediaInputError } from "./actions"
+import { GONE } from "@/lib/item-gone"
+import { actions, MediaGoneError, MediaInputError } from "./actions"
 import {
   createMediaInput,
   lookupMediaInput,
@@ -17,7 +18,7 @@ import {
   type MediaStatus,
 } from "./schema"
 
-export type MediaSaveResult = { ok: true; id: string; updatedAt: string } | { ok: false; error: string }
+export type MediaSaveResult = { ok: true; id: string; updatedAt: string } | { ok: false; error: string; gone?: boolean }
 export type MediaItemResult = { ok: true; item: MediaItem } | { ok: false; error: string }
 export type MediaWriteResult = { ok: true } | { ok: false; error: string }
 export type MediaLookupResult = ({ ok: true } & MediaLookup) | { ok: false; error: string }
@@ -56,6 +57,7 @@ export async function saveMedia(id: string | null, input: unknown): Promise<Medi
     changed(saved.nowPage)
     return { ok: true, id, updatedAt: saved.updatedAt }
   } catch (error) {
+    if (error instanceof MediaGoneError) return GONE
     if (error instanceof MediaInputError) return { ok: false, error: error.message }
     return { ok: false, error: "Changes weren't saved. Check your connection; they retry on the next edit." }
   }

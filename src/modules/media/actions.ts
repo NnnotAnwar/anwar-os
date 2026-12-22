@@ -33,6 +33,8 @@ import {
 
 /** A message the UI and the bot can show as is. */
 export class MediaInputError extends Error {}
+/** The item an update was for was deleted (src/lib/item-gone.ts). */
+export class MediaGoneError extends MediaInputError {}
 
 const GONE = "That item no longer exists."
 
@@ -224,7 +226,7 @@ export const actions = droppingPublicCache(
       handler: ({ id, ...fields }): Promise<{ updatedAt: string } & NowAware> =>
         asViewer(async (tx) => {
           const was = await before(tx, id)
-          if (!was) throw new MediaInputError(GONE)
+          if (!was) throw new MediaGoneError(GONE)
           const [row] = await tx
             .update(m)
             .set(fields)

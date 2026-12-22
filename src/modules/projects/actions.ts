@@ -17,6 +17,7 @@ import {
   updateProjectInput,
   type Project,
 } from "./schema"
+import { ItemGoneError } from "@/lib/item-gone"
 
 // The "read published" policy lets everyone see the site owner's public projects,
 // so private queries must also say "only mine" (same as links).
@@ -123,7 +124,7 @@ export const actions = droppingPublicCache([PUBLIC_PROJECTS_TAG], {
       asViewer(async (tx) => {
         try {
           const [row] = await tx.update(p).set(fields).where(eq(p.id, id)).returning({ updatedAt: p.updatedAt })
-          if (!row) throw new Error("Project not found")
+          if (!row) throw new ItemGoneError("Project not found")
           return { updatedAt: row.updatedAt.toISOString() }
         } catch (error) {
           if (isUniqueViolation(error)) throw new SlugTakenError()

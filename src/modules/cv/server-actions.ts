@@ -15,11 +15,12 @@ import {
   type Cv,
   type EntryKind,
 } from "./schema"
+import { GONE, ItemGoneError } from "@/lib/item-gone"
 
 // Each save drops the public CV cache so /cv shows the edit on the next load.
 // The editor owns its state while open, so nothing here re-renders /app/cv.
 
-export type CvSaveResult = { ok: true; id: string; updatedAt: string } | { ok: false; error: string }
+export type CvSaveResult = { ok: true; id: string; updatedAt: string } | { ok: false; error: string; gone?: boolean }
 
 function firstIssue(error: { issues: { message: string }[] }) {
   return error.issues[0]?.message ?? "Check the fields and try again."
@@ -46,7 +47,8 @@ export async function saveCvEntry(kind: EntryKind, id: string | null, fields: un
     const saved = await actions.saveEntry.handler(parsed.data)
     updateTag(PUBLIC_CV_TAG)
     return { ok: true, ...saved }
-  } catch {
+  } catch (error) {
+    if (error instanceof ItemGoneError) return GONE
     return { ok: false, error: offline }
   }
 }

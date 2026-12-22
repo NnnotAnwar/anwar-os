@@ -1,6 +1,7 @@
 "use client"
 
 import { useId, type ReactNode } from "react"
+import { GONE_MESSAGE } from "@/lib/item-gone"
 import type { AutosaveStatus } from "@/lib/use-autosave"
 import { cn } from "@/lib/utils"
 
@@ -113,6 +114,8 @@ export function SaveStatus({
         }).format(new Date(status.at))}`
       case "error":
         return status.message
+      case "gone":
+        return GONE_MESSAGE
     }
   })()
   return (
@@ -121,7 +124,7 @@ export function SaveStatus({
       aria-live="polite"
       className={cn(
         "text-caption truncate text-muted-foreground tabular-nums",
-        status.kind === "error" && "text-destructive",
+        (status.kind === "error" || status.kind === "gone") && "text-destructive",
         className,
       )}
     >

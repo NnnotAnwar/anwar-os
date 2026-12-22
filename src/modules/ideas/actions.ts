@@ -16,6 +16,7 @@ import {
   updateIdeaInput,
   type Idea,
 } from "./schema"
+import { ItemGoneError } from "@/lib/item-gone"
 
 export const ideaColumns = {
   id: i.id,
@@ -113,7 +114,7 @@ export const actions = droppingPublicCache([PUBLIC_IDEAS_TAG], {
     handler: ({ id, ...fields }): Promise<{ updatedAt: string }> =>
       asViewer(async (tx) => {
         const [row] = await tx.update(i).set(fields).where(eq(i.id, id)).returning({ updatedAt: i.updatedAt })
-        if (!row) throw new Error("Idea not found")
+        if (!row) throw new ItemGoneError("Idea not found")
         return { updatedAt: row.updatedAt.toISOString() }
       }),
   }),

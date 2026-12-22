@@ -11,13 +11,14 @@ import {
   projectInput,
   setProjectFlagInput,
 } from "./schema"
+import { GONE, ItemGoneError } from "@/lib/item-gone"
 
 // Every write drops the public cache (grid, case studies, landing) right away,
 // so the owner sees an edit on the public site on the next load.
 
 export type ProjectSaveResult =
   | { ok: true; id: string; slug: string; updatedAt: string }
-  | { ok: false; error: string }
+  | { ok: false; error: string; gone?: boolean }
 
 function firstIssue(error: { issues: { message: string }[] }) {
   return error.issues[0]?.message ?? "Check the project and try again."
@@ -41,6 +42,7 @@ export async function saveProject(id: string | null, input: unknown): Promise<Pr
     updateTag(PUBLIC_PROJECTS_TAG)
     return { ok: true, id, slug: parsed.data.slug, updatedAt }
   } catch (error) {
+    if (error instanceof ItemGoneError) return GONE
     if (error instanceof SlugTakenError) return { ok: false, error: error.message }
     return { ok: false, error: "Changes weren't saved. Check your connection; they retry on the next edit." }
   }

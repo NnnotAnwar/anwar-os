@@ -25,6 +25,7 @@ import {
   type Cv,
   type EntryKind,
 } from "./schema"
+import { ItemGoneError } from "@/lib/item-gone"
 
 // The "read published" policies let everyone see the site owner's public CV,
 // so private queries must also say "only mine" (same as links).
@@ -176,7 +177,7 @@ export const actions = droppingPublicCache([PUBLIC_CV_TAG], {
             .set(fields as never)
             .where(eq(table.id, id))
             .returning({ id: table.id, updatedAt: table.updatedAt })
-          if (!row) throw new Error("Entry not found")
+          if (!row) throw new ItemGoneError("Entry not found")
           return { id: row.id, updatedAt: row.updatedAt.toISOString() }
         }
         const [last] = await tx.select({ value: max(table.sortOrder) }).from(table).where(mine(table))

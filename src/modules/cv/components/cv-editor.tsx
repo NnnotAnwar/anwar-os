@@ -717,7 +717,7 @@ function EntryRow({
           <SaveStatus status={status} idleText={def.requiredMessage} {...ctx} className="min-w-0 flex-1 sm:hidden" />
           {controls}
         </div>
-        {(status.kind === "error" || status.kind === "idle") && (
+        {(status.kind === "error" || status.kind === "gone" || status.kind === "idle") && (
           <SaveStatus status={status} idleText={def.requiredMessage} {...ctx} className="max-sm:hidden sm:col-span-4" />
         )}
       </li>

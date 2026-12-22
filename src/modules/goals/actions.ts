@@ -31,6 +31,8 @@ import {
 
 /** A message the UI can show as is. */
 export class GoalInputError extends Error {}
+/** The goal an update was for was deleted (src/lib/item-gone.ts). */
+export class GoalGoneError extends GoalInputError {}
 
 /** The viewer's calendar year: a goal "for this year" depends on their zone. */
 export async function viewerYear() {
@@ -231,7 +233,7 @@ export const actions = droppingPublicCache([NOW_PUBLIC_TAG], {
     handler: ({ id, ...fields }): Promise<{ updatedAt: string }> =>
       asViewer(async (tx) => {
         const [row] = await tx.update(g).set(fields).where(eq(g.id, id)).returning({ updatedAt: g.updatedAt })
-        if (!row) throw new GoalInputError("That goal no longer exists.")
+        if (!row) throw new GoalGoneError("That goal no longer exists.")
         return { updatedAt: row.updatedAt.toISOString() }
       }),
   }),

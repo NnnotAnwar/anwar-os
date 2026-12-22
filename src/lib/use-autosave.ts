@@ -1,8 +1,10 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { GONE_MESSAGE } from "@/lib/item-gone"
 
-export type SaveResult = { ok: true; updatedAt: string } | { ok: false; error: string }
+/** `gone`: the item was deleted (src/lib/item-gone.ts); nothing saves after that. */
+export type SaveResult = { ok: true; updatedAt: string } | { ok: false; error: string; gone?: boolean }
 
 export type AutosaveStatus =
   | { kind: "idle" }
@@ -10,6 +12,8 @@ export type AutosaveStatus =
   | { kind: "saving" }
   | { kind: "saved"; at: string }
   | { kind: "error"; message: string }
+  /** Deleted (here, elsewhere, or by a bot) while open: edits stay on the page, nothing saves. */
+  | { kind: "gone" }
 
 /** What flush() says: saved, or why not (the same text the status line shows). */
 export type FlushResult = { ok: true } | { ok: false; error: string }
@@ -43,6 +47,8 @@ export function useAutosave<T>({ initial, initialSavedAt, save, validate, delay 
   const saved = useRef(initialSavedAt ? initial : null)
   /** Whether update() ever ran: a never-saved draft nobody touched has nothing to save on leave. */
   const touched = useRef(false)
+  /** The server said the item is gone: saving stops for good. */
+  const gone = useRef(false)
   const inFlight = useRef<Promise<FlushResult> | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const saveRef = useRef(save)
@@ -56,6 +62,7 @@ export function useAutosave<T>({ initial, initialSavedAt, save, validate, delay 
   const flush = useCallback(async (): Promise<FlushResult> => {
     clearTimeout(timer.current)
     while (inFlight.current) await inFlight.current
+    if (gone.current) return { ok: false, error: GONE_MESSAGE }
     const snapshot = latest.current
     if (saved.current !== null && JSON.stringify(snapshot) === JSON.stringify(saved.current)) return { ok: true }
     const problem = validateRef.current?.(snapshot) ?? null
@@ -68,6 +75,11 @@ export function useAutosave<T>({ initial, initialSavedAt, save, validate, delay 
     const run = async (): Promise<FlushResult> => {
       try {
         const result = await saveRef.current(snapshot)
+        if (!result.ok && result.gone) {
+          gone.current = true
+          setStatus({ kind: "gone" })
+          return { ok: false, error: GONE_MESSAGE }
+        }
         if (!result.ok) {
           setStatus({ kind: "error", message: result.error })
           return { ok: false, error: result.error }
@@ -94,6 +106,7 @@ export function useAutosave<T>({ initial, initialSavedAt, save, validate, delay 
       latest.current = next
       touched.current = true
       setValue(next)
+      if (gone.current) return
       setStatus({ kind: "dirty" })
       clearTimeout(timer.current)
       timer.current = setTimeout(() => void flush(), delay)
