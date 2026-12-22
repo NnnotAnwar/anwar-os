@@ -1,3 +1,4 @@
+import { FreshEachVisit } from "@/components/fresh-each-visit"
 import { cache, Suspense } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -45,9 +46,11 @@ async function Loader({ params }: Pick<PageProps<"/app/media/[id]">, "params">) 
 export function NewMediaPage({ searchParams }: PageProps<"/app/media/new">) {
   return (
     <Page>
-      <Suspense fallback={<EditorSkeleton />}>
-        <NewMedia searchParams={searchParams} />
-      </Suspense>
+      <FreshEachVisit>
+        <Suspense fallback={<EditorSkeleton />}>
+          <NewMedia searchParams={searchParams} />
+        </Suspense>
+      </FreshEachVisit>
     </Page>
   )
 }

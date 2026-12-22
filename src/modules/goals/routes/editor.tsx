@@ -1,3 +1,4 @@
+import { FreshEachVisit } from "@/components/fresh-each-visit"
 import { cache, Suspense } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -47,9 +48,11 @@ async function Loader({ params }: Pick<PageProps<"/app/goals/[id]">, "params">) 
 export function NewGoalPage({ searchParams }: PageProps<"/app/goals/new">) {
   return (
     <Page>
-      <Suspense fallback={<EditorSkeleton />}>
-        <NewGoal searchParams={searchParams} />
-      </Suspense>
+      <FreshEachVisit>
+        <Suspense fallback={<EditorSkeleton />}>
+          <NewGoal searchParams={searchParams} />
+        </Suspense>
+      </FreshEachVisit>
     </Page>
   )
 }

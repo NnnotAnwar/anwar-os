@@ -1,3 +1,4 @@
+import { FreshEachVisit } from "@/components/fresh-each-visit"
 import { cache, Suspense } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -35,9 +36,11 @@ async function Loader({ params }: Pick<PageProps<"/app/ideas/[id]">, "params">) 
 export function NewIdeaPage() {
   return (
     <Page>
-      <Suspense fallback={<EditorSkeleton />}>
-        <NewIdea />
-      </Suspense>
+      <FreshEachVisit>
+        <Suspense fallback={<EditorSkeleton />}>
+          <NewIdea />
+        </Suspense>
+      </FreshEachVisit>
     </Page>
   )
 }

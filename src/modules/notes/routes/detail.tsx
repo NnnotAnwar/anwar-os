@@ -5,7 +5,7 @@ import { z } from "zod"
 import { Skeleton } from "@/components/ui/skeleton"
 import { requireViewer } from "@/core/auth"
 import { actions } from "../actions"
-import { FreshEachVisit } from "../components/fresh-each-visit"
+import { FreshEachVisit } from "@/components/fresh-each-visit"
 import { NoteEditor } from "../components/note-editor"
 import { Page } from "@/components/motion"
 

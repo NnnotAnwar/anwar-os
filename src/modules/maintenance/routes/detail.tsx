@@ -1,3 +1,4 @@
+import { FreshEachVisit } from "@/components/fresh-each-visit"
 import { cache, Suspense } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -61,9 +62,11 @@ async function Edit({ params }: Pick<PageProps<"/app/maintenance/[id]/edit">, "p
 export function NewItemPage({ searchParams }: PageProps<"/app/maintenance/new">) {
   return (
     <Page>
-      <Suspense fallback={<DetailSkeleton />}>
-        <New searchParams={searchParams} />
-      </Suspense>
+      <FreshEachVisit>
+        <Suspense fallback={<DetailSkeleton />}>
+          <New searchParams={searchParams} />
+        </Suspense>
+      </FreshEachVisit>
     </Page>
   )
 }

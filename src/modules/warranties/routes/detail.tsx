@@ -1,3 +1,4 @@
+import { FreshEachVisit } from "@/components/fresh-each-visit"
 import { cache, Suspense } from "react"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -59,9 +60,11 @@ async function Edit({ params }: Pick<PageProps<"/app/warranties/[id]/edit">, "pa
 export function NewWarrantyPage() {
   return (
     <Page>
-      <Suspense fallback={<DetailSkeleton />}>
-        <New />
-      </Suspense>
+      <FreshEachVisit>
+        <Suspense fallback={<DetailSkeleton />}>
+          <New />
+        </Suspense>
+      </FreshEachVisit>
     </Page>
   )
 }

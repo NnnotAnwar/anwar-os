@@ -1,3 +1,4 @@
+import { FreshEachVisit } from "@/components/fresh-each-visit"
 import { Suspense } from "react"
 import { notFound } from "next/navigation"
 import { z } from "zod"
@@ -10,11 +11,13 @@ import { Page } from "@/components/motion"
 export default function NewDocumentPage({ searchParams }: PageProps<"/app/files/doc/new">) {
   return (
     <Page>
-      <div className="mx-auto grid w-full max-w-3xl gap-3">
-        <Suspense fallback={<DocumentSkeleton />}>
-          <NewDocument searchParams={searchParams} />
-        </Suspense>
-      </div>
+      <FreshEachVisit>
+        <div className="mx-auto grid w-full max-w-3xl gap-3">
+          <Suspense fallback={<DocumentSkeleton />}>
+            <NewDocument searchParams={searchParams} />
+          </Suspense>
+        </div>
+      </FreshEachVisit>
     </Page>
   )
 }
