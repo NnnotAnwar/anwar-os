@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { ChevronLeft, ChevronRight, Plus } from "@/components/icons"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { removeWithUndo } from "@/lib/undo-toast"
+import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import { cn } from "@/lib/utils"
 import { addMonths, groupByDay, sameDay, startOfWeek } from "../lib/days"
 import { dateLocale, formatDayMonth, formatMonthYear, formatWeekdayLong } from "../lib/format"
@@ -57,6 +58,8 @@ export function CalendarApp(props: Props) {
   const [selected, setSelected] = useState<LocalDate>(anchor)
   const [focusKey, setFocusKey] = useState(0)
   const [editor, setEditor] = useState<EditorState | null>(null)
+  // Not closeEditor: that tidies the URL, and the page is being left.
+  useCloseOnHide(editor !== null, () => setEditor(null))
   const [hiddenEvents, setHiddenEvents] = useState<Set<string>>(new Set())
   const [quick, setQuick] = useState("")
   const [quickError, setQuickError] = useState<string | null>(null)

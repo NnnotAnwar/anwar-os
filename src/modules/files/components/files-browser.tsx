@@ -43,6 +43,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { removeWithUndo } from "@/lib/undo-toast"
+import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import { cn } from "@/lib/utils"
 import { itemHref, rawHref } from "../lib/links"
 import { ACCEPT, formatBytes } from "../lib/validation"
@@ -111,6 +112,10 @@ export function FilesBrowser({
   const [dropTarget, setDropTarget] = useState<string | null>(null)
   const removed = usePendingRemovals()
   const close = () => setDialog(null)
+  useCloseOnHide(dialog !== null || look !== null, () => {
+    setDialog(null)
+    setLook(null)
+  })
 
   const rows: Row[] = [...folders.map((f) => ({ ...f, kind: "folder" as const })), ...items].filter(
     (r) => !removed.has(keyOf(r)),

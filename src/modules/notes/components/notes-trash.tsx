@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { formatRelative } from "@/lib/time"
+import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import type { TrashedNote } from "../schema"
 import { emptyNotesTrash, purgeNotes, restoreNote } from "../server-actions"
 
@@ -30,6 +31,10 @@ export function NotesTrash({ notes, locale, now }: { notes: TrashedNote[]; local
   // The note "Delete forever" asks about (kept while the dialog fades out).
   const [purging, setPurging] = useState<TrashedNote | null>(null)
   const [purgeOpen, setPurgeOpen] = useState(false)
+  useCloseOnHide(emptyOpen || purgeOpen, () => {
+    setEmptyOpen(false)
+    setPurgeOpen(false)
+  })
   const nowDate = new Date(now)
   const shown = notes.filter((n) => !gone.has(n.id))
 

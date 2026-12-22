@@ -12,6 +12,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { amendQueued, onItemSynced, queueCapture } from "@/lib/offline/client"
 import { removeWithUndo } from "@/lib/undo-toast"
+import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import { cn } from "@/lib/utils"
 import { titleFromBody } from "../lib/title"
 import { countWords, taskProgress } from "../lib/checklist"
@@ -130,6 +131,10 @@ export function NoteEditor(props: Props) {
   const [icon, setIcon] = useState(props.mode === "edit" ? props.initialIcon : "")
   const [iconOpen, setIconOpen] = useState(false)
   const [moveOpen, setMoveOpen] = useState(false)
+  useCloseOnHide(iconOpen || moveOpen, () => {
+    setIconOpen(false)
+    setMoveOpen(false)
+  })
   const trail = props.mode === "edit" ? props.ancestors : (props.parentTrail ?? [])
   const parentId = props.mode === "edit" ? props.parentId : (props.parentTrail?.at(-1)?.id ?? null)
   const cover = useNoteCover(id, props.mode === "edit" ? props.initialCoverFileId : null)

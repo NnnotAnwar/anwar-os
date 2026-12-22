@@ -5,8 +5,22 @@ import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 import { cn } from "@/lib/utils"
 import { ChevronRightIcon, CheckIcon } from "@/components/icons"
 
-function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
-  return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />
+function DropdownMenu({ open, defaultOpen = false, onOpenChange, ...props }: MenuPrimitive.Root.Props) {
+  const [innerOpen, setInnerOpen] = React.useState(defaultOpen)
+  // A menu left open on a page Next keeps alive (<Activity>) came back open:
+  // close it when the page is hidden, like Dialog does.
+  React.useLayoutEffect(() => () => setInnerOpen(false), [])
+  return (
+    <MenuPrimitive.Root
+      data-slot="dropdown-menu"
+      open={open ?? innerOpen}
+      onOpenChange={(next, details) => {
+        setInnerOpen(next)
+        onOpenChange?.(next, details)
+      }}
+      {...props}
+    />
+  )
 }
 
 function DropdownMenuPortal({ ...props }: MenuPrimitive.Portal.Props) {

@@ -6,6 +6,7 @@ import { Copy, Refresh, Rss } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import type { FeedInfo } from "../schema"
 import { disableFeed, rotateFeed } from "../server-actions"
 
@@ -13,6 +14,7 @@ import { disableFeed, rotateFeed } from "../server-actions"
 export function FeedDialog({ initial }: { initial: FeedInfo }) {
   const [feed, setFeed] = useState<FeedInfo>(initial)
   const [confirmRotate, setConfirmRotate] = useState(false)
+  useCloseOnHide(confirmRotate, () => setConfirmRotate(false))
   const [pending, start] = useTransition()
 
   function rotate() {

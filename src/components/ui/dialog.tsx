@@ -7,8 +7,24 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "@/components/icons"
 
-function Dialog({ ...props }: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+function Dialog({ open, defaultOpen = false, onOpenChange, ...props }: DialogPrimitive.Root.Props) {
+  const [innerOpen, setInnerOpen] = React.useState(defaultOpen)
+  // Next keeps the page you left mounted but hidden (<Activity>), state and
+  // all, so a dialog left open came back open on your next visit. Hiding
+  // runs layout-effect cleanups, so close it then. (A controlled dialog's
+  // owner closes it with useCloseOnHide.)
+  React.useLayoutEffect(() => () => setInnerOpen(false), [])
+  return (
+    <DialogPrimitive.Root
+      data-slot="dialog"
+      open={open ?? innerOpen}
+      onOpenChange={(next, details) => {
+        setInnerOpen(next)
+        onOpenChange?.(next, details)
+      }}
+      {...props}
+    />
+  )
 }
 
 function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
