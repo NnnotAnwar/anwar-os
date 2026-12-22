@@ -370,7 +370,9 @@ describe("MCP server at /api/mcp", () => {
   it("turns every module action into a tool, and no read tool writes", async () => {
     const warn = vi.spyOn(console, "warn")
     const error = vi.spyOn(console, "error").mockImplementation(() => {})
-    const client = await connect(aliceRead.token, "auto")
+    // A token of its own: one call per tool would eat into the shared token's per-minute budget.
+    const own = await mint(alice, false)
+    const client = await connect(own.token, "auto")
     const { tools } = await client.listTools()
     expect(warn.mock.calls.filter(([m]) => String(m).startsWith("mcp: skipped"))).toEqual([])
     expect(tools.length).toBeGreaterThan(40)
