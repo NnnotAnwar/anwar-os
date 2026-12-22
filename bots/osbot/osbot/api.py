@@ -451,6 +451,30 @@ class OsbotApi:
         """↩ Undo of ✓ Done: {"id", "title", "dueOn"}."""
         return await self._request("POST", "/maintenance/undo", payload={"logId": log_id})
 
+    # --- lent & borrowed (loans.py) -------------------------------------------------------
+
+    async def loans_due(self) -> dict[str, Any]:
+        """Reminder cards due now: {"today", "time", "reminderTime", "items": [{"id", "direction", "title",
+        "name", "sinceLabel", "daysOut", "expectedLabel", "overdueDays", "late", "sendLabel", "balance",
+        "note", "key", "url"}], "url"}"""
+        return await self._request("GET", "/loans/reminders/due")
+
+    async def ack_loans(self, keys: list[str]) -> int:
+        data = await self._request("POST", "/loans/reminders/ack", payload={"keys": keys})
+        return int(data["acked"])
+
+    async def loan_returned(self, loan_id: str) -> dict[str, Any]:
+        """✓ Returned today: {"id", "title", "name", "closedOn", "label", "url"}."""
+        return await self._request("POST", "/loans/returned", payload={"id": loan_id})
+
+    async def loan_reopen(self, loan_id: str) -> dict[str, Any]:
+        """↩ Undo of ✓ Returned: {"id", "title", "name", "url"}."""
+        return await self._request("POST", "/loans/reopen", payload={"id": loan_id})
+
+    async def loan_snooze(self, loan_id: str) -> dict[str, Any]:
+        """⏰ 1 week: {"id", "title", "until", "label", "time"}."""
+        return await self._request("POST", "/loans/snooze", payload={"id": loan_id})
+
     # --- trips (trips.py) -----------------------------------------------------------------
 
     async def trips_due(self) -> dict[str, Any]:

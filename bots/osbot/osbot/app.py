@@ -27,6 +27,7 @@ from .goals import GoalPrompts
 from .habits import habits_task
 from .handlers import make_routers, on_error
 from .journal import JournalMemory, journal_task
+from .loans import loans_task
 from .loops import background_tasks
 from .maintenance import maintenance_task
 from .media import MediaPrompts
@@ -64,6 +65,8 @@ COMMANDS = [
     BotCommand(command="link", description="Save a link"),
     BotCommand(command="idea", description="Save an idea"),
     BotCommand(command="save", description="Save to the Inbox"),
+    BotCommand(command="lent", description="Note something you lent: /lent Petr drill"),
+    BotCommand(command="borrowed", description="Note something you borrowed: /borrowed Anna 500 czk"),
     BotCommand(command="new", description="Start a new conversation with the assistant"),
     BotCommand(command="help", description="What I can do"),
 ]
@@ -242,6 +245,7 @@ async def _poll_until_stopped(
     loops.append(documents_task(bot, api, config.owner_chat_id))
     loops += people_tasks(bot, api, config.owner_chat_id, config.app_url)
     loops.append(maintenance_task(bot, api, config.owner_chat_id, config.app_url))
+    loops.append(loans_task(bot, api, config.owner_chat_id))
     loops.append(trips_task(bot, api, config.owner_chat_id, config.app_url))
     loops.append(closing_task(bot, api, config.owner_chat_id, ClosingMemory()))
     # Shared with the Snooze button. Not `or`: an empty memory is falsy (it has __len__).

@@ -15,6 +15,7 @@ import type { Task } from "@/modules/tasks/schema"
 import { deliveredKeys, recordDeliveries } from "./deliveries"
 import { goalsLine } from "./goals"
 import { daysBetween as daysBetweenIso } from "@/modules/maintenance/lib/dates"
+import { loansLine, type LoansLine } from "./loans"
 import { maintenanceLine, type MaintenanceLine } from "./maintenance"
 import type { GoalsSummary } from "./lib/goals"
 import { isMonday, shiftWeek, weekLabel, weekOf, type Week } from "./lib/week"
@@ -148,6 +149,8 @@ export type WeeklyReview = {
   goals: GoalsSummary | null
   /** Maintenance due by the end of next week, and anything overdue; null when there is none. */
   maintenance: MaintenanceLine | null
+  /** What is lent out and borrowed right now (and how much of it is overdue); null when nothing is out. */
+  loans: LoansLine | null
 }
 
 const EVENTS_SHOWN = 5
@@ -174,7 +177,7 @@ export async function weeklyReview(
   const from = midnight(week.start, ownerTimezone)
   const to = midnight(next.start, ownerTimezone)
 
-  const [tasks, focus, calendar, spending, payments, captured, delivered, goals, maintenance] = await Promise.all([
+  const [tasks, focus, calendar, spending, payments, captured, delivered, goals, maintenance, loans] = await Promise.all([
     tasksOn ? taskCounts(from, to, base) : null,
     tasksOn ? focusTasks(next.end, base) : [],
     calendarOn ? nextWeekEvents(next, ownerTimezone, base) : null,
@@ -190,6 +193,10 @@ export async function weeklyReview(
     // Due from today through next Sunday (the review goes out on Sunday).
     maintenanceLine(Math.max(0, daysBetweenIso(today, next.end))).catch((error) => {
       console.error("weekly: maintenance line failed", error)
+      return null
+    }),
+    loansLine(ownerTimezone, now).catch((error) => {
+      console.error("weekly: loans line failed", error)
       return null
     }),
   ])
@@ -209,6 +216,7 @@ export async function weeklyReview(
     captured,
     goals,
     maintenance,
+    loans,
   }
 }
 

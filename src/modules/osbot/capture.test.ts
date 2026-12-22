@@ -13,6 +13,7 @@ vi.mock("@/core/module-actions", () => ({
   hasModule: vi.fn(async () => true),
   runModuleAction: vi.fn(async (module: string, name: string, input: unknown) => {
     calls.push({ module, name, input })
+    if (name === "quickAdd") return { id: "22222222-2222-4222-8222-222222222222", title: "Drill", name: "Petr Novák" }
     return name === "create" ? { id: "11111111-1111-4111-8111-111111111111" } : undefined
   }),
 }))
@@ -111,5 +112,35 @@ describe("book and film capture", () => {
   it("are undone through the media module's delete", async () => {
     await undoCapture({ kind: "book", id: "11111111-1111-4111-8111-111111111111" })
     expect(calls).toEqual([{ module: "media", name: "delete", input: { id: "11111111-1111-4111-8111-111111111111" } }])
+  })
+})
+
+describe("lent and borrowed capture", () => {
+  it("are offered as destinations", async () => {
+    const { targets } = await listCaptureTargets()
+    expect(targets.filter((t) => t.kind === "lent" || t.kind === "borrowed")).toEqual([
+      { kind: "lent", label: "Lent", button: "🤝 Lent", needsUrl: false },
+      { kind: "borrowed", label: "Borrowed", button: "↩ Borrowed", needsUrl: false },
+    ])
+  })
+
+  it("hand the whole line (a voice transcript too) to the loans module's quick add", async () => {
+    const result = await capture({ kind: "lent", text: "дал Пете дрель" })
+    expect(calls).toEqual([{ module: "loans", name: "quickAdd", input: { direction: "lent", text: "дал Пете дрель" } }])
+    expect(result).toEqual({
+      kind: "lent",
+      id: "22222222-2222-4222-8222-222222222222",
+      title: "Drill → Petr Novák",
+      url: "https://os.example/app/loans/22222222-2222-4222-8222-222222222222",
+      duplicate: false,
+    })
+    const borrowed = await capture({ kind: "borrowed", text: "Anna 500 czk" })
+    expect(borrowed.title).toBe("Drill ← Petr Novák")
+  })
+
+  it("need some text, and are undone through the loans module's delete", async () => {
+    await expect(capture({ kind: "lent", text: " " })).rejects.toBeInstanceOf(CaptureError)
+    await undoCapture({ kind: "lent", id: "22222222-2222-4222-8222-222222222222" })
+    expect(calls).toEqual([{ module: "loans", name: "delete", input: { id: "22222222-2222-4222-8222-222222222222" } }])
   })
 })

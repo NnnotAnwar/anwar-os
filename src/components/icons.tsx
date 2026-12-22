@@ -266,6 +266,8 @@ export const Wrench = bold(P.Wrench)
 export const ClipboardText = bold(P.ClipboardText)
 export const Alarm = bold(P.Alarm)
 export const SkipForward = bold(P.SkipForward)
+// loans
+export const Handshake = bold(P.Handshake)
 // trips
 export const SuitcaseRolling = bold(P.SuitcaseRolling)
 export const Bed = bold(P.Bed)
