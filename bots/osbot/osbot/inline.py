@@ -22,9 +22,10 @@ from aiogram.types import (
 
 from .fmt import esc, truncate
 from .texts import kind_emoji
+from .tg import TELEGRAM_LIMIT, fit, shown_length
 
 # Telegram's limit for one message, counted in UTF-16 code units after the HTML is parsed.
-MESSAGE_LIMIT = 4096
+MESSAGE_LIMIT = TELEGRAM_LIMIT
 # The web API searches up to this many characters (SEARCH_MAX_QUERY in src/core/search-rank.ts).
 MAX_QUERY = 100
 RESULT_LIMIT = 20
@@ -37,22 +38,6 @@ TYPE_HINT = "🔎 Type to search anwar.os"
 UNAVAILABLE = "⚠️ anwar.os isn't answering. Try again soon"
 
 
-def _utf16(text: str) -> int:
-    return len(text.encode("utf-16-le")) // 2
-
-
-def fit(text: str, budget: int) -> str:
-    """`text` cut to `budget` UTF-16 units, with "…" when cut."""
-    if _utf16(text) <= budget:
-        return text
-    used, end = 0, 0
-    for end, char in enumerate(text):  # noqa: B007 - `end` is used after the loop
-        used += 2 if ord(char) > 0xFFFF else 1
-        if used > budget - 1:
-            break
-    return text[:end].rstrip() + "…"
-
-
 def message_html(item: dict[str, Any]) -> tuple[str, str | None]:
     """The message a tap sends, as HTML, and the URL to preview (None: no preview)."""
     title = truncate(str(item.get("title") or "Untitled"), TITLE_MAX)
@@ -62,9 +47,9 @@ def message_html(item: dict[str, Any]) -> tuple[str, str | None]:
     text = str(item.get("text") or "").strip()
     if not text:
         return f"<b>{esc(title)}</b>", None
-    # Cut on the visible text (the tags don't count), leaving room for the title.
-    room = MESSAGE_LIMIT - _utf16(title) - 2
-    return f"<b>{esc(title)}</b>\n\n{esc(fit(text, room))}", None
+    # Cut on the plain text before it is escaped (the tags don't count), leaving room for the title.
+    room = MESSAGE_LIMIT - shown_length(title, html=False) - 2
+    return f"<b>{esc(title)}</b>\n\n{esc(fit(text, room, html=False))}", None
 
 
 def result(item: dict[str, Any]) -> InlineQueryResultArticle:

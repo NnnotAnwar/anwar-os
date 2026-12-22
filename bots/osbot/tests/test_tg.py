@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
-from osbot.markdown import balanced
-from osbot.tg import TELEGRAM_LIMIT, fit, shown_length
+from aiogram.methods import AnswerCallbackQuery, EditMessageCaption, SendDocument, SendMediaGroup, SendPhoto
+from aiogram.types import InputMediaPhoto, MessageEntity
 
+from osbot.app import make_bot
+from osbot.markdown import balanced
+from osbot.tg import CAPTION_LIMIT, TELEGRAM_LIMIT, TOAST_LIMIT, fit, shown_length
+
+from .conftest import FakeSession
 from .conftest import shown_length as telegram_counts
 
 
@@ -58,3 +63,38 @@ def test_emoji_count_twice():
     cut = fit("😀" * 3000)
     assert shown_length(cut) <= TELEGRAM_LIMIT
     assert len(cut) == TELEGRAM_LIMIT // 2  # 2047 emoji and "…"
+
+
+# --- FitToTelegram: every text Telegram limits, on its way out ------------------------------
+
+
+async def _sent(method):
+    session = FakeSession()
+    await make_bot("42:TEST", session=session)(method)
+    return session.calls[-1]
+
+
+async def test_a_long_toast_is_cut_to_telegrams_200_characters():
+    sent = await _sent(AnswerCallbackQuery(callback_query_id="1", text="<b>" + "x" * 300, show_alert=True))
+    assert len(sent.text) == TOAST_LIMIT and sent.text.startswith("<b>x") and sent.text.endswith("…")  # plain text: tags count
+    short = await _sent(AnswerCallbackQuery(callback_query_id="1", text="Confirming…"))
+    assert short.text == "Confirming…"
+
+
+async def test_a_long_caption_is_cut_to_telegrams_1024_characters():
+    caption = "\n".join(f"<b>{n}.</b> item &amp; more" for n in range(200))
+    photo = await _sent(SendPhoto(chat_id=1, photo="file", caption=caption))
+    assert shown_length(photo.caption) <= CAPTION_LIMIT and telegram_counts(photo.caption) <= CAPTION_LIMIT
+    assert balanced(photo.caption) and photo.caption.endswith("\n…")
+    edited = await _sent(EditMessageCaption(chat_id=1, message_id=2, caption=caption))
+    assert shown_length(edited.caption) <= CAPTION_LIMIT
+    album = await _sent(SendMediaGroup(chat_id=1, media=[InputMediaPhoto(media="a", caption=caption), InputMediaPhoto(media="b")]))
+    assert shown_length(album.media[0].caption) <= CAPTION_LIMIT and album.media[1].caption is None
+    plain_caption = await _sent(SendDocument(chat_id=1, document="file", caption="<" * 2000, parse_mode=None))
+    assert len(plain_caption.caption) == CAPTION_LIMIT
+
+
+async def test_a_caption_with_its_own_entities_is_left_alone():
+    caption = "x" * 2000
+    sent = await _sent(SendPhoto(chat_id=1, photo="file", caption=caption, caption_entities=[MessageEntity(type="bold", offset=0, length=3)]))
+    assert sent.caption == caption

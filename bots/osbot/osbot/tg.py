@@ -14,7 +14,7 @@ from aiogram.client.default import Default
 from aiogram.client.session.middlewares.base import BaseRequestMiddleware, NextRequestMiddlewareType
 from aiogram.enums import ChatAction
 from aiogram.exceptions import TelegramBadRequest
-from aiogram.methods import EditMessageText, SendMessage, TelegramMethod
+from aiogram.methods import AnswerCallbackQuery, EditMessageText, SendMessage, TelegramMethod
 from aiogram.methods.base import Response, TelegramType
 from aiogram.types import CallbackQuery, InaccessibleMessage, InlineKeyboardMarkup, Message
 
@@ -23,6 +23,10 @@ log = logging.getLogger(__name__)
 # Telegram's limit for one message: 4096 characters of the text it shows (after
 # the HTML is parsed), counted in UTF-16 code units.
 TELEGRAM_LIMIT = 4096
+# A photo's (or any media's) caption: 1024, counted the same way.
+CAPTION_LIMIT = 1024
+# The toast or alert answering a button tap: 200, always plain text.
+TOAST_LIMIT = 200
 
 # A tag, an entity (&amp; &#128512; &#x1F600;) or one character.
 _TOKEN = re.compile(r"<[^>]*>|&(?:#\d+|#x[0-9a-fA-F]+|[A-Za-z]+);|.", re.DOTALL)
@@ -89,20 +93,51 @@ def fit(text: str, limit: int = TELEGRAM_LIMIT, *, tail: str = "", html: bool = 
     return text[:end] + closing + marker + tail
 
 
-class FitToTelegram(BaseRequestMiddleware):
-    """Cuts every message the bot sends or edits to Telegram's 4096 characters (`fit`).
+def _is_html(bot: Any, mode: Any) -> bool:
+    if isinstance(mode, Default):
+        mode = bot.default[mode.name] if bot.default else None
+    return str(mode).lower() == "html"
 
-    The last guard: a message over the limit is refused outright, and a loop
+
+def _fit_caption(bot: Any, holder: Any) -> Any:
+    """A method or an album item with its caption cut to CAPTION_LIMIT (unless it brings
+    its own entities). Album items are frozen: a cut one comes back as a copy."""
+    caption = getattr(holder, "caption", None)
+    if not isinstance(caption, str) or not caption or getattr(holder, "caption_entities", None):
+        return holder
+    cut = fit(caption, CAPTION_LIMIT, html=_is_html(bot, getattr(holder, "parse_mode", None)))
+    if cut == caption:
+        return holder
+    if holder.model_config.get("frozen"):
+        return holder.model_copy(update={"caption": cut})
+    holder.caption = cut
+    return holder
+
+
+class FitToTelegram(BaseRequestMiddleware):
+    """Cuts every text the bot sends to Telegram's limit for it (`fit`): a message
+    (sent or edited) to 4096 characters, a media caption to 1024, the toast or
+    alert answering a tap to 200.
+
+    The last guard: a text over the limit is refused outright, and a loop
     would retry it every minute. Cards that know better (the assistant's
     confirm card, the morning brief) shorten themselves first.
     """
 
     async def __call__(self, make_request: NextRequestMiddlewareType[TelegramType], bot: Any, method: TelegramMethod[TelegramType]) -> Response[TelegramType]:
-        if isinstance(method, SendMessage | EditMessageText) and method.text and not method.entities:
-            mode = method.parse_mode
-            if isinstance(mode, Default):
-                mode = bot.default[mode.name] if bot.default else None
-            method.text = fit(method.text, html=str(mode).lower() == "html")
+        if isinstance(method, SendMessage | EditMessageText):
+            if method.text and not method.entities:
+                method.text = fit(method.text, html=_is_html(bot, method.parse_mode))
+        elif isinstance(method, AnswerCallbackQuery):
+            if method.text:
+                method.text = fit(method.text, TOAST_LIMIT, html=False)
+        else:
+            _fit_caption(bot, method)  # SendPhoto, SendDocument, EditMessageCaption, CopyMessage…
+            media = getattr(method, "media", None)  # SendMediaGroup's album, EditMessageMedia's item
+            if isinstance(media, list):
+                method.media = [_fit_caption(bot, item) for item in media]
+            elif media is not None and not isinstance(media, str):
+                method.media = _fit_caption(bot, media)
         return await make_request(bot, method)
 
 
