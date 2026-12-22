@@ -392,7 +392,11 @@ export function Chat(props: Props) {
         onOpenChange={setHistoryOpen}
         conversations={conversations}
         current={conversationId}
-        onDeleted={(id) => setConversations((list) => list.filter((c) => c.id !== id))}
+        onDeleted={(id) => {
+          setConversations((list) => list.filter((c) => c.id !== id))
+          // The open chat is gone: the push to /app/assistant can land on this same page.
+          if (id === conversationId) startOver()
+        }}
       />
     </div>
   )
@@ -543,7 +547,7 @@ function HistorySheet({
   const [confirming, setConfirming] = useState<ConversationSummary | null>(null)
 
   async function remove(c: ConversationSummary) {
-    const { ok } = await deleteChat(c.id)
+    const { ok } = await deleteChat(c.id).catch(() => ({ ok: false }))
     if (!ok) {
       toast.error("That chat wasn't deleted. Try again.")
       return
