@@ -84,7 +84,7 @@ export function NoteMove({
           autoComplete="off"
           className="h-9"
         />
-        <ul className="-mx-1 grid content-start overflow-y-auto px-1" aria-busy={!pages}>
+        <ul className="-mx-1 grid grid-cols-1 content-start overflow-y-auto px-1" aria-busy={!pages}>
           {!filter && (
             <li>
               <button type="button" className={cn(row, parentId === null && "bg-secondary")} disabled={busy} onClick={() => void move(null)}>

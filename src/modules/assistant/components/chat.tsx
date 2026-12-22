@@ -530,7 +530,7 @@ function HistorySheet({
   return (
     <>
       <Sheet open={open} onOpenChange={onOpenChange} title="Chats" description="Stored in your database; deleting one removes its messages.">
-        <div className="grid gap-1 p-2 pb-4">
+        <div className="grid grid-cols-1 gap-1 p-2 pb-4">
           {conversations.length === 0 && <p className="text-meta px-2 py-3 text-muted-foreground">No chats yet.</p>}
           {conversations.map((c) => (
             <div key={c.id} className={cn("flex items-center gap-1 rounded-lg", c.id === current && "bg-muted")}>

@@ -148,8 +148,9 @@ function CalendarSkeleton() {
   return (
     <div className="grid gap-3" aria-hidden>
       <div className="flex gap-2">
-        <Skeleton className="h-9 w-40" />
-        <Skeleton className="ml-auto h-9 w-48" />
+        {/* Shrink at 360 px: fixed widths made the page 12 px too wide until it loaded. */}
+        <Skeleton className="h-9 w-full max-w-40" />
+        <Skeleton className="ml-auto h-9 w-full max-w-48" />
       </div>
       <Skeleton className="h-9 w-full" />
       <Skeleton className="h-[28rem] w-full rounded-xl" />

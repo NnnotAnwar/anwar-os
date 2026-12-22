@@ -7,6 +7,7 @@ import { Check, FolderOpen, Search, Ticket, TriangleAlertIcon, Upload, X } from 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import { cn } from "@/lib/utils"
 import { ItemIcon } from "@/modules/files/components/file-type-icon"
 import { folderHref, rawHref } from "@/modules/files/lib/links"
@@ -33,6 +34,7 @@ export function TicketsSection({ tripId, files, folderId }: { tripId: string; fi
   const input = useRef<HTMLInputElement>(null)
   const [uploads, setUploads] = useState<Upload[]>([])
   const [picking, setPicking] = useState(false)
+  useCloseOnHide(picking, () => setPicking(false))
   const [gone, setGone] = useState<Set<string>>(new Set())
   const [, start] = useTransition()
   const shown = files.filter((f) => !gone.has(f.id))
@@ -258,7 +260,7 @@ function FilePicker({
           ) : results.length === 0 ? (
             <p className="text-meta text-muted-foreground">{query ? "No files match." : "No files yet. Upload one instead."}</p>
           ) : (
-            <ul className="grid gap-0.5">
+            <ul className="grid grid-cols-1 gap-0.5">
               {!query && <li className="text-eyebrow px-2 pb-1 text-muted-foreground">Recent</li>}
               {results.map((file) => {
                 const on = chosen.has(file.id)

@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Kbd } from "@/components/ui/kbd"
 import { removeWithUndo } from "@/lib/undo-toast"
+import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import { cn } from "@/lib/utils"
 import { addDays, formatIsoDate, parseIsoDate, wallClock } from "@/modules/calendar/lib/zoned"
 import { dayHeading, dueLabel } from "../lib/format"
@@ -110,6 +111,12 @@ export function TasksApp({
   const [renamingId, setRenamingId] = useState<string | null>(null)
   const [editing, setEditing] = useState<Task | null>(null)
   const [scheduling, setScheduling] = useState<Task | null>(null)
+  // Not closeEditor: that tidies the URL, and the page is being left. The
+  // editor saves its own edits as it hides.
+  useCloseOnHide(editing !== null || scheduling !== null, () => {
+    setEditing(null)
+    setScheduling(null)
+  })
   const listNames = useMemo(() => data.lists.map((l) => l.name), [data.lists])
   const listName = (id: string | null) => (id ? (data.lists.find((l) => l.id === id)?.name ?? null) : null)
 

@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { useCloseOnHide } from "@/lib/use-close-on-hide"
 import { cn } from "@/lib/utils"
 import { calendarCategories, categoryInfo, type CalendarCategory } from "../lib/categories"
 import { removeCalendarSubscription, subscribeCalendar, syncCalendarSubscription, updateCalendarSubscription } from "../server-actions"
@@ -53,6 +54,7 @@ export function SubscriptionsDialog({ initial }: { initial: Subscription[] }) {
   const [adding, startAdd] = useTransition()
   const [busyId, setBusyId] = useState<string | null>(null)
   const [removing, setRemoving] = useState<Subscription | null>(null)
+  useCloseOnHide(removing !== null, () => setRemoving(null))
   const [removePending, startRemove] = useTransition()
 
   const replace = (sub: Subscription) => setList((l) => l.map((x) => (x.id === sub.id ? sub : x)))
