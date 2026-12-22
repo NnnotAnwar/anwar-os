@@ -45,7 +45,7 @@ async function Years() {
         eyebrow="Life admin"
         title="Tax year"
         description="Collect the papers for the Czech income tax, see which way your year goes and when it's due, and hand an advisor one PDF."
-        actions={missing.includes(current) ? <StartYearButton year={current} /> : undefined}
+        actions={years.length > 0 && missing.includes(current) ? <StartYearButton year={current} /> : undefined}
       />
 
       {years.length === 0 ? (

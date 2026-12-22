@@ -140,18 +140,20 @@ async function Year({ params }: Pick<PageProps<"/app/tax/[year]">, "params">) {
         <YearNotes year={year} notes={detail.notes} />
       </Section>
 
-      <section className="glass flex flex-wrap items-center gap-3 rounded-xl p-4 md:p-6" aria-label="Export">
-        <FilePdf className="size-6 shrink-0 text-text-accent" aria-hidden />
-        <p className="text-meta min-w-0 flex-1">
-          One PDF for an advisor: your answers, the deadlines, the papers with their files, and the totals from Budget.
+      <section className="glass grid gap-3 rounded-xl p-4 md:flex md:items-center md:p-6" aria-label="Export">
+        <p className="text-meta flex min-w-0 flex-1 items-start gap-3">
+          <FilePdf className="size-6 shrink-0 text-text-accent" aria-hidden />
+          <span>One PDF for an advisor: your answers, the deadlines, the papers with their files, and the totals from Budget.</span>
         </p>
-        <a href={`/app/tax/${year}/pdf?inline=1`} target="_blank" rel="noopener" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 md:h-9")}>
-          Open
-        </a>
-        <a href={`/app/tax/${year}/pdf`} download className={cn(buttonVariants({ size: "lg" }), "h-11 md:h-9")}>
-          <Download />
-          Download
-        </a>
+        <div className="flex gap-2">
+          <a href={`/app/tax/${year}/pdf?inline=1`} target="_blank" rel="noopener" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 md:h-9")}>
+            Open
+          </a>
+          <a href={`/app/tax/${year}/pdf`} download className={cn(buttonVariants({ size: "lg" }), "h-11 md:h-9")}>
+            <Download />
+            Download
+          </a>
+        </div>
       </section>
     </article>
   )

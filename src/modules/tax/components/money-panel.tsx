@@ -6,10 +6,13 @@ import { toast } from "sonner"
 import { Check } from "@/components/icons"
 import { cn } from "@/lib/utils"
 import { formatMoney } from "@/modules/budget/lib/money"
-import { formatDay } from "../lib/deadlines"
 import { ruleById } from "../lib/rules"
 import { deductionTags, totalsByRule, type Candidate, type Total, type YearMoney } from "../lib/summary"
 import { setExcluded } from "../server-actions"
+
+const shortFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
+/** "31 Jan": the year is the page's. */
+const shortDay = (day: string) => shortFormat.format(new Date(`${day}T00:00:00Z`))
 
 /**
  * The year's money from Budget, read-only: money in by category, tag and
@@ -51,10 +54,10 @@ export function MoneyPanel({ money, locale }: { money: YearMoney; locale: string
   const retirement = totalsByRule({ ...money, deductions: groups }).retirement ?? 0
 
   return (
-    <div className="grid gap-5">
-      <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-5">
+      <div className="grid grid-cols-1 gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <p className="grid gap-0.5">
+          <p className="grid grid-cols-1 gap-0.5">
             <span className="text-caption text-muted-foreground">Money in, {money.year}</span>
             <span className="font-display text-2xl font-bold tracking-[-0.02em] tabular-nums">{fmt(money.income.totalMinor)}</span>
           </p>
@@ -64,7 +67,7 @@ export function MoneyPanel({ money, locale }: { money: YearMoney; locale: string
           What you recorded in Budget, transfers between your accounts left out. The figure that counts for tax is on the employer&apos;s Potvrzení.
         </p>
         {money.income.totalMinor > 0 && (
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <Totals title="By category" totals={money.income.byCategory} fmt={fmt} />
             {money.income.byTag.length > 0 && <Totals title="By tag" totals={money.income.byTag} fmt={fmt} />}
           </div>
@@ -87,7 +90,7 @@ export function MoneyPanel({ money, locale }: { money: YearMoney; locale: string
         )}
       </div>
 
-      <div className="grid gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <h3 className="text-body-strong">Candidate deductions</h3>
         {groups.length === 0 ? (
           <p className="text-meta text-muted-foreground">
@@ -98,11 +101,11 @@ export function MoneyPanel({ money, locale }: { money: YearMoney; locale: string
             with {deductionTags.map((d) => `#${d.tag}`).join(", ")} and they show up here, totalled.
           </p>
         ) : (
-          <ul className="grid gap-3">
+          <ul className="grid grid-cols-1 gap-3">
             {groups.map((g) => {
               const rule = g.rule ? ruleById(g.rule) : null
               return (
-                <li key={g.tag} className="grid gap-1.5 rounded-xl bg-field p-3">
+                <li key={g.tag} className="grid grid-cols-1 gap-1.5 rounded-xl bg-field p-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                     <span className="text-body-strong">
                       {g.label} <span className="text-caption font-normal text-muted-foreground">#{g.tag}</span>
@@ -110,7 +113,7 @@ export function MoneyPanel({ money, locale }: { money: YearMoney; locale: string
                     <span className="text-body-strong tabular-nums">{fmt(g.includedMinor)}</span>
                   </div>
                   {rule && <p className="text-caption text-muted-foreground">{rule.detail}</p>}
-                  <ul className="grid" aria-label={`${g.label} payments`}>
+                  <ul className="grid grid-cols-1" aria-label={`${g.label} payments`}>
                     {g.candidates.map((c) => {
                       const on = !excluded.has(c.id)
                       return (
@@ -131,7 +134,7 @@ export function MoneyPanel({ money, locale }: { money: YearMoney; locale: string
                             >
                               {on && <Check className="size-3" />}
                             </span>
-                            <span className="text-caption w-20 shrink-0 text-muted-foreground tabular-nums">{formatDay(c.occurredOn)}</span>
+                            <span className="text-caption w-12 shrink-0 text-muted-foreground tabular-nums">{shortDay(c.occurredOn)}</span>
                             <span className={cn("text-body min-w-0 flex-1 truncate", !on && "text-muted-foreground line-through")}>
                               {c.note || c.categoryName || "Payment"}
                             </span>
@@ -161,9 +164,9 @@ export function MoneyPanel({ money, locale }: { money: YearMoney; locale: string
 
 function Totals({ title, totals, fmt }: { title: string; totals: Total[]; fmt: (minor: number) => string }) {
   return (
-    <div className="grid gap-1">
+    <div className="grid grid-cols-1 gap-1">
       {title && <h4 className="text-eyebrow text-muted-foreground">{title}</h4>}
-      <ul className="grid">
+      <ul className="grid grid-cols-1">
         {totals.slice(0, 10).map((t) => (
           <li key={t.key} className="flex min-h-9 items-center gap-3 border-b border-hairline py-1 last:border-0">
             <span className="text-body min-w-0 flex-1 truncate">{t.label}</span>
