@@ -1,6 +1,7 @@
 "use client"
 
 import { useActionState } from "react"
+import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -29,7 +30,12 @@ export function MfaForm({ next }: { next?: string }) {
       </div>
       {state.error && (
         <p id="mfa-error" role="alert" className="text-sm text-destructive">
-          {state.error}
+          {state.error}{" "}
+          {state.expired && (
+            <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="font-medium underline underline-offset-4">
+              Sign in again
+            </Link>
+          )}
         </p>
       )}
       <Button type="submit" size="lg" className="h-11" disabled={pending}>
