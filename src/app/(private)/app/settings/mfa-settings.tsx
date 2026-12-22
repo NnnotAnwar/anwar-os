@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useLayoutEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Copy } from "@/components/icons"
@@ -17,18 +17,34 @@ type Step =
 
 export function MfaSettings({ enabled }: { enabled: boolean }) {
   const router = useRouter()
-  const [step, setStep] = useState<Step>(enabled ? { kind: "on" } : { kind: "off" })
+  // null means "at rest": derived from `enabled`, so a refresh after turning
+  // two-factor on or off shows the right state.
+  const [stepState, setStep] = useState<Step | null>(null)
+  const step: Step = stepState ?? (enabled ? { kind: "on" } : { kind: "off" })
   const [password, setPassword] = useState("")
   const [code, setCode] = useState("")
   const [error, setError] = useState<string>()
   const [pending, startTransition] = useTransition()
 
-  function reset(next: Step) {
+  function reset(next: Step | null) {
     setStep(next)
     setPassword("")
     setCode("")
     setError(undefined)
   }
+
+  // Next keeps a page you left alive, state and all: drop the typed password,
+  // the QR code, the secret and the backup codes once Settings is hidden, so
+  // Back or a later visit never shows them again.
+  useLayoutEffect(
+    () => () => {
+      setStep(null)
+      setPassword("")
+      setCode("")
+      setError(undefined)
+    },
+    [],
+  )
 
   function submitPassword(intent: "enable" | "disable") {
     startTransition(async () => {
