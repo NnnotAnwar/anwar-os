@@ -178,6 +178,8 @@ describe("osbot API: capture", () => {
       { kind: "link", label: "Link", button: "Save as link", needsUrl: true },
       { kind: "idea", label: "Idea", button: "Save as idea", needsUrl: false },
       { kind: "event", label: "Event", button: "Save as event", needsUrl: false },
+      // Only offered for a message with something like a tracking number in it.
+      { kind: "parcel", label: "Parcel", button: "Save as parcel", needsUrl: false, pattern: expect.stringContaining("JJD") },
       { kind: "book", label: "Book", button: "Save as book", needsUrl: false },
       { kind: "film", label: "Film", button: "Save as film", needsUrl: false },
     ])

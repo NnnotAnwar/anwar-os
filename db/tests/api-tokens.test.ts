@@ -414,7 +414,8 @@ describe("MCP server at /api/mcp", () => {
     const none = await mcpRoute(request("POST", "/api/mcp", { body: init, type: "application/json", headers }))
     expect(none.status).toBe(401)
     expect(((await none.json()) as { error: { code: number } }).error.code).toBe(-32001)
-    const ok = await mcpRoute(request("POST", "/api/mcp", { token: aliceRead.token, body: init, type: "application/json", headers }))
+    // Not aliceRead: calling every read tool above has used up most of its 120 a minute.
+    const ok = await mcpRoute(request("POST", "/api/mcp", { token: aliceWrite.token, body: init, type: "application/json", headers }))
     expect(ok.status).toBe(200)
   })
 })
