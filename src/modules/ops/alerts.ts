@@ -8,8 +8,8 @@ import { pendingErrorAlerts, type ErrorAlerts } from "./errors"
 import { currentFilesAlerts } from "./files-check"
 import { loadServerStatus } from "./host"
 import { currentDrillAlerts } from "./restore-drill"
+import { readServices } from "./lib/answers"
 import { evaluateAlerts, type Alert, type AlertInput } from "./lib/server"
-import type { AgentService } from "./schema"
 
 // Server alerts, sent by osbot (bots/osbot/osbot/ops_alerts.py) every 5 min:
 //
@@ -74,8 +74,8 @@ export async function collectAlertInput(): Promise<AlertInput> {
   const status = await loadServerStatus()
   let services: AlertInput["services"] = null
   if (!status.offline) {
-    const res = await agentRequest<{ services: AgentService[] }>("GET", "/services?stats=0")
-    if (res.ok && res.status === 200 && Array.isArray(res.data.services)) services = res.data.services
+    const res = await agentRequest<unknown>("GET", "/services?stats=0")
+    if (res.ok && res.status === 200) services = readServices(res.data)
   }
   return { host: status.host, offline: status.offline, certs: status.certs, services }
 }

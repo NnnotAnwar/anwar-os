@@ -46,6 +46,7 @@ import {
   type OpsResult,
   type ServicesResult,
 } from "./schema"
+import { readControlService, readDeployOutcome, readService, readServices } from "./lib/answers"
 import { readLogLines } from "./lib/logs"
 import { needsAttention } from "./lib/status"
 
@@ -55,6 +56,8 @@ async function requireOwner(): Promise<Viewer> {
   if (viewer.role !== "owner") throw new Error("Only the owner can use the control panel.")
   return viewer
 }
+
+const UNEXPECTED = "Unexpected answer from the agent."
 
 const svcPath = (name: string) => `/services/${encodeURIComponent(name)}` as const
 
@@ -120,15 +123,14 @@ export const actions = {
     input: z.object({ stats: z.boolean().default(true) }),
     handler: async ({ stats }): Promise<ServicesResult> => {
       await requireOwner()
-      const res = await agentRequest<{ services: AgentService[]; agent: { version: string } }>(
-        "GET",
-        stats ? "/services" : "/services?stats=0",
-      )
+      const res = await agentRequest<unknown>("GET", stats ? "/services" : "/services?stats=0")
       if (!res.ok) return { connected: false, ...toOffline(res) }
-      if (res.status !== 200 || !Array.isArray(res.data.services)) {
-        return { connected: false, reason: "error", message: isAgentError(res.data) ? res.data.message : "Unexpected answer from the agent." }
+      const services = res.status === 200 ? readServices(res.data) : null
+      if (!services) {
+        return { connected: false, reason: "error", message: isAgentError(res.data) ? res.data.message : UNEXPECTED }
       }
-      return { connected: true, services: res.data.services, agentVersion: res.data.agent?.version ?? "" }
+      const version = (res.data as { agent?: { version?: unknown } }).agent?.version
+      return { connected: true, services, agentVersion: typeof version === "string" ? version : "" }
     },
   }),
 
@@ -152,7 +154,7 @@ export const actions = {
       if (!res.ok) return { ok: false, error: offlineMessage(res) }
       if (res.status !== 200) return { ok: false, error: isAgentError(res.data) ? res.data.message : "Couldn't read the logs." }
       const lines = readLogLines(res.data)
-      return lines ? { ok: true, lines } : { ok: false, error: "Unexpected answer from the agent." }
+      return lines ? { ok: true, lines } : { ok: false, error: UNEXPECTED }
     },
   }),
 
@@ -164,7 +166,7 @@ export const actions = {
     handler: async ({ service, action, undoOf }): Promise<ControlResult> => {
       const viewer = await requireOwner()
       const ev = await begin(viewer, service, action, undoOf ? { undoOf } : {})
-      const res = await agentRequest<{ ok: true; service: AgentService }>("POST", `${svcPath(service)}/${action}`, undefined, 100_000)
+      const res = await agentRequest<unknown>("POST", `${svcPath(service)}/${action}`, undefined, 100_000)
       if (!res.ok) {
         const error = offlineMessage(res)
         await finish(ev, "error", error)
@@ -176,8 +178,13 @@ export const actions = {
         await finish(ev, refused ? "refused" : "error", error)
         return { ok: false, error, refused, eventId: ev.id }
       }
+      const updated = readControlService(res.data)
+      if (!updated) {
+        await finish(ev, "error", UNEXPECTED)
+        return { ok: false, error: UNEXPECTED, eventId: ev.id }
+      }
       await finish(ev, "ok", null)
-      return { ok: true, service: res.data.service, eventId: ev.id }
+      return { ok: true, service: updated, eventId: ev.id }
     },
   }),
 
@@ -190,12 +197,7 @@ export const actions = {
       const viewer = await requireOwner()
       const ev = await begin(viewer, service, "deploy", { tag, ...(undoOf ? { undoOf } : {}) })
       // The agent waits up to its deploy timeout (default 240 s) plus the pull.
-      const res = await agentRequest<DeployOutcome | { error: string; message: string }>(
-        "POST",
-        `${svcPath(service)}/deploy`,
-        { tag },
-        10 * 60_000,
-      )
+      const res = await agentRequest<unknown>("POST", `${svcPath(service)}/deploy`, { tag }, 10 * 60_000)
       if (!res.ok) {
         const error = offlineMessage(res)
         await finish(ev, "error", error)
@@ -206,7 +208,12 @@ export const actions = {
         await finish(ev, refused ? "refused" : "error", res.data.message)
         return { ok: false, error: res.data.message, eventId: ev.id }
       }
-      const outcome = res.data
+      const outcome = readDeployOutcome(res.data)
+      if (!outcome) {
+        const error = res.status === 200 ? UNEXPECTED : `The agent answered ${res.status}.`
+        await finish(ev, "error", error)
+        return { ok: false, error, eventId: ev.id }
+      }
       const detail: OpsEventDetail = {
         tag,
         previousTag: outcome.previous_tag,
@@ -231,10 +238,11 @@ export const actions = {
     input: tagsInput,
     handler: async ({ service }): Promise<TagsResult> => {
       await requireOwner()
-      const res = await agentRequest<AgentService>("GET", `${svcPath(service)}`)
+      const res = await agentRequest<unknown>("GET", `${svcPath(service)}`)
       if (!res.ok) return { ok: false, error: offlineMessage(res) }
       if (res.status !== 200 || isAgentError(res.data)) return { ok: false, error: "Unknown service." }
-      return imageTags(res.data.image, res.data.tag)
+      const current = readService(res.data)
+      return current ? imageTags(current.image, current.tag) : { ok: false, error: UNEXPECTED }
     },
   }),
 

@@ -90,7 +90,7 @@ beforeAll(async () => {
     }
     res.setHeader("content-type", "application/json")
     if (req.url === "/host") res.end(JSON.stringify({ host: hostReport(), agent: { version: "test" } }))
-    else if (req.url?.startsWith("/services")) res.end(JSON.stringify({ services, agent: { version: "test" } }))
+    else if (req.url === "/services" || req.url?.startsWith("/services?")) res.end(JSON.stringify({ services, agent: { version: "test" } }))
     else res.writeHead(404).end(JSON.stringify({ error: "not_found", message: "nope" }))
   })
   await new Promise<void>((resolve) => agent.listen(0, "127.0.0.1", resolve))
