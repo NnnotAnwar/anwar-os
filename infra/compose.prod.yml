@@ -143,6 +143,10 @@ services:
       # and the bearer token both sides share. Empty = "Shiftella isn't connected".
       SHIFTELLA_USAGE_URL: ${SHIFTELLA_USAGE_URL:-}
       SHIFTELLA_USAGE_TOKEN: ${SHIFTELLA_USAGE_TOKEN:-}
+      # Prague departures (Transport, /app/transport, osbot /bus) from Golemio's
+      # PID API. Web only. Empty = departures off. Outbound HTTPS to
+      # api.golemio.cz. docs/DEPLOY.md §23, "Prague departures".
+      GOLEMIO_API_KEY: ${GOLEMIO_API_KEY:-}
     expose:
       - "3000"
     networks:

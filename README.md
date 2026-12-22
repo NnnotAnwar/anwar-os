@@ -72,6 +72,7 @@ Everything private stays private; what's public is chosen item by item.
 | Calendar | Events, recurrence, reminders and an ICS feed; subscribe to other calendars by ICS link (Shiftella shifts become Work events, kept in sync every 15 min, read-only here); overdue tasks show on today, and birthdays from People as all-day items (not in the ICS feed) |
 | Budget | Accounts, categories, monthly limits per category, plans, goals, subscriptions and recurring payments; a money-flow (Sankey) chart from income to spending |
 | Weather | Now, the rest of today by the hour and the next days (Open-Meteo, cached) for a chosen place; a Today tile and a line in the morning brief |
+| Transport | Prague public transport, live from PID (Golemio): save the stops you use (search by name, tick the platforms going your way, optionally only some lines, a label like "Home → work" and the hours it shows on Today); line badges in metro, tram and bus colours, the destination, "4 min" and the delay, refreshed every 30 s; a Today tile, `/bus` in Telegram and a line in the morning brief. Private only; needs a free Golemio key |
 | Documents | Passports, permits, licences and insurance with expiry reminders; a phone scanner that straightens the card and reads dates and MRZ |
 | People | A private address book for staying in touch: photo, tags, birthday (with age when the year is known), how to reach them, how often you want to talk, notes and gift ideas (link, price, given); **Talked today** with an optional note builds a timeline; birthdays in the next 30 days and who is overdue on top, and birthdays in the Calendar. Never public, never in inline mode |
 | Maintenance | The recurring grown-up chores (car, home, health, money, admin): every N days / weeks / months / years from the last time, a fixed day each year, or once. ✓ Done logs the date, cost, note and a receipt from Files and moves the next date on (with Undo), and can log the cost in Budget; snooze a week or a month, or skip a cycle. Overdue / Due soon (with document expiries and Budget payments shown read-only, linked to their modules) / Later, by category and the next 12 months. Starter templates for Czech chores (insurance, STK and emissions, the e-vignette, boiler service, smoke detectors, the tax return, the dentist), added only when you tap Add. Telegram reminders before each is due and on the day, with ✓ Done and ⏰ Snooze |
@@ -120,7 +121,9 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
   checklist at 22:20, ticked off in Telegram and reset each day (`/closing`); birthdays from
   People 3 days ahead and on the day at 10:00 with the gift ideas, a Saturday "time to catch
   up" card with 💬 Talked today buttons, a birthday line in the brief, and `/people Anna` for
-  someone's birthday, contacts and gift ideas; the evening
+  someone's birthday, contacts and gift ideas; `/bus` (or `/tram`) with the next departures
+  from the saved Prague stops (a button per stop, 🔄 Refresh) or `/bus Anděl` for any stop,
+  and the first stop's next departures in the brief; the evening
   before a trip (18:00) a card with the packing progress, the first thing on the plan and any
   document warning, and during a trip its day ("Day 3 of 8") and today's plan in the morning
   brief. Talks to

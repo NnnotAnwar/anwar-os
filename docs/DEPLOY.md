@@ -1358,3 +1358,36 @@ dig +short TXT anwar-os.com | grep -i spf
 To switch it off: delete the routing rule (mail to `inbox@` bounces) or unset
 `INBOUND_EMAIL_SECRET` on web (the Worker gets 404 and the mail is retried, then
 bounced).
+
+## 24. Prague departures (Golemio)
+
+**Transport** (`/app/transport`, a Today tile, osbot's `/bus` and a line in the morning
+brief) shows the next trams, buses, metros and trains from the saved PID stops, live.
+The data comes from Golemio, Prague's open-data platform (`/v2/pid/departureboards` and
+`/v2/gtfs/stops`). Web fetches it server-side with the key, caches each board for 25 s
+(the last good one is kept up to 3 minutes if Golemio is down, 4 s timeout) and the stop
+list for a day; the browser and osbot never see the key. Without it Transport says
+"Departures are off", the Today tile hides and `/bus` says to add the key.
+
+1. Get a key (free):
+   1. Open <https://api.golemio.cz/api-keys> and **sign up** (name, email, password).
+   2. Confirm the email Golemio sends, then sign in there.
+   3. In the dashboard, **generate an API key** and copy it (a long token; it is sent as
+      the `X-Access-Token` header).
+2. On the server:
+   ```sh
+   nano /opt/anwar-os/repo/infra/.env
+   # GOLEMIO_API_KEY=<the token>
+   dc up -d web
+   ```
+   osbot needs nothing new (it must run a build with `/bus`).
+3. Check: **Transport** → Add a stop → search "Malostranská" → tick the platforms going
+   your way → Add stop: the board shows departures with line badges and delays. Then
+   `/bus` in osbot. "Departures from here are unavailable right now" on a board means
+   the key is wrong or Golemio is down (web's log has `transport: board unavailable`
+   with the reason, e.g. "Golemio refused the key").
+
+For development without a key, `GOLEMIO_FIXTURE=1` in the shell running `next dev` serves
+made-up stops (Malostranská, Anděl, Bílá Hora, two Nádraží) and moving departures from
+`src/modules/transport/lib/fixture.ts`. It is ignored when `NODE_ENV=production`.
+Migrations `transport` and `transport_rls` add `transport_stops` (owner-only RLS).
