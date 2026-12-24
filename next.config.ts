@@ -89,6 +89,9 @@ const nextConfig: NextConfig = {
       })),
     )
   },
+  // `next build` always starts clean: on a cache from an earlier commit,
+  // Turbopack kept the old globals.css (Next 16.4.5), so new styles were missing.
+  experimental: { turbopackFileSystemCacheForBuild: false },
   turbopack: {
     rules: {
       "*.css": {
