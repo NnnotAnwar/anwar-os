@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { runTurn, FALLBACK_BETA, type EngineStore, type EngineTools, type Pending, type TurnStart } from "./engine"
+import { runTurn, FALLBACK_BETA, THINKING_BINDING_BETA, type EngineStore, type EngineTools, type Pending, type TurnStart } from "./engine"
 import type { ToolInfo } from "./lib/catalog"
 import type { Block, StoredMessage } from "./lib/history"
 import type { ChatEvent } from "./lib/protocol"
@@ -124,11 +124,37 @@ describe("runTurn", () => {
       model: "claude-sonnet-5-5",
       system: [{ type: "text", text: "SYSTEM", cache_control: { type: "ephemeral" } }],
       output_config: { effort: "low" },
-      betas: [FALLBACK_BETA],
+      betas: [FALLBACK_BETA, THINKING_BINDING_BETA],
       fallbacks: "default",
     })
     expect((req.messages as { content: Block[] }[])[0]!.content.at(-1)).toMatchObject({ cache_control: { type: "ephemeral" } })
     expect(r.mem.store.usage).toHaveBeenCalledOnce()
+  })
+
+  it("goes on with a chat whose thinking was signed under an older tool list", async () => {
+    // A deploy that adds a tool invalidates stored thinking: the API refuses the
+    // whole request (400) unless every request asks it to drop those blocks.
+    const old = { type: "thinking", thinking: "", signature: "signed-before-the-deploy" } as Block
+    const history: StoredMessage[] = [
+      { id: "h1", kind: "user", content: [{ type: "text", text: "hi" }], meta: {} },
+      { id: "h2", kind: "assistant", content: [old, { type: "text", text: "Hello" }], meta: {} },
+    ]
+    const r = await turn({
+      start: say("what's due?"),
+      history,
+      steps: [
+        { content: [{ type: "tool_use", id: "t1", name: "tasks_search", input: { query: "rent" } }], stop_reason: "tool_use" },
+        { content: [{ type: "text", text: "Nothing." }], stop_reason: "end_turn" },
+      ],
+    })
+    expect(r.outcome).toBe("done")
+    expect(r.requests).toHaveLength(2)
+    for (const req of r.requests) {
+      expect(req).toMatchObject({ thinking: { type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } } })
+      expect(req.betas).toContain(THINKING_BINDING_BETA)
+      // The stored blocks still go back unchanged; the API decides which ones no longer fit.
+      expect((req.messages as { content: Block[] }[])[1]!.content[0]).toEqual(old)
+    }
   })
 
   it("runs read tools at once and continues the loop with their results", async () => {

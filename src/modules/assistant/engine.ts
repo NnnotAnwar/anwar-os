@@ -28,6 +28,16 @@ import type { ChatEvent, ConfirmCard, ToolChip } from "./lib/protocol"
 // step never runs its tools; stored content is replayed unchanged.
 
 export const FALLBACK_BETA = "server-side-fallback-2026-07-01"
+/**
+ * Lets a request say what happens to replayed thinking that no longer fits. A
+ * thinking block is signed for the system prompt, the tool list and the messages
+ * before it, and a stored chat outlives those: a deploy that adds or changes any
+ * module action changes the tools, and a Telegram photo is replaced by a note.
+ * By default the API then refuses the whole request (400), on every later turn,
+ * so the chat is stuck. "drop_block" leaves out only the stale thinking; the
+ * words, tool calls and results all stay.
+ */
+export const THINKING_BINDING_BETA = "thinking-binding-controls-2026-08-01"
 /** Model requests per turn (each tool round trip is one). */
 export const MAX_STEPS = 8
 /** Characters of one tool result sent back to Claude. */
@@ -178,8 +188,9 @@ export async function runTurn(o: TurnOptions): Promise<TurnOutcome> {
           system: [{ type: "text", text: o.system, cache_control: { type: "ephemeral" } }],
           tools: tools.definitions,
           messages: apiMessages(history),
+          thinking: { type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } },
           output_config: { effort: o.effort },
-          betas: [FALLBACK_BETA],
+          betas: [FALLBACK_BETA, THINKING_BINDING_BETA],
           fallbacks: "default",
         },
         { signal: o.signal },

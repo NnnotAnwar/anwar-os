@@ -5,7 +5,8 @@ import type { ToolChip, UiItem } from "./protocol"
 //
 // The conversation is replayed append-only and byte-stable: content blocks go
 // back exactly as the API returned them (thinking blocks and signatures too),
-// so the prompt cache and preserved thinking stay valid. Two request-time
+// so the prompt cache and preserved thinking stay valid (thinking that a deploy's
+// new tool list made stale is dropped by the API: engine.ts). Two request-time
 // adjustments never touch stored data: the fallback echo rule and one cache
 // breakpoint on the newest block.
 
