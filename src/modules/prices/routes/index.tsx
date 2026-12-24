@@ -55,7 +55,7 @@ async function Prices({ searchParams }: Pick<PageProps<"/app/prices">, "searchPa
         <div className="grid grid-cols-1 gap-5">
           {watching.length > 0 && (
             <Section id="watching" title="Watching" count={watching.length}>
-              <ul className="grid grid-cols-1 gap-2">
+              <ul className="motion-list grid grid-cols-1 gap-2">
                 {watching.map((w) => (
                   <WatchRow key={w.id} watch={w} />
                 ))}
@@ -68,7 +68,7 @@ async function Prices({ searchParams }: Pick<PageProps<"/app/prices">, "searchPa
                 These shops block automated requests or don&apos;t publish a machine-readable price. They&apos;re still tried now and then; open them to
                 check by hand.
               </p>
-              <ul className="grid grid-cols-1 gap-2">
+              <ul className="motion-list grid grid-cols-1 gap-2">
                 {manual.map((w) => (
                   <WatchRow key={w.id} watch={w} />
                 ))}
@@ -80,7 +80,7 @@ async function Prices({ searchParams }: Pick<PageProps<"/app/prices">, "searchPa
               <summary className="text-eyebrow flex min-h-11 cursor-pointer list-none items-center gap-2 text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-8">
                 Stopped <span className="tabular-nums">{stopped.length}</span>
               </summary>
-              <ul className="mt-2 grid gap-2">
+              <ul className="motion-list mt-2 grid gap-2">
                 {stopped.map((w) => (
                   <WatchRow key={w.id} watch={w} />
                 ))}

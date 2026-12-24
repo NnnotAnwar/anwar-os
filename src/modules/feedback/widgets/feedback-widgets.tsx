@@ -44,7 +44,7 @@ export async function NewFeedback({ ctx }: { ctx: ViewerContext }) {
         <span className="text-metric text-text-accent">{counts.new}</span>
         <span className="text-meta text-muted-foreground">{counts.new === 1 ? "new message" : "new messages"}</span>
       </NextLink>
-      <ul className="grid grid-cols-[minmax(0,1fr)] gap-0.5">
+      <ul className="motion-list grid grid-cols-[minmax(0,1fr)] gap-0.5">
         {items.map((item) => (
           <li key={item.id}>
             <NextLink href={`/app/feedback/${item.id}`} className={rowClass}>

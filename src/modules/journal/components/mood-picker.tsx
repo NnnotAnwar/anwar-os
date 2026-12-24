@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, type KeyboardEvent } from "react"
+import { useRef, useState, type KeyboardEvent } from "react"
 import { cn } from "@/lib/utils"
 import { MOODS, type Mood } from "../schema"
 
@@ -22,6 +22,12 @@ export function MoodPicker({
   className?: string
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([])
+  // Only a face picked just now pops, not the one saved earlier.
+  const [picked, setPicked] = useState<Mood | null>(null)
+  const pick = (mood: Mood | null) => {
+    setPicked(mood)
+    onChange(mood)
+  }
   // Tab lands on the picked face, or the first one.
   const focusIndex = value ? value - 1 : 0
 
@@ -31,7 +37,7 @@ export function MoodPicker({
     event.preventDefault()
     const next = (index + step + MOODS.length) % MOODS.length
     refs.current[next]?.focus()
-    onChange(MOODS[next]!.value)
+    pick(MOODS[next]!.value)
   }
 
   return (
@@ -51,10 +57,10 @@ export function MoodPicker({
             title={mood.label}
             tabIndex={i === focusIndex ? 0 : -1}
             disabled={disabled}
-            onClick={() => onChange(checked ? null : mood.value)}
+            onClick={() => pick(checked ? null : mood.value)}
             onKeyDown={(e) => onKeyDown(e, i)}
             className={cn(
-              "grid size-11 place-items-center rounded-lg text-2xl leading-none outline-none transition-[background-color,box-shadow,filter,opacity] duration-150",
+              "grid size-11 place-items-center rounded-lg text-2xl leading-none outline-none transition-[background-color,box-shadow,filter,opacity]",
               "focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50",
               checked
                 ? "bg-accent-500/15 ring-2 ring-accent-500 dark:bg-accent-400/20 dark:ring-accent-400"
@@ -63,7 +69,7 @@ export function MoodPicker({
                   : "opacity-55 grayscale-[60%] hover:bg-muted hover:opacity-100 hover:grayscale-0",
             )}
           >
-            <span aria-hidden key={checked ? "on" : "off"} className={cn(checked && "animate-pop")}>
+            <span aria-hidden key={checked ? "on" : "off"} className={cn(checked && picked === mood.value && "animate-pop")}>
               {mood.emoji}
             </span>
           </button>

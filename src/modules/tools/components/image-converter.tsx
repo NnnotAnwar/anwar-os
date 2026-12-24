@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type DragEvent } from "react"
 import { Download, ImageSquare, Loader2Icon, ShareIos, Upload, X } from "@/components/icons"
+import { Fill } from "@/components/motion"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
@@ -478,10 +479,7 @@ export function ImageConverter() {
                   aria-valuenow={finished}
                   className="h-1.5 overflow-hidden rounded-full bg-muted"
                 >
-                  <div
-                    className="h-full rounded-full bg-accent-500 transition-[width] duration-300"
-                    style={{ width: `${(finished / items.length) * 100}%` }}
-                  />
+                  <Fill percent={(finished / items.length) * 100} className="bg-accent-500" />
                 </div>
               )}
               {stale && (

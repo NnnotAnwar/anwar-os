@@ -143,7 +143,7 @@ function Overview({ health, clock, answered }: { health: ShiftellaHealth; clock:
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       {rows.some((r) => r.state === "stale") && (
-        <p role="status" className="text-meta rounded-xl bg-warning-surface px-4 py-3 text-warning-text">
+        <p role="status" className="arrive text-meta rounded-xl bg-warning-surface px-4 py-3 text-warning-text">
           {answered ? "The last checks are too old to go by." : "Shiftella didn't answer just now; what's below is from before."}{" "}
           The monitor runs on Shiftella&apos;s Supabase and can&apos;t report Supabase itself being down.
         </p>
@@ -274,7 +274,7 @@ function Incidents({ incidents, clock }: { incidents: Incident[]; clock: ViewClo
       {incidents.length === 0 ? (
         <p className="text-meta text-muted-foreground">None recorded in the last {HEALTH_DAYS} days.</p>
       ) : (
-        <ul className="divide-y divide-hairline">
+        <ul className="motion-list divide-y divide-hairline">
           {shown.map((i, n) => (
             <li key={`${i.target}-${i.startedAt}-${n}`} className="grid gap-0.5 py-2 first:pt-0 last:pb-0">
               <p className="text-body flex flex-wrap items-baseline justify-between gap-x-3">
@@ -336,7 +336,7 @@ function Errors({ errors, clock }: { errors: ShiftellaHealth["errors"]; clock: V
   return (
     <Card title="App errors" hint={`${num(today)} today · ${num(total)} in ${HEALTH_DAYS} days`}>
       <DailyBars daily={daily} height="h-24" noun={["error", "errors"]} zone="Prague" />
-      <ul className="divide-y divide-hairline" aria-label="Errors by cause, latest first">
+      <ul className="motion-list divide-y divide-hairline" aria-label="Errors by cause, latest first">
         {shown.map((g, n) => (
           <ErrorRow key={`${g.fingerprint}-${g.kind}-${g.name}-${n}`} group={g} clock={clock} />
         ))}

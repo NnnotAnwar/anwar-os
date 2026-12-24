@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from "react"
 import { CheckCircle, InfoIcon, TriangleAlertIcon } from "@/components/icons"
+import { Fill } from "@/components/motion"
 import { cn } from "@/lib/utils"
 import { formatDay, type Deadline } from "../lib/deadlines"
 import type { Verdict } from "../lib/path"
@@ -46,7 +47,7 @@ export function Meter({ value, max, label }: { value: number; max: number; label
   const percent = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0
   return (
     <div className="h-1.5 overflow-hidden rounded-full bg-track" role="progressbar" aria-label={label} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
-      <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${percent}%` }} />
+      <Fill percent={percent} />
     </div>
   )
 }

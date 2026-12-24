@@ -84,7 +84,7 @@ export function LiveBoards({ initial, scope }: { initial: Boards; scope: "today"
 
   if (page && boards.length === 0) return null
   return (
-    <ul className={cn("grid", page ? "gap-3" : "gap-4")}>
+    <ul className={cn("motion-list grid", page ? "gap-3" : "gap-4")}>
       {boards.map((board, index) => {
         const saved = page && board.id ? data.stops.find((s) => s.id === board.id) : undefined
         return (
@@ -137,7 +137,7 @@ function BoardView({ board, now, timeZone, scope, children }: { board: StopBoard
       ) : departures.length === 0 ? (
         <p className="text-meta text-muted-foreground">Nothing leaves in the next two hours.</p>
       ) : (
-        <ol className="grid" aria-label={`Next departures from ${board.title}`}>
+        <ol className="motion-list grid" aria-label={`Next departures from ${board.title}`}>
           {departures.map((d) => (
             <DepartureRow key={`${d.trip}-${d.stopId}`} d={d} now={now} timeZone={timeZone} page={page} platforms={platforms} />
           ))}

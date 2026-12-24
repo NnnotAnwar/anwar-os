@@ -95,11 +95,11 @@ export function TaskRow(props: TaskRowProps) {
     if (!s || s.axis !== "x") return
     const el = contentRef.current
     if (el) {
-      el.style.transition = "transform 260ms var(--ease-out)"
+      el.style.transition = "transform var(--duration-move) var(--ease-sheet)"
       el.style.transform = ""
     }
     setArmed(false)
-    setTimeout(() => setReveal(null), 260)
+    setTimeout(() => setReveal(null), 320)
     if (s.dx >= SWIPE_COMMIT) props.onToggle()
     else if (s.dx <= -SWIPE_COMMIT) props.onSchedule()
   }
@@ -107,7 +107,7 @@ export function TaskRow(props: TaskRowProps) {
   return (
     <div
       className={cn(
-        "grid transition-[grid-template-rows,opacity] duration-200 ease-out",
+        "grid transition-[grid-template-rows,opacity] duration-(--duration-enter)",
         state === "leaving" ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]",
       )}
       style={props.style}
@@ -175,8 +175,8 @@ export function TaskRow(props: TaskRowProps) {
               ) : (
                 <p
                   className={cn(
-                    "text-body flex min-w-0 items-baseline gap-1.5 transition-colors duration-200",
-                    checked && "text-muted-foreground line-through decoration-muted-foreground/50",
+                    "text-body flex min-w-0 items-baseline gap-1.5 transition-colors duration-(--duration-enter)",
+                    checked && "text-muted-foreground",
                   )}
                   onDoubleClick={(e) => {
                     e.stopPropagation()
@@ -184,7 +184,11 @@ export function TaskRow(props: TaskRowProps) {
                   }}
                 >
                   <PriorityMark priority={task.priority} />
-                  <span className="min-w-0 break-words">{task.title}</span>
+                  <span className="min-w-0 break-words">
+                    <span className="strike" data-struck={checked || undefined}>
+                      {task.title}
+                    </span>
+                  </span>
                 </p>
               )}
               <Meta

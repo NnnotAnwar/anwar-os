@@ -2,9 +2,10 @@ import { Suspense } from "react"
 import NextLink from "next/link"
 import { ChartBar, ExternalLink } from "@/components/icons"
 import { EmptyState } from "@/components/list/shortcut-hint"
-import { Page, Reveal, SkeletonExit } from "@/components/motion"
+import { Page, Reveal, SkeletonExit, Fill } from "@/components/motion"
 import { PageHeader } from "@/components/shell/page-header"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Rolling } from "@/components/motion/rolling"
 import { cn } from "@/lib/utils"
 import { actions } from "../actions"
 import { AnalyticsNav } from "../components/analytics-nav"
@@ -102,7 +103,9 @@ function Overview({ stats }: { stats: SiteStats }) {
               Views, last {stats.days} days
             </h2>
             <p className="flex items-baseline gap-2">
-              <span className="text-metric tabular-nums">{stats.total.toLocaleString("en")}</span>
+              <span className="text-metric tabular-nums">
+                <Rolling value={stats.total.toLocaleString("en")} />
+              </span>
               {delta !== null && (
                 <span className={cn("text-meta tabular-nums", delta >= 0 ? "text-text-accent" : "text-muted-foreground")}>
                   {delta > 0 ? "+" : ""}
@@ -151,7 +154,7 @@ function Overview({ stats }: { stats: SiteStats }) {
                     </span>
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-track" aria-hidden>
-                    <div className="h-full rounded-full bg-accent-500/80" style={{ width: `${share}%` }} />
+                    <Fill percent={share} className="bg-accent-500/80" />
                   </div>
                 </li>
               )
@@ -188,7 +191,9 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="grid gap-0.5">
       <p className="text-caption text-muted-foreground">{label}</p>
-      <p className="text-body-strong tabular-nums">{value}</p>
+      <p className="text-body-strong tabular-nums">
+        <Rolling value={value} />
+      </p>
     </div>
   )
 }

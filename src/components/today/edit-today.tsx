@@ -129,15 +129,16 @@ function Editor({ items, defaultOrder, onDone }: { items: EditableWidget[]; defa
   }
 
   function dragTo(key: string, y: number) {
-    const row = listRef.current?.querySelector<HTMLElement>(`[data-row="${CSS.escape(key)}"]`)
-    if (!row?.parentElement) return
+    const list = listRef.current
+    const row = list?.querySelector<HTMLElement>(`[data-row="${CSS.escape(key)}"]`)
+    if (!list || !row) return
     const at = orderRef.current.indexOf(key)
     // Wait for the list to catch up with the last move before judging the next one.
-    if ([...row.parentElement.children].indexOf(row) !== at) return
+    if ([...list.children].indexOf(row) !== at) return
     const middle = (el: Element | null) => {
       if (!el) return null
-      const rect = el.getBoundingClientRect()
-      return rect.top + rect.height / 2
+      // Where the row belongs, not where it is: rows are still sliding from the last swap.
+      return list.getBoundingClientRect().top + (el as HTMLElement).offsetTop - list.offsetTop + (el as HTMLElement).offsetHeight / 2
     }
     const below = middle(row.nextElementSibling)
     const above = middle(row.previousElementSibling)
@@ -183,7 +184,7 @@ function Editor({ items, defaultOrder, onDone }: { items: EditableWidget[]; defa
       <p id="edit-today-keys" className="sr-only">
         Use the arrow keys on a handle to move a widget, Home and End to send it to the top or bottom.
       </p>
-      <ol ref={listRef} aria-label="Today widgets" className="grid gap-1.5">
+      <ol ref={listRef} aria-label="Today widgets" className="motion-list grid gap-1.5">
         {order.map((key, index) => {
           const w = byKey.get(key)!
           const visible = !hidden.has(key)
@@ -256,7 +257,7 @@ function Editor({ items, defaultOrder, onDone }: { items: EditableWidget[]; defa
                 />
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute left-0.5 size-4 rounded-full bg-white shadow-sm transition-transform duration-200 ease-(--ease-out) peer-checked:translate-x-4 max-md:size-6 max-md:peer-checked:translate-x-5"
+                  className="pointer-events-none absolute left-0.5 size-4 rounded-full bg-white shadow-sm switch-knob peer-checked:translate-x-4 max-md:size-6 max-md:peer-checked:translate-x-5"
                 />
               </label>
             </li>

@@ -347,7 +347,7 @@ function HistoryCard({ item, budget }: { item: ItemDetail; budget: boolean }) {
       {entries.length === 0 ? (
         <p className="text-meta text-muted-foreground">Nothing yet. Tap Done when it&apos;s done: the date, cost and receipt land here.</p>
       ) : (
-        <ul className="grid divide-y divide-hairline">
+        <ul className="motion-list grid divide-y divide-hairline">
           {entries.map((entry) => (
             <li key={entry.id} className="grid gap-1 py-2.5 first:pt-0 last:pb-0">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">

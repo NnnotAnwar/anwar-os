@@ -5,6 +5,7 @@ import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog
 import { cn } from "@/lib/utils"
 
 import { Button } from "@/components/ui/button"
+import { DialogOpenContext, useDialogBody, useDialogOpenState } from "@/components/ui/dialog"
 import { Loader2Icon } from "@/components/icons"
 
 /** True while the confirmed action runs: the dialog stays put and shows it. */
@@ -20,6 +21,7 @@ function AlertDialog({
   open,
   defaultOpen = false,
   onOpenChange,
+  onOpenChangeComplete,
   ...props
 }: AlertDialogPrimitive.Root.Props & { busy?: boolean }) {
   const [innerOpen, setInnerOpen] = React.useState(defaultOpen)
@@ -28,18 +30,25 @@ function AlertDialog({
   // would come back open on Back. Hiding runs effect cleanups, so close it
   // then. (A controlled dialog's owner decides for itself.)
   React.useEffect(() => () => setInnerOpen(false), [])
+  const [state, forget] = useDialogOpenState(open ?? innerOpen)
   return (
     <BusyContext.Provider value={busy}>
-      <AlertDialogPrimitive.Root
-        data-slot="alert-dialog"
-        open={open ?? innerOpen}
-        onOpenChange={(next, details) => {
-          if (busy && !next) return details.cancel()
-          setInnerOpen(next)
-          onOpenChange?.(next, details)
-        }}
-        {...props}
-      />
+      <DialogOpenContext.Provider value={state}>
+        <AlertDialogPrimitive.Root
+          data-slot="alert-dialog"
+          open={open ?? innerOpen}
+          onOpenChange={(next, details) => {
+            if (busy && !next) return details.cancel()
+            setInnerOpen(next)
+            onOpenChange?.(next, details)
+          }}
+          onOpenChangeComplete={(next) => {
+            if (!next) forget()
+            onOpenChangeComplete?.(next)
+          }}
+          {...props}
+        />
+      </DialogOpenContext.Provider>
     </BusyContext.Provider>
   )
 }
@@ -64,7 +73,7 @@ function AlertDialogOverlay({
     <AlertDialogPrimitive.Backdrop
       data-slot="alert-dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "motion-backdrop fixed inset-0 isolate z-50 bg-black/10 supports-backdrop-filter:backdrop-blur-xs",
         className
       )}
       {...props}
@@ -75,10 +84,12 @@ function AlertDialogOverlay({
 function AlertDialogContent({
   className,
   size = "default",
+  children,
   ...props
 }: AlertDialogPrimitive.Popup.Props & {
   size?: "default" | "sm"
 }) {
+  const body = useDialogBody(children)
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
@@ -86,11 +97,13 @@ function AlertDialogContent({
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(
-          "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none max-w-[calc(100%-2rem)] data-[size=default]:max-w-sm data-[size=sm]:max-w-xs data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "group/alert-dialog-content motion-dialog fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-popover-foreground ring-1 ring-foreground/10 outline-none max-w-[calc(100%-2rem)] data-[size=default]:max-w-sm data-[size=sm]:max-w-xs",
           className
         )}
         {...props}
-      />
+      >
+        {body}
+      </AlertDialogPrimitive.Popup>
     </AlertDialogPortal>
   )
 }

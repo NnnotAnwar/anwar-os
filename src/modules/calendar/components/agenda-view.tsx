@@ -48,7 +48,7 @@ export function AgendaView({
   }
 
   return (
-    <ol className="glass divide-y divide-hairline overflow-hidden rounded-xl">
+    <ol className="motion-list glass divide-y divide-hairline overflow-hidden rounded-xl">
       {list.map(({ date, iso, events, tasks }) => {
         const isToday = iso === todayIso
         const label = utcMidnight(date)
@@ -62,7 +62,7 @@ export function AgendaView({
               </span>
               <span className="text-body-strong tabular-nums">{formatDayMonth(label, locale, "UTC")}</span>
             </div>
-            <ul className="grid gap-0.5">
+            <ul className="motion-list grid gap-0.5">
               {events.map((o, i) => (
                 <li key={o.key}>
                   {i === insertAt && <NowLine />}

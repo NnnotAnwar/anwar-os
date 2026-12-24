@@ -114,7 +114,7 @@ function Section({ id, title, count, children }: { id: string; title: string; co
 function List({ parcels, today, empty }: { parcels: Parcel[]; today: string; empty: string }) {
   if (!parcels.length) return <p className="text-meta text-muted-foreground">{empty}</p>
   return (
-    <ul className="grid grid-cols-1 gap-2">
+    <ul className="motion-list grid grid-cols-1 gap-2">
       {parcels.map((p) => (
         <ParcelRow key={p.id} parcel={p} today={today} />
       ))}

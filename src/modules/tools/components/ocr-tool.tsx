@@ -4,6 +4,7 @@ import { useEffect, useId, useReducer, useRef, useState, useSyncExternalStore, t
 import { toast } from "sonner"
 import { Toggle } from "@/components/editor-fields"
 import { Camera, Copy, Download, Loader2Icon, Plus, Refresh, RotateCcw, TextT, Upload } from "@/components/icons"
+import { Fill } from "@/components/motion"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
@@ -585,12 +586,9 @@ export function OcrTool() {
               aria-valuenow={Math.round(run.progress.progress * 100)}
               className="h-1.5 overflow-hidden rounded-full bg-muted"
             >
-              <div
-                className={cn(
-                  "h-full rounded-full transition-[width] duration-300",
-                  run.progress.stage === "reading" ? "bg-accent-500" : "bg-muted-foreground/40",
-                )}
-                style={{ width: `${Math.max(4, run.progress.progress * 100)}%` }}
+              <Fill
+                percent={Math.max(4, run.progress.progress * 100)}
+                className={run.progress.stage === "reading" ? "bg-accent-500" : "bg-muted-foreground/40"}
               />
             </div>
           )}

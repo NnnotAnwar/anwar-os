@@ -351,7 +351,7 @@ export function WeekView({
                             aria-hidden
                             onPointerDown={(e) => startDrag(e, p, dayIndex, "resize")}
                             className={cn(
-                              "absolute inset-x-0 bottom-0 h-2 cursor-ns-resize opacity-0 transition-opacity duration-150 group-hover:opacity-100 pointer-coarse:h-3",
+                              "absolute inset-x-0 bottom-0 h-2 cursor-ns-resize opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:h-3",
                               selectedKey === o.key && "pointer-coarse:opacity-100",
                             )}
                           >

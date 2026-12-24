@@ -23,7 +23,7 @@ export async function PersonLoans({ personId }: { personId: string }) {
         <span className="text-meta text-muted-foreground tabular-nums">{open.length}</span>
       </h2>
       {balances.length > 0 && (
-        <ul className="grid gap-0.5">
+        <ul className="motion-list grid gap-0.5">
           {balances.map((b) => (
             <li key={b.currency} className="text-body-strong tabular-nums">
               {balanceSentence(b)}
@@ -31,7 +31,7 @@ export async function PersonLoans({ personId }: { personId: string }) {
           ))}
         </ul>
       )}
-      <ul className="grid gap-2">
+      <ul className="motion-list grid gap-2">
         {open.map((loan) => (
           <LoanRow key={loan.id} loan={loan} showWho={false} />
         ))}

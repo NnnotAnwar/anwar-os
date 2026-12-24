@@ -18,7 +18,7 @@ export function StaleBanner() {
     <div
       role="status"
       data-stale-banner
-      className="glass sticky top-[calc(4rem+env(safe-area-inset-top))] z-20 mb-4 flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 md:top-3 md:mb-6"
+      className="arrive glass sticky top-[calc(4rem+env(safe-area-inset-top))] z-20 mb-4 flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 md:top-3 md:mb-6"
     >
       <p className="text-meta min-w-0 flex-1">anwar.os was updated. Reload to save changes.</p>
       <Button size="lg" className="max-md:h-11" onClick={() => location.reload()}>

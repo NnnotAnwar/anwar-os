@@ -167,7 +167,11 @@ async function WidgetBody({
   ctx: ViewerContext
 }) {
   const Widget = await load()
-  return <Widget ctx={ctx} />
+  return (
+    <div className="arrive grid content-start gap-3">
+      <Widget ctx={ctx} />
+    </div>
+  )
 }
 
 /** Mirrors TodayHeader: the same glass card, padding and gaps, so the page doesn't jump. */

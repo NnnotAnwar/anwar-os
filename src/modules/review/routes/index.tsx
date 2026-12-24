@@ -2,7 +2,7 @@ import { Suspense, type ReactNode } from "react"
 import NextLink from "next/link"
 import { CalendarCheck, ChevronLeft, ChevronRight, FilePdf } from "@/components/icons"
 import { EmptyState } from "@/components/list/shortcut-hint"
-import { Page, Reveal, SkeletonExit } from "@/components/motion"
+import { Page, Reveal, SkeletonExit, Fill } from "@/components/motion"
 import { PageHeader } from "@/components/shell/page-header"
 import { Skeleton } from "@/components/ui/skeleton"
 import { requireViewer } from "@/core/auth"
@@ -193,7 +193,7 @@ function Sections({ report }: { report: MonthlyReport }) {
         {report.subscriptions && (
           <Card title="Subscriptions" href="/app/budget/subscriptions" link="Manage">
             {report.subscriptions.totals.length ? (
-              <ul className="grid gap-2">
+              <ul className="motion-list grid gap-2">
                 {report.subscriptions.totals.map((t) => (
                   <li key={t.currency} className="text-body flex justify-between gap-3">
                     <span>
@@ -211,7 +211,7 @@ function Sections({ report }: { report: MonthlyReport }) {
 
         {(report.tasks || Object.values(report.captured).some((v) => v !== null)) && (
           <Card title="Work" href="/app/tasks" link="Tasks">
-            <ul className="grid gap-2">
+            <ul className="motion-list grid gap-2">
               {report.tasks && (
                 <>
                   <Row label="Tasks done" value={report.tasks.done} extra={<Change current={report.tasks.done} previous={report.tasks.previousDone} />} />
@@ -234,7 +234,7 @@ function Sections({ report }: { report: MonthlyReport }) {
               <Change current={report.site.views} previous={report.site.previousViews} />
             </p>
             {report.site.pages.length > 0 ? (
-              <ul className="grid gap-1.5">
+              <ul className="motion-list grid gap-1.5">
                 {report.site.pages.map((p) => (
                   <li key={p.path} className="text-body flex min-w-0 justify-between gap-3">
                     <span className="truncate">{p.label}</span>
@@ -283,7 +283,7 @@ function JournalCard({ journal }: { journal: NonNullable<MonthlyReport["journal"
         )}
       </p>
       {(journal.best || journal.worst) && (
-        <ul className="grid gap-2">
+        <ul className="motion-list grid gap-2">
           {journal.best && day("Best day", journal.best)}
           {journal.worst && day("Hardest day", journal.worst)}
         </ul>
@@ -322,7 +322,7 @@ function CategoryList({ report }: { report: MonthlyReport }) {
               </span>
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-track" aria-hidden>
-              <div className="h-full rounded-full bg-accent-500/80" style={{ width: `${Math.round((c.amountMinor / top) * 100)}%` }} />
+              <Fill percent={Math.round((c.amountMinor / top) * 100)} className="bg-accent-500/80" />
             </div>
           </li>
         ))}

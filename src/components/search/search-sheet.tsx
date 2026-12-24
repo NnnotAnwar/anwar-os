@@ -8,6 +8,7 @@ import { ArrowRight, History, Loader2Icon, Search, X } from "@/components/icons"
 import { NAV_FORWARD } from "@/components/motion"
 import type { SearchGroup } from "@/core/search-rank"
 import { cn } from "@/lib/utils"
+import { Skeleton } from "@/components/ui/skeleton"
 import { listenFor, OPEN_SEARCH_EVENT } from "@/components/shell/command-events"
 import { clearRecentSearches, forgetSearch, rememberSearch, useRecentSearches } from "./recent-searches"
 import {
@@ -90,7 +91,7 @@ export function SearchSheet({ modules }: { modules: SearchModule[] }) {
           className={cn(
             "fixed inset-x-0 top-0 z-50 flex h-dvh flex-col bg-background text-foreground outline-none",
             "pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]",
-            "duration-200 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-4 data-closed:animate-out data-closed:fade-out-0",
+            "motion-rise [--rise:24px]",
           )}
         >
           <DialogPrimitive.Title className="sr-only">Search</DialogPrimitive.Title>
@@ -262,8 +263,8 @@ function ResultsSkeleton() {
       {[0, 1, 2].map((i) => (
         <Fragment key={i}>
           <div className="grid gap-1.5">
-            <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
-            <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
+            <Skeleton className="h-4 w-2/3 rounded" />
+            <Skeleton className="h-3 w-1/2 rounded" />
           </div>
         </Fragment>
       ))}

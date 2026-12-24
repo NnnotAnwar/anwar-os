@@ -25,7 +25,7 @@ export function UpcomingSection({ upcoming }: { upcoming: Upcoming }) {
             Birthdays
             <span className="text-meta text-muted-foreground">next 30 days</span>
           </h2>
-          <ul className="grid gap-1">
+          <ul className="motion-list grid gap-1">
             {birthdays.map((person) => {
               const next = person.nextBirthday
               return (
@@ -70,7 +70,7 @@ export function UpcomingSection({ upcoming }: { upcoming: Upcoming }) {
             Time to catch up
             <span className="text-meta text-muted-foreground tabular-nums">{overdue.length}</span>
           </h2>
-          <ul className="grid gap-1">
+          <ul className="motion-list grid gap-1">
             {overdue.map((person) => (
               <li key={person.id} className="flex items-center gap-2">
                 <Link

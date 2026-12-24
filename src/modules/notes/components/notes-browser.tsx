@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { ChevronDown, ChevronRightIcon, FilePlus, FolderOpen, ListChecks, Pin, PinOff, Plus, SearchDuo, Trash2, CheckSquare, Globe } from "@/components/icons"
 import { NAV_FORWARD } from "@/components/motion"
+import { Collapse } from "@/components/motion/presence"
 import { pendingRemovals, usePendingRemovals } from "@/components/list/pending"
 import { RowContextMenu } from "@/components/list/row-menu"
 import { BulkBar, SelectButton, SelectCheck, useSelection, type Selection } from "@/components/list/selection"
@@ -230,11 +231,11 @@ export function NotesBrowser({
               aria-controls="pinned-list"
               className="text-eyebrow relative -mx-1 -my-1.5 flex items-center gap-1 rounded-md px-1 py-1.5 text-muted-foreground outline-none touch-target hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-              <ChevronDown className={cn("size-3 transition-transform duration-200 motion-reduce:transition-none", collapsed && "-rotate-90")} />
+              <ChevronDown className={cn("size-3 transition-transform duration-(--duration-enter)", collapsed && "-rotate-90")} />
               Pinned · {pinned.length}
             </button>
           </h2>
-          {!collapsed && (
+          <Collapse open={!collapsed}>
             <NoteRows
               id="pinned-list"
               notes={pinned}
@@ -248,7 +249,7 @@ export function NotesBrowser({
               openPages={openPages}
               onToggle={toggleOpen}
             />
-          )}
+          </Collapse>
         </section>
       )}
 
@@ -346,7 +347,7 @@ function NoteRows({
   return (
     <ul
       id={id}
-      className={cn("divide-y divide-hairline", depth === 0 ? "glass overflow-hidden rounded-xl" : "border-t border-hairline")}
+      className={cn("motion-list divide-y divide-hairline", depth === 0 ? "glass overflow-hidden rounded-xl" : "border-t border-hairline")}
     >
       {notes.map((note) => {
         const preview = excerpt(note.body, query)
@@ -373,7 +374,7 @@ function NoteRows({
                         aria-label={`${open ? "Hide" : "Show"} ${inside.length} ${inside.length === 1 ? "page" : "pages"} inside “${note.title}”`}
                         className="grid size-8 place-items-center rounded-md text-muted-foreground outline-none hover:bg-secondary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
                       >
-                        <ChevronRightIcon className={cn("size-3.5 transition-transform duration-200 motion-reduce:transition-none", open && "rotate-90")} />
+                        <ChevronRightIcon className={cn("size-3.5 transition-transform duration-(--duration-enter)", open && "rotate-90")} />
                       </button>
                     )}
                   </span>
@@ -442,7 +443,7 @@ function NoteRows({
               </RowContextMenu>
               </div>
             </SwipeRow>
-            {open && (
+            <Collapse open={open}>
               <NoteRows
                 notes={inside}
                 locale={locale}
@@ -456,7 +457,7 @@ function NoteRows({
                 onToggle={onToggle}
                 depth={depth + 1}
               />
-            )}
+            </Collapse>
           </li>
         )
       })}

@@ -1,6 +1,7 @@
 "use client"
 
 import type { ReactNode } from "react"
+import { Fill } from "@/components/motion"
 import { Sheet as SharedSheet } from "@/components/sheet"
 import { cn } from "@/lib/utils"
 import { colorClass } from "../lib/colors"
@@ -111,7 +112,7 @@ export function Bar({ value, className }: { value: number; className?: string })
   const pct = Math.max(0, Math.min(1, value)) * 100
   return (
     <span aria-hidden className="block h-1.5 w-full overflow-hidden rounded-full bg-track">
-      <span className={cn("block h-full rounded-full bg-accent-500", className)} style={{ width: `${pct}%` }} />
+      <Fill percent={pct} className={cn("bg-accent-500", className)} />
     </span>
   )
 }

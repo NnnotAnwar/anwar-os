@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next"
 import { Inter } from "next/font/google"
 import { cookies, headers } from "next/headers"
+import { FieldShake } from "@/components/motion/field-shake"
+import { ListMotion } from "@/components/motion/list-motion"
 import { ThemeProvider } from "@/components/theme/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -71,6 +73,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeProvider initial={theme}>
           <TooltipProvider>
             {children}
+            <ListMotion />
+            <FieldShake />
             {/* Above the home indicator, and above the phone tab bar in the app (--toast-bottom, globals.css). */}
             <Toaster
               position="bottom-center"

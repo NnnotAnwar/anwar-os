@@ -4,6 +4,7 @@ import { useEffect, useOptimistic, useRef, useState, useTransition, type FormEve
 import Link from "next/link"
 import { toast } from "sonner"
 import { Check, ChevronDown, FolderOpen, Plus, Search, Trash2, TriangleAlertIcon, Upload, X } from "@/components/icons"
+import { Fill } from "@/components/motion"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -90,7 +91,7 @@ export function Checklist({
       {shown.length === 0 ? (
         <p className="text-meta text-muted-foreground">No papers on the list. Add the ones you need below.</p>
       ) : (
-        <ul className="grid grid-cols-1 gap-1.5" aria-label="Papers">
+        <ul className="motion-list grid grid-cols-1 gap-1.5" aria-label="Papers">
           {shown.map((item) => (
             <PaperRow
               key={item.id}
@@ -238,7 +239,7 @@ function PaperRow({
           </div>
 
           {item.files.length > 0 && (
-            <ul className="grid grid-cols-1 gap-1" aria-label={`Files of ${item.title}`}>
+            <ul className="motion-list grid grid-cols-1 gap-1" aria-label={`Files of ${item.title}`}>
               {item.files.map((file) => (
                 <li key={file.id} className="flex min-h-11 items-center gap-1 rounded-lg bg-background/60 pr-1">
                   <a
@@ -262,7 +263,7 @@ function PaperRow({
           )}
 
           {uploads.length > 0 && (
-            <ul className="grid grid-cols-1 gap-1.5" aria-live="polite" aria-label="Uploads">
+            <ul className="motion-list grid grid-cols-1 gap-1.5" aria-live="polite" aria-label="Uploads">
               {uploads.map((u) => {
                 const pct = filePercent(u.loaded, u.size)
                 return (
@@ -282,7 +283,7 @@ function PaperRow({
                       <p className="text-caption wrap-anywhere text-destructive">{u.error}</p>
                     ) : (
                       <div className="h-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`Uploading ${u.name}`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-                        <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${pct}%` }} />
+                        <Fill percent={pct} />
                       </div>
                     )}
                   </li>

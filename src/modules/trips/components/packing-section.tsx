@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useTransition, type FormEvent } from "react"
 import { toast } from "sonner"
-import { Backpack, Check, ListChecks, Plus, RotateCcw, Trash2, X } from "@/components/icons"
+import { Backpack, ListChecks, Plus, RotateCcw, Trash2, X } from "@/components/icons"
+import { RoundCheck } from "@/components/motion/feedback"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -119,7 +120,7 @@ export function PackingSection({ tripId, items }: { tripId: string; items: Packi
       )}
 
       {shown.length > 0 && (
-        <ul className="grid gap-0.5" aria-label="Packing list">
+        <ul className="motion-list grid gap-0.5" aria-label="Packing list">
           {shown.map((item) => (
             <li key={item.id} className="flex items-center gap-1 rounded-lg hover:bg-track">
               <button
@@ -129,16 +130,12 @@ export function PackingSection({ tripId, items }: { tripId: string; items: Packi
                 onClick={() => toggle(item)}
                 className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-9"
               >
-                <span
-                  aria-hidden
-                  className={cn(
-                    "flex size-5 shrink-0 items-center justify-center rounded-md border transition-colors",
-                    item.checked ? "border-primary bg-primary text-primary-foreground" : "border-field-border bg-field",
-                  )}
-                >
-                  {item.checked && <Check className="size-3.5" />}
+                <RoundCheck checked={item.checked} className={cn("size-5 rounded-md border", !item.checked && "border-field-border bg-field")} tickClassName="size-3.5" />
+                <span className={cn("text-body min-w-0 flex-1 break-words transition-colors", item.checked && "text-muted-foreground")}>
+                  <span className="strike" data-struck={item.checked || undefined}>
+                    {item.text}
+                  </span>
                 </span>
-                <span className={cn("text-body min-w-0 flex-1 break-words", item.checked && "text-muted-foreground line-through")}>{item.text}</span>
               </button>
               <Button
                 type="button"

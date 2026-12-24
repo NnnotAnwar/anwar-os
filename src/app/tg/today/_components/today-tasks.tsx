@@ -144,7 +144,7 @@ function TaskRows({
   onTomorrow: (task: Task) => void
 }) {
   return (
-    <ul className="glass divide-y divide-border/60 rounded-xl">
+    <ul className="motion-list glass divide-y divide-border/60 rounded-xl">
       {tasks.map((task) => {
         const late = lateLabel(task.dueDate, today)
         return (

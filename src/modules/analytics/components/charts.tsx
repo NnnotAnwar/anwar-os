@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react"
+
 export { formatDay } from "../lib/bars"
 export { DailyBars } from "./daily-bars"
 
@@ -13,12 +15,12 @@ export function RankedList({
   const max = Math.max(1, ...rows.map((r) => r.views))
   return (
     <ol className="grid gap-1">
-      {rows.map((row) => (
+      {rows.map((row, i) => (
         <li key={row.key} className="relative flex min-h-9 items-center gap-3 overflow-hidden rounded-lg px-2.5">
           <span
             aria-hidden
-            className="absolute inset-y-0 left-0 rounded-lg bg-accent-500/12"
-            style={{ width: `${(row.views / max) * 100}%` }}
+            className="chart-row absolute inset-y-0 left-0 rounded-lg bg-accent-500/12"
+            style={{ width: `${(row.views / max) * 100}%`, "--i": i } as CSSProperties}
           />
           <span className="text-body relative min-w-0 flex-1 truncate">
             {row.href ? (

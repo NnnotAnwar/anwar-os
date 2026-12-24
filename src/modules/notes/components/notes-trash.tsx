@@ -119,7 +119,7 @@ export function NotesTrash({ notes, locale, now }: { notes: TrashedNote[]; local
           </AlertDialogContent>
         </AlertDialog>
       </div>
-      <ul className="glass divide-y divide-hairline overflow-hidden rounded-xl">
+      <ul className="motion-list glass divide-y divide-hairline overflow-hidden rounded-xl">
         {shown.map((note) => (
           <li key={note.id} className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5">
             <span className="grid min-w-0 flex-1 gap-0.5">

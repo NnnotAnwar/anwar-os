@@ -94,7 +94,7 @@ function Hours({ w }: { w: WeatherToday }) {
               <ConditionIcon icon={c.icon} label={c.label} className="size-5" />
               <span className="text-small tabular-nums">{degrees(h.temp)}</span>
               <span className="grid h-8 w-1.5 items-end overflow-hidden rounded-full bg-track" aria-hidden>
-                <span className={cn("block w-full rounded-full", chance >= LIKELY_PERCENT ? "bg-sky-500 dark:bg-sky-400" : "bg-sky-500/40 dark:bg-sky-400/40")} style={{ height: `${chance}%` }} />
+                <span className={cn("chart-bar block w-full rounded-full", chance >= LIKELY_PERCENT ? "bg-sky-500 dark:bg-sky-400" : "bg-sky-500/40 dark:bg-sky-400/40")} style={{ height: `${chance}%` }} />
               </span>
               <span className={cn("text-caption tabular-nums", chance >= LIKELY_PERCENT ? "text-sky-700 dark:text-sky-300" : "text-muted-foreground")}>
                 <span className="sr-only">Chance of rain </span>

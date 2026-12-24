@@ -1,4 +1,5 @@
-import { ViewTransition, type ReactNode } from "react"
+import { ViewTransition, type CSSProperties, type ReactNode } from "react"
+import { cn } from "@/lib/utils"
 
 /**
  * Motion vocabulary for anwar.os (React 19.3 <ViewTransition> + the browser's
@@ -11,7 +12,17 @@ import { ViewTransition, type ReactNode } from "react"
  * Wrap each page's content in <Page> (in page.tsx, not a layout: layouts persist
  * and never enter or exit). Wrap streamed content in <Reveal> and its skeleton
  * in <SkeletonExit> so the placeholder hands over instead of popping.
- * CSS lives in globals.css ("Motion"). Reduced motion turns it all off.
+ *
+ * Inside a page:
+ *   motion-list (class)     rows arrive, leave and change places   ./list-motion
+ *   arrive (class)          one block fading up as it streams in   ./list-motion
+ *   <Presence>, <Collapse>  things React shows and hides           ./presence
+ *   <RoundCheck>, <Swap>    a box just ticked, a value just changed ./feedback
+ *   <Rolling>               a key figure whose digits roll         ./rolling
+ *   <Fill>                  meters and progress bars
+ *
+ * Durations, curves and the rest of the CSS live in globals.css ("Motion").
+ * Reduced motion turns it all off.
  */
 export const NAV_FORWARD = ["nav-forward"]
 export const NAV_BACK = ["nav-back"]
@@ -55,6 +66,16 @@ export function Morph({ name, children }: { name: string; children: ReactNode })
       {children}
     </ViewTransition>
   )
+}
+
+/**
+ * The coloured part of a meter or progress bar: fills in once as it appears,
+ * then glides to each new value. The parent is the track; it needs a height,
+ * its radius and `overflow-hidden`.
+ */
+export function Fill({ percent, className }: { percent: number; className?: string }) {
+  const clamped = Math.max(0, Math.min(100, percent))
+  return <span className={cn("meter-fill bg-primary", className)} style={{ "--fill": `${clamped}%` } as CSSProperties} />
 }
 
 /** For scrollIntoView / scrollTo: smooth, unless the viewer asked for reduced motion (CSS can't reach these). */

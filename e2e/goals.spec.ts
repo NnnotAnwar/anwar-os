@@ -159,8 +159,11 @@ test("the card menu reorders, drops and deletes with Undo", async ({ page }) => 
 
   const secondCard = page.getByRole("article").filter({ has: page.getByRole("heading", { name: second }) })
   await secondCard.getByRole("button", { name: `Options for ${second}` }).click()
+  // The new order shows before it's saved: a reload any sooner would cancel the save.
+  const saved = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/app/goals"))
   await page.getByRole("menuitem", { name: "Move up" }).click()
   await expect.poll(mine).toEqual([second, first])
+  await saved
   await page.reload()
   await expect.poll(mine).toEqual([second, first])
 
@@ -168,6 +171,8 @@ test("the card menu reorders, drops and deletes with Undo", async ({ page }) => 
   await firstCard.getByRole("button", { name: `Options for ${first}` }).click()
   await page.getByRole("menuitem", { name: "Drop" }).click()
   await expect(firstCard).toContainText("Dropped")
+  // Its toast first: arriving later, it would cover the Undo below.
+  await expect(page.locator("[data-sonner-toast]").filter({ hasText: /dropped/i })).toBeVisible()
 
   await firstCard.getByRole("button", { name: `Options for ${first}` }).click()
   await page.getByRole("menuitem", { name: "Delete" }).click()
@@ -197,7 +202,8 @@ test.describe("phone", () => {
     const card = await addGoal(page, title)
     await expectNoHorizontalScroll(page)
     const options = card.getByRole("button", { name: `Options for ${title}` })
-    expect((await options.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    // The card is still sliding in: its laid-out size, not the box mid-way (43.9999).
+    expect(await options.evaluate((el) => (el as HTMLElement).offsetHeight)).toBeGreaterThanOrEqual(44)
 
     await card.getByRole("link", { name: title }).click()
     await page.getByRole("radio", { name: "A number" }).click()

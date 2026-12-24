@@ -75,7 +75,7 @@ export function DocumentsSection({
             : "Add your passport and other documents in Documents, with their expiry dates, then pick the ones this trip needs."}
         </p>
       ) : (
-        <ul className="grid gap-1.5">
+        <ul className="motion-list grid gap-1.5">
           {check.documents.map((doc) => {
             const Icon = TONE_ICON[doc.tone]
             return (

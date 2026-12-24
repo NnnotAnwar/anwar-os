@@ -19,7 +19,7 @@ export async function PinnedNotes() {
     )
   }
   return (
-    <ul className="grid gap-0.5">
+    <ul className="motion-list grid gap-0.5">
       {notes.map((note) => (
         <li key={note.id}>
           <Link href={`/app/notes/${note.id}`} className={rowClass}>
@@ -50,7 +50,7 @@ export async function RecentNotes({ ctx }: { ctx: ViewerContext }) {
   }
   const now = new Date()
   return (
-    <ul className="grid gap-0.5">
+    <ul className="motion-list grid gap-0.5">
       {notes.map((note) => (
         <li key={note.id}>
           <Link href={`/app/notes/${note.id}`} className={rowClass}>

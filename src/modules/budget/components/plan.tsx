@@ -196,12 +196,12 @@ export function PlanChart({ rows, currency, locale }: { rows: ComparisonRow[]; c
                 {r.index === 0 ? "Start" : `Y${r.index / 12}`}
               </text>
             ))}
-          <path d={projectedPath} fill="none" className={PROJECTED} strokeWidth="2" strokeDasharray="6 4" strokeLinejoin="round" />
-          {actualPath && <path d={actualPath} fill="none" className={ACTUAL} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />}
+          <path d={projectedPath} fill="none" className={cn(PROJECTED, "chart-late")} strokeWidth="2" strokeDasharray="6 4" strokeLinejoin="round" />
+          {actualPath && <path d={actualPath} pathLength="1" fill="none" className={cn(ACTUAL, "chart-line")} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />}
           {lastActual && (
-            <circle cx={x(lastActual.index)} cy={y(lastActual.actualMinor!)} r="4" className={cn(ACTUAL_FILL, "stroke-background")} strokeWidth="2" />
+            <circle cx={x(lastActual.index)} cy={y(lastActual.actualMinor!)} r="4" className={cn(ACTUAL_FILL, "chart-late stroke-background")} strokeWidth="2" />
           )}
-          <circle cx={x(n)} cy={y(lastProjected.projectedMinor)} r="4" className={cn(PROJECTED_FILL, "stroke-background")} strokeWidth="2" />
+          <circle cx={x(n)} cy={y(lastProjected.projectedMinor)} r="4" className={cn(PROJECTED_FILL, "chart-late stroke-background")} strokeWidth="2" />
           <text x={x(n)} y={y(lastProjected.projectedMinor) - 10} textAnchor="end" className="fill-foreground text-[11px] font-semibold tabular-nums">
             {compact(lastProjected.projectedMinor, currency, locale)}
           </text>

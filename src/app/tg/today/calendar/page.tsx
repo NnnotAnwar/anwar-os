@@ -67,7 +67,7 @@ async function Agenda() {
 
 function EventList({ events, now, timezone }: { events: Occurrence[]; now: Date; timezone: string }) {
   return (
-    <ul className="glass divide-y divide-border/60 rounded-xl">
+    <ul className="motion-list glass divide-y divide-border/60 rounded-xl">
       {events.map((o) => {
         const past = !o.allDay && new Date(o.end) <= now
         const happening = !o.allDay && !past && new Date(o.start) <= now

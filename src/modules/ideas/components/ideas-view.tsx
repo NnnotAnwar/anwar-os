@@ -186,7 +186,7 @@ export function IdeaRows({
 
   return (
     <div className="grid gap-2">
-      <ul ref={container} className="glass divide-y divide-hairline overflow-hidden rounded-xl">
+      <ul ref={container} className="motion-list glass divide-y divide-hairline overflow-hidden rounded-xl">
         {ideas.map((idea) => {
           const actions = menuActions(idea, ops, () => open(idea.id))
           const next = nextStage(idea.status)
@@ -501,7 +501,7 @@ export function IdeaBoard({ ideas: initial }: { ideas: Idea[] }) {
               data-column={status}
               aria-labelledby={`col-${status}`}
               className={cn(
-                "glass grid w-[78vw] max-w-72 shrink-0 snap-start content-start gap-2 rounded-xl p-2 transition-[box-shadow,background-color] duration-150 lg:w-auto lg:max-w-none",
+                "glass grid w-[78vw] max-w-72 shrink-0 snap-start content-start gap-2 rounded-xl p-2 transition-[box-shadow,background-color] lg:w-auto lg:max-w-none",
                 active && "bg-secondary ring-2 ring-accent-500/60",
               )}
             >
@@ -512,7 +512,7 @@ export function IdeaBoard({ ideas: initial }: { ideas: Idea[] }) {
                 </h3>
                 <span className="text-caption ml-auto text-muted-foreground tabular-nums">{list.length}</span>
               </header>
-              <ul className="grid min-h-16 content-start gap-2">
+              <ul className="motion-list grid min-h-16 content-start gap-2">
                 {list.map((idea) => {
                   const isDragged = dragging?.id === idea.id
                   const isLifted = lifted?.id === idea.id

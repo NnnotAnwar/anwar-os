@@ -43,7 +43,7 @@ export function LoginForm({ next, secondary = false }: { next?: string; secondar
         />
       </div>
       {state.error && (
-        <p id="login-error" role="alert" className="text-sm text-destructive">
+        <p id="login-error" role="alert" className="arrive text-sm text-destructive">
           {state.error}
         </p>
       )}

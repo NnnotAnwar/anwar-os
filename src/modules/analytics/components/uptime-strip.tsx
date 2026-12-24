@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type PointerEvent } from "react"
+import { useState, type CSSProperties, type PointerEvent } from "react"
 import { cn } from "@/lib/utils"
 import { formatDay, formatDayLong } from "../lib/bars"
 import { isShort, type DayCell } from "../lib/shiftella-health"
@@ -44,9 +44,12 @@ export function UptimeStrip({ cells, label }: { cells: DayCell[]; label: string 
         onPointerMove={point}
         onPointerLeave={(e) => e.pointerType === "mouse" && setActive(null)}
       >
-        {cells.map((c) => (
+        {cells.map((c, i) => (
           <span key={c.day} className="flex h-full flex-1 items-end">
-            <span className={cn("w-full rounded-t-[3px]", dayMark[c.state], active !== null && c.day !== active && "opacity-45")} />
+            <span
+              style={{ "--i": i } as CSSProperties}
+              className={cn("chart-bar w-full rounded-t-[3px]", dayMark[c.state], active !== null && c.day !== active && "opacity-45")}
+            />
           </span>
         ))}
       </div>

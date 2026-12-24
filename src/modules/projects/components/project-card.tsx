@@ -28,7 +28,7 @@ export function ProjectCard({ project, headingLevel = "h2" }: { project: PublicP
             src={project.coverUrl}
             alt=""
             loading="lazy"
-            className="aspect-video w-full border-b border-hairline object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+            className="aspect-video w-full border-b border-hairline object-cover transition-transform duration-(--duration-draw) ease-(--ease-out) group-hover:scale-[1.02]"
           />
         </Morph>
       )}

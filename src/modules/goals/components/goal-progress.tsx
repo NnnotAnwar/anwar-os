@@ -1,3 +1,4 @@
+import { Fill } from "@/components/motion"
 import { cn } from "@/lib/utils"
 import { pace, paceLabels, percent, progressLabel, type Pace } from "../lib/progress"
 import type { Goal } from "../schema"
@@ -30,13 +31,7 @@ export function ProgressBar({
       className={cn("relative h-1.5 overflow-hidden rounded-full bg-track", className)}
     >
       {pct !== null && (
-        <div
-          className={cn(
-            "h-full rounded-full transition-[width] duration-(--duration-move) ease-(--ease-out)",
-            goal.status === "dropped" ? "bg-muted-foreground/40" : "bg-primary",
-          )}
-          style={{ width: `${pct}%` }}
-        />
+        <Fill percent={pct} className={goal.status === "dropped" ? "bg-muted-foreground/40" : undefined} />
       )}
       {elapsed != null && goal.status === "active" && (
         <span aria-hidden className="absolute inset-y-0 w-px bg-foreground/40" style={{ left: `${Math.round(elapsed * 100)}%` }} />

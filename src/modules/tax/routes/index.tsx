@@ -65,7 +65,7 @@ async function Years() {
           </p>
         </section>
       ) : (
-        <ul className="grid gap-2" aria-label="Tax years">
+        <ul className="motion-list grid gap-2" aria-label="Tax years">
           {years.map((y) => (
             <YearRow key={y.id} year={y} today={today} />
           ))}

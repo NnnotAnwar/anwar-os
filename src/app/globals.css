@@ -19,6 +19,12 @@
  * planuj-smeny-app/src/index.css. shadcn's semantic tokens are mapped onto it
  * below, so every component speaks the same language.
  */
+/* A bare `transition` / `transition-colors` uses the motion tokens ("Motion" below). */
+@theme {
+  --default-transition-duration: var(--duration-quick);
+  --default-transition-timing-function: var(--ease-out);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -464,6 +470,9 @@
     animation-duration: 0.01ms !important;
     /* Once: an endless spinner or pulse at 0.01ms flickers instead of stopping. */
     animation-iteration-count: 1 !important;
+    /* Nor wait: a staggered item would stay invisible for its delay. */
+    animation-delay: 0s !important;
+    transition-delay: 0s !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
@@ -492,24 +501,45 @@
 }
 .ruler-tick {
   transform-origin: bottom;
-  animation: ruler-rise 480ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: ruler-rise 480ms var(--ease-out) both;
   animation-delay: calc(var(--i) * 8ms);
 }
 .ruler-sun {
-  animation: ruler-land 360ms cubic-bezier(0.2, 0.7, 0.2, 1) 520ms both;
+  animation: ruler-land 420ms var(--ease-spring) 480ms both;
 }
 
 /*
- * Motion (Planuj Glass: small and quick, no bounces). Tokens are shared by view
- * transitions, sheets and micro-interactions. See src/components/motion.
+ * Motion (Planuj Glass: quick to answer, soft to settle). One set of durations
+ * and curves for everything that moves; src/components/motion has the pieces.
+ *
+ *   quick   colours, focus, small state changes
+ *   exit    anything leaving: always shorter than its entrance
+ *   enter   menus, popovers, fades
+ *   move    things travelling a distance: chips, rows, pages
+ *   sheet   a phone sheet rising from the edge
+ *   draw    charts and meters filling in, once
+ *
+ * Nothing here blocks a tap: an overlay takes input from its first frame.
  */
 :root {
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --ease-spring: cubic-bezier(0.34, 1.3, 0.64, 1);
+  /* iOS's sheet curve: off at once, a long soft landing. */
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  /* A damped spring: 4% past, then still. */
+  --ease-spring: linear(
+    0, 0.059, 0.194, 0.359, 0.524, 0.672, 0.793, 0.886, 0.952, 0.996, 1.022, 1.035, 1.038, 1.036, 1.031, 1.025,
+    1.019, 1.013, 1.008, 1.005, 1.002, 1
+  );
+  --duration-quick: 160ms;
   --duration-exit: 140ms;
   --duration-enter: 200ms;
   --duration-move: 320ms;
+  --duration-sheet: 420ms;
+  --duration-sheet-exit: 240ms;
+  --duration-draw: 640ms;
+  --stagger: 28ms;
   /* A soft focus pull in crossfades; none on phones (below). */
   --vt-filter: blur(2px);
 }
@@ -594,14 +624,14 @@
     var(--duration-move) var(--ease-out) both vt-slide-y;
 }
 
-/* Suspense hand-over: the skeleton dips out, the content rises in. */
+/* Suspense hand-over: the content rises in as the skeleton goes, with no blank between them. */
 ::view-transition-old(.skeleton-out) {
   animation: var(--duration-exit) ease-in both vt-fade reverse;
 }
 ::view-transition-new(.reveal) {
   --vt-offset: 8px;
   animation:
-    var(--duration-enter) var(--ease-out) var(--duration-exit) both vt-fade,
+    var(--duration-enter) var(--ease-out) both vt-fade,
     var(--duration-move) var(--ease-out) both vt-slide-y;
 }
 
@@ -670,7 +700,7 @@
  * the skeleton → content hand-over was a second delayed, sliding transition.
  * Below 48rem the old page leaves without a fade, the new one rises from half
  * opacity (never a blank frame), the root isn't animated, tabs don't move,
- * forward/back slide 12 px, and content replaces its skeleton in one quick
+ * forward/back slide 28 px, and content replaces its skeleton in one quick
  * fade. Desktop keeps its choreography.
  */
 @media (width < 48rem) {
@@ -689,76 +719,506 @@
     animation: 160ms var(--ease-out) both vt-fade-soft;
   }
   ::view-transition-new(.nav-forward) {
-    --vt-offset: 12px;
+    --vt-offset: 28px;
     animation:
       180ms var(--ease-out) both vt-fade-soft,
-      220ms var(--ease-out) both vt-slide-x;
+      var(--duration-move) var(--ease-sheet) both vt-slide-x;
   }
   ::view-transition-new(.nav-back) {
-    --vt-offset: -12px;
+    --vt-offset: -28px;
     animation:
       180ms var(--ease-out) both vt-fade-soft,
-      220ms var(--ease-out) both vt-slide-x;
-  }
-  ::view-transition-group(root) {
-    animation-duration: 220ms;
+      var(--duration-move) var(--ease-sheet) both vt-slide-x;
   }
 }
 
-/* Press feedback for cards and tiles (buttons already scale to 98%). */
+/*
+ * The chosen option's chip is one element that glides to it (CSS anchor
+ * positioning, so every control gets it without a script): on segmented
+ * controls, and in any positioned box marked `glide` (the sidebar, the site's
+ * nav; glass already uses ::before there, so its chip is ::after). Browsers
+ * without it draw the chip on the option itself.
+ */
+@supports (anchor-scope: --segment) {
+  .segmented {
+    position: relative;
+  }
+  .segmented,
+  .glide {
+    isolation: isolate;
+    anchor-scope: --segment;
+  }
+  :is(.segmented, .glide) .segment-active {
+    anchor-name: --segment;
+    background-color: transparent;
+    box-shadow: none;
+  }
+  .segmented:has(.segment-active)::before,
+  .glide:has(.segment-active)::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    position-anchor: --segment;
+    top: anchor(top);
+    left: anchor(left);
+    width: anchor-size(width);
+    height: anchor-size(height);
+    border-radius: var(--chip-radius, 0.5rem);
+    background-color: var(--chip, white);
+    box-shadow: var(--chip-shadow, var(--shadow-chip));
+    transition:
+      left var(--duration-move) var(--ease-sheet),
+      top var(--duration-move) var(--ease-sheet),
+      width var(--duration-move) var(--ease-sheet);
+  }
+  .dark .segmented:has(.segment-active)::before,
+  .dark .glide:has(.segment-active)::after {
+    background-color: var(--chip, rgb(255 255 255 / 0.12));
+    box-shadow: var(--chip-shadow, inset 0 1px 0 rgb(255 255 255 / 0.08));
+  }
+}
+
+/* Press feedback for cards and tiles (buttons already scale to 98%): down at
+   once, back up on the spring. */
 .press {
   transition:
-    transform 160ms var(--ease-out),
-    background-color 150ms ease;
+    scale var(--duration-move) var(--ease-spring),
+    background-color var(--duration-quick) ease;
 }
 .press:active {
+  /* `scale`, as buttons use: a card that is a button takes this one, not both. */
+  scale: 0.97;
+  transition-duration: 100ms, var(--duration-quick);
+}
+
+/*
+ * Overlays. Base UI marks the first frame of opening with data-starting-style
+ * and the whole of closing with data-ending-style. These are transitions, not
+ * keyframes, so closing something half open turns round from where it is
+ * instead of jumping to fully open first. <Presence> (src/components/motion)
+ * sets the same two attributes on things that aren't Base UI popups.
+ */
+.motion-backdrop {
+  opacity: var(--backdrop-fade, 1);
+  transition: opacity var(--duration-move) var(--ease-out);
+}
+.motion-backdrop:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+}
+.motion-backdrop[data-ending-style] {
+  /* Leaves with its panel, as one. */
+  transition: opacity var(--duration-exit) var(--ease-out);
+}
+.motion-backdrop[data-dragging] {
+  transition: none;
+}
+
+/* A centred panel: comes forward and settles. */
+.motion-dialog {
+  transition:
+    opacity var(--duration-enter) var(--ease-out),
+    transform var(--duration-move) var(--ease-spring);
+}
+.motion-dialog[data-starting-style] {
+  opacity: 0;
+  transform: translateY(10px) scale(0.95);
+}
+.motion-dialog[data-ending-style] {
+  opacity: 0;
+  transform: translateY(4px) scale(0.98);
+  transition:
+    opacity var(--duration-exit) var(--ease-out),
+    transform var(--duration-exit) var(--ease-out);
+}
+/* Closing: the page takes taps at once, and nothing in here can be pressed twice. */
+:is(.motion-dialog, .motion-backdrop):is([data-closed], [data-ending-style]) {
+  pointer-events: none;
+}
+/* A dialog opened from this one: step back while it is in front. */
+.motion-dialog[data-nested-dialog-open]:not([data-ending-style]) {
   transform: scale(0.97);
 }
 
-/* Bottom sheet (phones): slide up from the edge; drag handle on top. */
-@keyframes sheet-in {
-  from {
-    transform: translateY(100%);
-  }
+/* Menus, popovers, tooltips: grow out of the control that opened them. */
+.motion-popup {
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity var(--duration-quick) var(--ease-out),
+    transform 260ms var(--ease-spring);
 }
-@keyframes sheet-out {
-  to {
-    transform: translateY(100%);
-  }
+.motion-popup[data-starting-style] {
+  opacity: 0;
+  transform: translate(var(--popup-shift, 0, 0)) scale(0.9);
+}
+.motion-popup[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.97);
+  transition:
+    opacity 120ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+.motion-popup[data-side="bottom"] {
+  --popup-shift: 0, -6px;
+}
+.motion-popup[data-side="top"] {
+  --popup-shift: 0, 6px;
+}
+.motion-popup:is([data-side="left"], [data-side="inline-start"]) {
+  --popup-shift: 6px, 0;
+}
+.motion-popup:is([data-side="right"], [data-side="inline-end"]) {
+  --popup-shift: -6px, 0;
+}
+/* Moving along a row of tooltips: no replay for each. */
+.motion-popup[data-instant="group"] {
+  transition: none;
+}
+
+/* Bars that float over the page (bulk actions, uploads) and full-screen
+   overlays: rise into place, sink away. */
+.motion-rise {
+  transition:
+    opacity var(--duration-enter) var(--ease-out),
+    transform var(--duration-move) var(--ease-sheet);
+}
+.motion-rise:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+  transform: translateY(var(--rise, 16px));
+}
+.motion-rise[data-ending-style] {
+  transition-duration: var(--duration-exit);
+  transition-timing-function: var(--ease-in-out);
+}
+
+/* A menu whose choices arrive one after another (the "+" menu). */
+.menu-cascade[data-open] > * {
+  animation: rise-in 240ms var(--ease-out) backwards;
+  animation-delay: calc(var(--n, 0) * 14ms);
+}
+/* The sign-in page: title, card and link one after another. */
+.enter-cascade > * {
+  animation: rise-in 480ms var(--ease-out) backwards;
+  animation-delay: calc(var(--n, 0) * 60ms);
+}
+:is(.menu-cascade, .enter-cascade) > :nth-child(2) { --n: 1; }
+:is(.menu-cascade, .enter-cascade) > :nth-child(3) { --n: 2; }
+:is(.menu-cascade, .enter-cascade) > :nth-child(4) { --n: 3; }
+.menu-cascade > :nth-child(5) { --n: 4; }
+.menu-cascade > :nth-child(6) { --n: 5; }
+.menu-cascade > :nth-child(7) { --n: 6; }
+.menu-cascade > :nth-child(n + 8) { --n: 7; }
+
+/*
+ * Bottom sheet (phones): slides up from the edge; drag handle on top.
+ * --sheet-drag is where the finger holds it (SheetHandle in ui/dialog.tsx).
+ * Not inherited: moving the sheet mustn't restyle everything inside it.
+ */
+@property --sheet-drag {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --backdrop-fade {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
 }
 @media (width < 40rem) {
-  .sheet[data-open] {
-    animation: sheet-in 220ms var(--ease-out) both !important;
+  .sheet {
+    transform: translateY(var(--sheet-drag));
+    transition: transform var(--duration-sheet) var(--ease-sheet);
   }
-  .sheet[data-closed] {
-    animation: sheet-out 180ms ease-in both !important;
+  .sheet[data-dragging] {
+    transition: none;
   }
-  /* The dimmed, blurred backdrop keeps the sheet's pace: it used to clear in
-     100ms, so the page snapped sharp while the sheet was still sliding away. */
-  [data-slot="dialog-overlay"]:has(~ .sheet) {
-    animation-duration: 220ms;
-    animation-timing-function: var(--ease-out);
+  .sheet:is([data-starting-style], [data-ending-style]) {
+    opacity: 1;
+    transform: translateY(100%);
   }
-  [data-slot="dialog-overlay"][data-closed]:has(~ .sheet) {
-    animation-duration: 180ms;
-    animation-timing-function: ease-in;
+  .sheet[data-ending-style] {
+    transition: transform var(--sheet-exit, var(--duration-sheet-exit)) var(--ease-sheet);
+  }
+  .sheet[data-nested-dialog-open]:not([data-ending-style]) {
+    transform: scale(0.95);
+    transform-origin: bottom;
+  }
+  /* The dimmed, blurred backdrop keeps the sheet's pace, so the page never
+     snaps sharp while the sheet is still sliding away. */
+  .motion-backdrop[data-ending-style]:has(~ .sheet) {
+    transition: opacity var(--duration-sheet-exit) var(--ease-out);
   }
 }
 
-/* A completed checkbox / a starred item: one small, satisfying pop. */
+/* Arrivals: a list's rows, a menu's choices. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* The next card of a stack (the inbox), dealt from the right. No further than
+   the page's own margin: past it the phone would widen the page to fit. */
+@keyframes deal-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px) scale(0.98);
+  }
+}
+.deal-in {
+  animation: deal-in var(--duration-move) var(--ease-sheet) backwards;
+}
+
+/* A value that changed while you looked (<Swap>): the new one rolls in. */
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em);
+  }
+}
+.swap-in {
+  display: inline-block;
+  animation: swap-in var(--duration-move) var(--ease-out) backwards;
+}
+
+/* A key figure (<Rolling>): every digit is a strip of 0-9 behind a one-line
+   window, moved to its number. The units set off first, as on a counter. */
+.roll-text::before {
+  content: attr(data-text);
+  white-space: pre;
+}
+.roll-digit {
+  position: relative;
+  display: inline-block;
+  clip-path: inset(0 -1px);
+}
+.roll-digit::before {
+  content: "0";
+  visibility: hidden;
+}
+.roll-digit::after {
+  content: "0\a 1\a 2\a 3\a 4\a 5\a 6\a 7\a 8\a 9";
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: pre;
+  transform: translateY(calc(var(--d) * -10%));
+  transition: transform var(--duration-sheet) var(--ease-sheet) calc(var(--i) * 20ms);
+}
+
+/* A placeholder: a soft light passes over it while it waits. */
+@keyframes sheen {
+  from {
+    transform: translateX(-100%);
+  }
+  60%,
+  to {
+    transform: translateX(100%);
+  }
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--skeleton-sheen), transparent);
+  transform: translateX(-100%);
+  animation: sheen 1.8s var(--ease-in-out) infinite;
+}
+:root {
+  --skeleton-sheen: rgb(255 255 255 / 0.65);
+}
+.dark {
+  --skeleton-sheen: rgb(255 255 255 / 0.07);
+}
+
+/* A starred item, a picked mood: one small, satisfying pop. */
 @keyframes pop {
-  0% {
+  from {
     transform: scale(0.6);
-  }
-  60% {
-    transform: scale(1.15);
-  }
-  100% {
-    transform: scale(1);
   }
 }
 .animate-pop {
-  animation: pop 260ms var(--ease-spring) both;
+  animation: pop var(--duration-move) var(--ease-spring) both;
+}
+
+/* A box just ticked (<RoundCheck>): it pops, the tick draws itself and a ring
+   of accent spreads and fades. */
+@keyframes draw {
+  from {
+    stroke-dashoffset: var(--len, 1);
+  }
+}
+@keyframes ring-out {
+  from {
+    opacity: 0.55;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+.just-checked {
+  animation: pop var(--duration-move) var(--ease-spring) both;
+}
+.just-checked path {
+  --len: 16;
+  stroke-dasharray: 16;
+  animation: draw 260ms var(--ease-out) 60ms backwards;
+}
+.just-checked::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 2px solid var(--color-accent-500);
+  pointer-events: none;
+  animation: ring-out 520ms var(--ease-out) forwards;
+}
+
+/* A finished task: a line runs through the title, from its first word to its
+   last, over as many lines as it takes (an inline box's background does). */
+.strike {
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 56% / 0% 1px;
+  transition: background-size 280ms var(--ease-in-out);
+}
+.strike[data-struck] {
+  background-size: 100% 1px;
+}
+
+/* A switch's knob: travels on the spring. */
+.switch-knob {
+  transition: translate var(--duration-move) var(--ease-spring);
+}
+
+/*
+ * Meters (<Fill>): a full-width bar pushed left by what's missing, so filling
+ * and changing are a transform and the round end stays round. The track clips.
+ */
+@keyframes fill-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+.meter-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  transform: translateX(calc(var(--fill) - 100%));
+  transition: transform 480ms var(--ease-sheet);
+  animation: fill-in var(--duration-draw) var(--ease-sheet) backwards;
+}
+
+/* Charts, once as they appear: bars grow from the axis (--i staggers them),
+   lines draw from the left (pathLength="1"), dots and labels follow. */
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.chart-bar {
+  transform-origin: bottom;
+  animation: grow-y 460ms var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i, 0), 40) * 8ms);
+}
+.chart-row {
+  transform-origin: left;
+  animation: grow-x var(--duration-draw) var(--ease-sheet) backwards;
+  animation-delay: calc(min(var(--i, 0), 8) * var(--stagger));
+}
+.chart-line {
+  --len: 1;
+  stroke-dasharray: 1;
+  animation: draw 900ms var(--ease-in-out) backwards;
+}
+/* A wide drawing uncovered from its start (the money flow). */
+@keyframes wipe-in {
+  from {
+    clip-path: inset(-20px 100% -20px -20px);
+  }
+  to {
+    clip-path: inset(-20px -20px -20px -20px);
+  }
+}
+.chart-wipe {
+  animation: wipe-in 760ms var(--ease-in-out) backwards;
+}
+.chart-late {
+  animation: fade-in var(--duration-move) var(--ease-out) 640ms backwards;
+}
+
+/* Native disclosures: the arrow turns, the content unfolds and folds back.
+   Where the browser can't interpolate to auto height it fades instead. */
+details {
+  interpolate-size: allow-keywords;
+}
+details::details-content {
+  block-size: 0;
+  opacity: 0;
+  overflow: clip;
+  transition:
+    block-size var(--duration-enter) var(--ease-in-out),
+    opacity var(--duration-exit) ease,
+    content-visibility var(--duration-enter) allow-discrete;
+}
+details[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+  /* Clipped only while it unfolds: focus rings and shadows inside stay whole. */
+  overflow: visible;
+  transition:
+    overflow 0s var(--duration-move) allow-discrete,
+    block-size var(--duration-move) var(--ease-sheet),
+    opacity var(--duration-enter) ease 60ms,
+    content-visibility var(--duration-move) allow-discrete;
+}
+
+/* The same for a panel React opens (<Collapse>). */
+.collapse-panel {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows var(--duration-move) var(--ease-sheet),
+    opacity var(--duration-enter) ease;
+}
+.collapse-panel > * {
+  min-height: 0;
+}
+.collapse-panel:is([data-starting-style], [data-ending-style]) {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.collapse-panel:is([data-starting-style], [data-ending-style], [data-moving]) > * {
+  overflow: clip;
+}
+.collapse-panel[data-ending-style] {
+  transition-duration: var(--duration-enter), var(--duration-exit);
+}
+
+/* Toasts (sonner): the same landing as a sheet, and off the screen sooner. */
+html [data-sonner-toast] {
+  transition:
+    transform var(--duration-sheet) var(--ease-sheet),
+    opacity var(--duration-enter) ease,
+    height var(--duration-move) var(--ease-sheet),
+    box-shadow var(--duration-quick) ease;
+}
+html [data-sonner-toast][data-swiping="true"] {
+  transition: none;
+}
+html [data-sonner-toast][data-type="success"][data-mounted="true"] [data-icon] > svg {
+  animation: pop 420ms var(--ease-spring) 120ms backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -766,11 +1226,5 @@
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
-  }
-  /* The sheet rules above are !important and more specific than the global
-     reduced-motion rule, so phone sheets kept sliding. */
-  .sheet[data-open],
-  .sheet[data-closed] {
-    animation-duration: 0.01ms !important;
   }
 }

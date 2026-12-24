@@ -197,7 +197,7 @@ export function TransactionsBoard({
                   </h2>
                   {net && <DayNetLabel net={net} locale={locale} />}
                 </header>
-                <ul className="glass divide-y divide-hairline overflow-hidden rounded-xl">
+                <ul className="motion-list glass divide-y divide-hairline overflow-hidden rounded-xl">
                   {rows.map((tx) => {
                     const actions = actionsFor(tx)
                     const checked = selection.has(tx.id)

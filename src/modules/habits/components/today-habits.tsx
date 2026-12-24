@@ -16,7 +16,7 @@ export function TodayHabitList({ habits, date }: { habits: TodayHabit[]; date: s
 
   return (
     <div className="grid gap-1">
-      <ul className="-mx-1 grid" aria-label="Today's habits">
+      <ul className="motion-list -mx-1 grid" aria-label="Today's habits">
         {habits.map((habit) => {
           const state = stateOf(habit, date)
           return (

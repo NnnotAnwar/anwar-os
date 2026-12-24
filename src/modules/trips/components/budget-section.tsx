@@ -60,7 +60,7 @@ export function BudgetSection({ budget, locale }: { budget: TripBudget | null; l
       {budget.recent.length > 0 ? (
         <div className="grid gap-1">
           <h3 className="text-eyebrow text-muted-foreground">Latest · {budget.count} in all</h3>
-          <ul className="grid">
+          <ul className="motion-list grid">
             {budget.recent.map((t) => (
               <li key={t.id} className="flex min-h-10 items-center gap-3 border-b border-hairline py-1.5 last:border-0">
                 <span className="text-caption w-14 shrink-0 text-muted-foreground tabular-nums">{formatShortDate(t.occurredOn)}</span>

@@ -23,7 +23,7 @@ export async function BudgetLimits({ ctx }: { ctx: { locale: string } }) {
   const money = (minor: number) => formatMoney(minor, data.baseCurrency, ctx.locale)
   return (
     <div className="grid gap-2.5">
-      <ul className="grid gap-2.5">
+      <ul className="motion-list grid gap-2.5">
         {data.items.slice(0, SHOWN).map((limit) => (
           <li key={limit.categoryId} className="grid gap-1">
             <span className="flex items-baseline gap-2">

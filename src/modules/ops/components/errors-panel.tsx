@@ -1,9 +1,10 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, type CSSProperties } from "react"
 import { toast } from "sonner"
 import { Bug, Check, ChevronDown } from "@/components/icons"
 import { EmptyState } from "@/components/list/shortcut-hint"
+import { Collapse } from "@/components/motion/presence"
 import { Button } from "@/components/ui/button"
 import { formatRelative } from "@/lib/time"
 import { cn } from "@/lib/utils"
@@ -100,7 +101,7 @@ export function ErrorsPanel({ initial, renderedAt, timezone, locale }: { initial
           Server errors of the app and the bots land here, grouped by cause. A resolved error that happens again comes back.
         </EmptyState>
       ) : (
-        <ul className="glass divide-y divide-hairline overflow-hidden rounded-xl" aria-label="Open errors">
+        <ul className="motion-list glass divide-y divide-hairline overflow-hidden rounded-xl" aria-label="Open errors">
           {view.open.map((g) => (
             <ErrorRow
               key={g.id}
@@ -123,7 +124,7 @@ export function ErrorsPanel({ initial, renderedAt, timezone, locale }: { initial
             <ChevronDown className="size-3.5 transition-transform group-open/resolved:rotate-180" />
             Recently resolved ({view.resolved.length})
           </summary>
-          <ul className="glass mt-2 divide-y divide-hairline overflow-hidden rounded-xl" aria-label="Recently resolved errors">
+          <ul className="motion-list glass mt-2 divide-y divide-hairline overflow-hidden rounded-xl" aria-label="Recently resolved errors">
             {view.resolved.map((g) => (
               <li key={g.id} className="flex items-start gap-3 px-3 py-2.5 sm:px-4">
                 <Check className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
@@ -195,7 +196,7 @@ function ErrorRow({
               {g.reopenedCount > 0 && <span className="rounded bg-warning-surface px-1 text-warning-text">came back</span>}
             </span>
           </span>
-          <ChevronDown className={cn("mt-1 size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
+          <ChevronDown className={cn("mt-1 size-4 shrink-0 text-muted-foreground transition-transform duration-(--duration-enter)", open && "rotate-180")} />
         </button>
       </div>
 
@@ -208,44 +209,42 @@ function ErrorRow({
         </Button>
       </div>
 
-      {open && (
-        <div id={panel} className="grid gap-2 pl-10">
-          <dl className="text-caption grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-muted-foreground">
-            <dt>First seen</dt>
-            <dd className="tabular-nums">{when(g.firstSeen)}</dd>
-            <dt>Last seen</dt>
-            <dd className="tabular-nums">{when(g.lastSeen)}</dd>
-            <dt>Where</dt>
-            <dd className="min-w-0 break-all">
-              {sourceLabels[g.source]} · {routeTypeLabels[g.routeType]}
-              {g.renderSource ? ` · ${g.renderSource}` : ""}
-            </dd>
-            {g.digest && (
-              <>
-                <dt>Digest</dt>
-                <dd className="min-w-0 break-all font-mono">{g.digest}</dd>
-              </>
-            )}
-            {g.reopenedCount > 0 && (
-              <>
-                <dt>Came back</dt>
-                <dd>{g.reopenedCount === 1 ? "once" : `${g.reopenedCount} times`} after being resolved</dd>
-              </>
-            )}
-          </dl>
-          {g.stack ? (
-            <pre
-              className="text-caption max-h-80 overflow-auto rounded-lg bg-field p-3 font-mono whitespace-pre text-foreground"
-              aria-label="Stack trace"
-              tabIndex={0}
-            >
-              {g.stack}
-            </pre>
-          ) : (
-            <p className="text-caption text-muted-foreground">No stack was recorded.</p>
+      <Collapse id={panel} open={open} className="grid gap-2 pl-10">
+        <dl className="text-caption grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-muted-foreground">
+          <dt>First seen</dt>
+          <dd className="tabular-nums">{when(g.firstSeen)}</dd>
+          <dt>Last seen</dt>
+          <dd className="tabular-nums">{when(g.lastSeen)}</dd>
+          <dt>Where</dt>
+          <dd className="min-w-0 break-all">
+            {sourceLabels[g.source]} · {routeTypeLabels[g.routeType]}
+            {g.renderSource ? ` · ${g.renderSource}` : ""}
+          </dd>
+          {g.digest && (
+            <>
+              <dt>Digest</dt>
+              <dd className="min-w-0 break-all font-mono">{g.digest}</dd>
+            </>
           )}
-        </div>
-      )}
+          {g.reopenedCount > 0 && (
+            <>
+              <dt>Came back</dt>
+              <dd>{g.reopenedCount === 1 ? "once" : `${g.reopenedCount} times`} after being resolved</dd>
+            </>
+          )}
+        </dl>
+        {g.stack ? (
+          <pre
+            className="text-caption max-h-80 overflow-auto rounded-lg bg-field p-3 font-mono whitespace-pre text-foreground"
+            aria-label="Stack trace"
+            tabIndex={0}
+          >
+            {g.stack}
+          </pre>
+        ) : (
+          <p className="text-caption text-muted-foreground">No stack was recorded.</p>
+        )}
+      </Collapse>
     </li>
   )
 }
@@ -257,7 +256,7 @@ function Sparkline({ series, label }: { series: number[]; label: string }) {
     <svg viewBox="0 0 72 20" className="h-5 w-[72px] shrink-0 text-destructive" role="img" aria-label={label}>
       {series.map((n, i) => {
         const h = n ? Math.max(2, (n / max) * 20) : 1
-        return <rect key={i} x={i * 3} y={20 - h} width={2} height={h} rx={0.5} className={n ? "fill-current" : "fill-muted-foreground/30"} />
+        return <rect key={i} x={i * 3} y={20 - h} width={2} height={h} rx={0.5} className={cn("chart-bar [transform-box:fill-box]", n ? "fill-current" : "fill-muted-foreground/30")} style={{ "--i": i } as CSSProperties} />
       })}
     </svg>
   )

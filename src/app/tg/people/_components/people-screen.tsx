@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition, type FormEvent } from "react"
 import { toast } from "sonner"
 import { ChatsCircle, ChevronDown, ExternalLink, Gift, Loader2Icon, Search, X } from "@/components/icons"
 import { fieldClass } from "@/components/editor-fields"
+import { Collapse } from "@/components/motion/presence"
 import { OpenFullApp } from "@/components/telegram/mini-app-frame"
 import { OutboundLink } from "@/components/telegram/outbound-link"
 import { haptic } from "@/components/telegram/web-app"
@@ -45,7 +46,7 @@ export function PeopleScreen({ birthdays, overdue, today }: { birthdays: Birthda
             {birthdays.length === 0 ? (
               <Empty>No birthdays in the next 30 days.</Empty>
             ) : (
-              <ul className="grid gap-2">
+              <ul className="motion-list grid gap-2">
                 {birthdays.map((person) => (
                   <BirthdayCard key={person.id} person={person} today={today} />
                 ))}
@@ -56,7 +57,7 @@ export function PeopleScreen({ birthdays, overdue, today }: { birthdays: Birthda
             {overdue.length === 0 ? (
               <Empty>Nobody is overdue. You&apos;re in touch with everyone you meant to be.</Empty>
             ) : (
-              <ul className="glass divide-y divide-border/60 rounded-xl">
+              <ul className="motion-list glass divide-y divide-border/60 rounded-xl">
                 {overdue.map((person) => (
                   <CatchUpRow key={person.id} person={person} today={today} />
                 ))}
@@ -131,7 +132,7 @@ function SearchResults({ query, today }: { query: string; today: string }) {
   if (results.people.length === 0) return <Empty>Nobody matches “{results.query}”.</Empty>
   return (
     <Section title="People" meta={pending ? <Loader2Icon className="size-3.5 animate-spin motion-reduce:animate-none" /> : results.people.length}>
-      <ul className="glass divide-y divide-border/60 rounded-xl" aria-busy={pending || undefined}>
+      <ul className="motion-list glass divide-y divide-border/60 rounded-xl" aria-busy={pending || undefined}>
         {results.people.map((person) => (
           <ResultRow key={person.id} person={person} today={today} />
         ))}
@@ -173,13 +174,11 @@ function ResultRow({ person, today }: { person: PersonItem; today: string }) {
           <span className="text-body-strong truncate">{person.name}</span>
           {meta && <span className="text-caption truncate text-muted-foreground">{meta}</span>}
         </span>
-        <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none", open && "rotate-180")} />
+        <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-(--duration-enter)", open && "rotate-180")} />
       </button>
-      {open && (
-        <div className="px-3 pb-3">
-          <PersonCard id={person.id} today={today} />
-        </div>
-      )}
+      <Collapse open={open} className="px-3 pb-3">
+        <PersonCard id={person.id} today={today} />
+      </Collapse>
     </li>
   )
 }
@@ -222,7 +221,7 @@ function PersonDetails({ person, today }: { person: PersonDetail; today: string 
   return (
     <div className="grid gap-2 rounded-lg bg-track p-2">
       {person.contacts.length > 0 ? (
-        <ul className="grid gap-1" aria-label={`How to reach ${person.name}`}>
+        <ul className="motion-list grid gap-1" aria-label={`How to reach ${person.name}`}>
           {person.contacts.map((c, i) => (
             <li key={`${c.kind}-${i}`}>
               <ContactLink kind={c.kind} value={c.value} label={c.label} />
@@ -313,7 +312,7 @@ function BirthdayCard({ person, today }: { person: BirthdayPerson; today: string
         </span>
       </button>
       {person.gifts.length > 0 && (
-        <ul className="grid gap-1 px-1.5 pb-1" aria-label={`Gift ideas for ${person.name}`}>
+        <ul className="motion-list grid gap-1 px-1.5 pb-1" aria-label={`Gift ideas for ${person.name}`}>
           {person.gifts.map((gift) => (
             <li key={gift.id}>
               <GiftRow gift={gift} />

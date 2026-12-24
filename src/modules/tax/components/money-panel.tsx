@@ -102,7 +102,7 @@ export function MoneyPanel({ money, locale }: { money: YearMoney; locale: string
             with {deductionTags.map((d) => `#${d.tag}`).join(", ")} and they show up here, totalled.
           </p>
         ) : (
-          <ul className="grid grid-cols-1 gap-3">
+          <ul className="motion-list grid grid-cols-1 gap-3">
             {groups.map((g) => {
               const rule = g.rule ? ruleById(g.rule) : null
               return (
@@ -114,7 +114,7 @@ export function MoneyPanel({ money, locale }: { money: YearMoney; locale: string
                     <span className="text-body-strong tabular-nums">{fmt(g.includedMinor)}</span>
                   </div>
                   {rule && <p className="text-caption text-muted-foreground">{rule.detail}</p>}
-                  <ul className="grid grid-cols-1" aria-label={`${g.label} payments`}>
+                  <ul className="motion-list grid grid-cols-1" aria-label={`${g.label} payments`}>
                     {g.candidates.map((c) => {
                       const on = !excluded.has(c.id)
                       return (
@@ -167,7 +167,7 @@ function Totals({ title, totals, fmt }: { title: string; totals: Total[]; fmt: (
   return (
     <div className="grid grid-cols-1 gap-1">
       {title && <h4 className="text-eyebrow text-muted-foreground">{title}</h4>}
-      <ul className="grid grid-cols-1">
+      <ul className="motion-list grid grid-cols-1">
         {totals.slice(0, 10).map((t) => (
           <li key={t.key} className="flex min-h-9 items-center gap-3 border-b border-hairline py-1 last:border-0">
             <span className="text-body min-w-0 flex-1 truncate">{t.label}</span>

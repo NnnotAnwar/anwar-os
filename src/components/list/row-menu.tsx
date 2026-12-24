@@ -4,7 +4,6 @@ import type { ReactElement, ReactNode } from "react"
 import { ContextMenu } from "@base-ui/react/context-menu"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { Kbd } from "@/components/ui/kbd"
-import { cn } from "@/lib/utils"
 import type { RowAction } from "./swipe-row"
 
 /**
@@ -39,10 +38,7 @@ export function RowContextMenu({
         <ContextMenu.Positioner className="isolate z-50 outline-none">
           <ContextMenu.Popup
             aria-label={label}
-            className={cn(
-              "glass glass-menu z-50 min-w-48 origin-(--transform-origin) rounded-lg p-1 text-popover-foreground outline-none",
-              "duration-150 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-            )}
+            className="glass glass-menu motion-popup z-50 min-w-48 rounded-lg p-1 text-popover-foreground outline-none"
           >
             {regular.map((a) => (
               <Item key={a.id} action={a} />

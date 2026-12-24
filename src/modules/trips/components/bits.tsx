@@ -1,4 +1,5 @@
 import { SuitcaseRolling } from "@/components/icons"
+import { Fill } from "@/components/motion"
 import { cn } from "@/lib/utils"
 import { rawHref } from "@/modules/files/lib/links"
 import { statusLabels } from "../lib/status"
@@ -56,15 +57,7 @@ export function Meter({ value, max, tone = "accent", label }: { value: number; m
       aria-valuemin={0}
       aria-valuemax={100}
     >
-      <div
-        className={cn(
-          "h-full rounded-full transition-[width]",
-          tone === "accent" && "bg-primary",
-          tone === "warn" && "bg-warning-text",
-          tone === "bad" && "bg-destructive",
-        )}
-        style={{ width: `${percent}%` }}
-      />
+      <Fill percent={percent} className={cn(tone === "warn" && "bg-warning-text", tone === "bad" && "bg-destructive")} />
     </div>
   )
 }

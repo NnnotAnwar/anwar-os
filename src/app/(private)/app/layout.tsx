@@ -38,7 +38,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
       >
         Skip to content
       </a>
-      <aside aria-label="Sidebar" className="app-sidebar glass sticky top-3 m-3 mr-0 hidden h-[calc(100svh-1.5rem)] flex-col rounded-xl px-3 py-4 md:flex">
+      <aside aria-label="Sidebar" className="app-sidebar glide [--chip-radius:var(--radius-lg)] [--chip-shadow:none] [--chip:var(--sidebar-accent)] glass sticky top-3 m-3 mr-0 hidden h-[calc(100svh-1.5rem)] flex-col rounded-xl px-3 py-4 md:flex">
         <div className="px-2.5 pb-6">
           <Wordmark />
         </div>

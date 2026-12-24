@@ -225,7 +225,7 @@ function History({ events, today, byHand }: { events: ParcelEvent[]; today: stri
           {byHand ? "Nothing yet. Arrived and Picked up show here when you mark them." : "Nothing yet. Carriers often show a parcel only once the sender hands it over."}
         </p>
       ) : (
-        <ol className="grid gap-0">
+        <ol className="motion-list grid gap-0">
           {events.map((ev, i) => (
             <li key={ev.id} className="relative grid grid-cols-[auto_1fr] gap-x-3 pb-4 last:pb-0">
               <span aria-hidden className="relative flex w-3 justify-center">

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react"
 import { ArrowsClockwise, ArrowsLeftRight, Crop, Loader2Icon, Plus, Scan, Trash2 } from "@/components/icons"
+import { Fill } from "@/components/motion"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
@@ -277,7 +278,7 @@ export function ScanDialog({
             <p className="text-body">{busy}</p>
             {progress !== null && (
               <div className="h-1 w-48 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}>
-                <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
+                <Fill percent={Math.round(progress * 100)} />
               </div>
             )}
           </div>

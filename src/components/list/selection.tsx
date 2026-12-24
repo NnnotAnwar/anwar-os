@@ -1,7 +1,9 @@
 "use client"
 
 import { useCallback, useMemo, useState, type ReactNode } from "react"
-import { Check, X } from "@/components/icons"
+import { X } from "@/components/icons"
+import { RoundCheck, Swap } from "@/components/motion/feedback"
+import { Presence } from "@/components/motion/presence"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { rangeBetween } from "./keys"
@@ -77,16 +79,7 @@ export function useSelection(allIds: string[]): Selection {
 /** The round check shown at the start of a row while selecting. */
 export function SelectCheck({ checked, className }: { checked: boolean; className?: string }) {
   return (
-    <span
-      aria-hidden
-      className={cn(
-        "flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-150",
-        checked ? "animate-pop border-primary bg-primary text-primary-foreground" : "border-field-border bg-field",
-        className,
-      )}
-    >
-      {checked && <Check className="size-3" />}
-    </span>
+    <RoundCheck checked={checked} className={cn("size-5 border-2", !checked && "border-field-border bg-field", className)} />
   )
 }
 
@@ -122,19 +115,25 @@ export function BulkBar({
   total: number
   children: ReactNode
 }) {
-  if (!selection.active) return null
   const { count } = selection
   return (
-    <div
+    <Presence
+      open={selection.active}
       role="toolbar"
       aria-label="Selected items"
-      className="glass glass-menu fixed right-[calc(0.75rem+env(safe-area-inset-right))] bottom-[calc(var(--tab-bar-height)+0.75rem+env(safe-area-inset-bottom))] left-[calc(0.75rem+env(safe-area-inset-left))] z-40 mx-auto flex max-w-xl animate-in items-center gap-1 rounded-xl p-1.5 shadow-(--shadow-glass-lg) duration-200 fade-in-0 slide-in-from-bottom-2 md:bottom-6 md:left-[calc(16rem+1.5rem)] motion-reduce:animate-none"
+      className="motion-rise glass glass-menu fixed right-[calc(0.75rem+env(safe-area-inset-right))] bottom-[calc(var(--tab-bar-height)+0.75rem+env(safe-area-inset-bottom))] left-[calc(0.75rem+env(safe-area-inset-left))] z-40 mx-auto flex max-w-xl items-center gap-1 rounded-xl p-1.5 shadow-(--shadow-glass-lg) md:bottom-6 md:left-[calc(16rem+1.5rem)]"
     >
       <Button variant="ghost" size="icon-lg" aria-label="Stop selecting" onClick={selection.done}>
         <X />
       </Button>
       <p className="text-meta min-w-0 flex-1 truncate tabular-nums" aria-live="polite">
-        {count === 0 ? "Select items" : `${count} ${count === 1 ? noun[0] : noun[1]}`}
+        {count === 0 ? (
+          "Select items"
+        ) : (
+          <>
+            <Swap value={count} /> {count === 1 ? noun[0] : noun[1]}
+          </>
+        )}
       </p>
       {count < total && (
         <Button variant="ghost" size="lg" onClick={selection.selectAll} className="max-sm:hidden">
@@ -142,6 +141,6 @@ export function BulkBar({
         </Button>
       )}
       <div className="flex items-center gap-1">{children}</div>
-    </div>
+    </Presence>
   )
 }

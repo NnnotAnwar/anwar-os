@@ -8,7 +8,7 @@ import { ContactStatusBadge, TopicBadge } from "./badges"
 /** Contact rows: messages still waiting for a reply carry an accent dot and a stronger weight. */
 export function ContactList({ items, locale, now }: { items: ContactMessage[]; locale: string; now: Date }) {
   return (
-    <ul className="glass divide-y divide-hairline overflow-hidden rounded-xl">
+    <ul className="motion-list glass divide-y divide-hairline overflow-hidden rounded-xl">
       {items.map((m) => {
         const waiting = m.status === "new"
         return (

@@ -337,7 +337,7 @@ export function TasksApp({
                   key={section.key}
                   aria-label={section.title ?? "Tasks"}
                   className={cn(
-                    "grid transition-[grid-template-rows,opacity,margin] duration-200 ease-out motion-reduce:transition-none",
+                    "grid transition-[grid-template-rows,opacity,margin] duration-(--duration-enter)",
                     leaving ? "-mb-3 grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]",
                   )}
                 >
@@ -354,7 +354,7 @@ export function TasksApp({
                     {section.tasks.length === 0 ? (
                       <p className="text-caption border-t border-hairline px-1 pt-2 text-muted-foreground">{section.empty}</p>
                     ) : (
-                      <div role="list" className="glass divide-y divide-hairline overflow-hidden rounded-xl" ref={reorderable ? drag.containerRef : undefined}>
+                      <div role="list" className="motion-list glass divide-y divide-hairline overflow-hidden rounded-xl" ref={reorderable ? drag.containerRef : undefined}>
                         {section.tasks.map((task) => (
                           <TaskRow
                             key={task.id}

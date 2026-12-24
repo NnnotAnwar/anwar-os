@@ -85,7 +85,39 @@ Shared with Planuj Směny. Tokens in `src/app/globals.css`.
 
 ## Motion and interaction
 
-One vocabulary, in `src/components/motion` + "Motion" in `globals.css`:
+One vocabulary, in `src/components/motion` + "Motion" in `globals.css`. Reach for
+these before writing a keyframe or a duration:
+
+- **Tokens**: `--duration-quick/exit/enter/move/sheet/draw` and
+  `--ease-out/in/in-out/sheet/spring` (`duration-(--duration-enter)`,
+  `ease-(--ease-out)`). A bare `transition` already uses them. Exits are shorter
+  than entrances. Animate `transform` and `opacity` only.
+- **Overlays** (dialogs, sheets, menus, popovers) are CSS *transitions* between
+  Base UI's `data-starting-style` and `data-ending-style`, so an overlay can turn
+  round half-way: `motion-dialog`, `motion-backdrop`, `motion-popup`, `motion-rise`, `sheet`. The
+  shared `ui/*` components have them. A closing dialog keeps showing what it last
+  showed, so `open={item !== null}` with `{item && …}` inside is fine. A sheet
+  opened by the address leaves first, then navigates (`<Sheet onClosed>`).
+- **Lists**: add `motion-list` to the `<ul>`. Rows then arrive in a short cascade,
+  and glide, enter and leave when the list changes (`ListMotion`, mounted once in
+  the root layout). Give rows stable keys. A drag that commits calls
+  `settleRows(list)` just before, so the row settles from under the finger.
+- **One block** that appears (a banner, a widget, an empty state): `arrive`.
+- **Shown/hidden in place**: `<Presence>`; **expand/collapse**: `<Collapse>`.
+- **Round ticks**: `<RoundCheck>`; a count that changes: `<Swap>`. They move only
+  when the value changes on screen, never on load.
+- **Key figures** (`text-metric`): `<Rolling value={money(…)} />` rolls the digits
+  that changed. The text is in the page once; it wraps like plain text, so don't
+  cut it with `truncate`.
+- **Refused fields**: `aria-invalid` is enough. `FieldShake` (root layout) shakes
+  the field once per try, never while typing.
+- **Placeholders**: `<Skeleton>` (a slow sheen). No hand-made `animate-pulse`.
+- **Chosen option**: `segment-active` inside `.segmented`, or inside any positioned
+  box marked `glide`: the chip slides to it.
+- **Meters**: `<Fill percent>`. **Charts**: `chart-bar`, `chart-row`, `chart-line`,
+  `chart-wipe`.
+
+Pages:
 
 - Wrap each page's content in `<Page>` (in `page.tsx`, not layouts).
 - Links into detail: `transitionTypes={NAV_FORWARD}`; back links:
@@ -93,11 +125,11 @@ One vocabulary, in `src/components/motion` + "Motion" in `globals.css`:
   bar already do this).
 - Streamed content: `<Reveal>` around the content, `<SkeletonExit>` around its
   skeleton. Shared elements across screens: `<Morph name="project-123">` on both.
-- Pressable cards/tiles: add `press`. A completed or starred item: `animate-pop`.
-- Dialogs that act as bottom sheets on phones: add `sheet` (slide up) and a grab
-  handle (see `ServiceSheet` in `src/components/services/service-card.tsx`).
-- Durations/easings: `--duration-exit/enter/move`, `--ease-out`, `--ease-spring`.
-  No bounces on layout, no parallax; `prefers-reduced-motion` disables it all.
+- Pressable cards/tiles: add `press` (buttons included: it replaces their own). A starred item: `animate-pop`, only when it was just starred.
+- Bottom sheets on phones: `<Sheet>`, or `DialogContent` (a sheet by default). It
+  has the grab handle and follows the finger.
+- No bounces on layout, no parallax. `prefers-reduced-motion` turns movement off
+  everywhere (CSS globally, `ListMotion` itself).
 - Keyboard: app-wide `g` + letter and `?` live in the shell
   (`keyboard-shortcuts.tsx`); module keys only on their own pages, never when the
   focus is in a field, and listed in the page (a small "Shortcuts" hint).

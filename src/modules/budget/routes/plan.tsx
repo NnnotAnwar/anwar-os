@@ -2,6 +2,7 @@ import { Suspense } from "react"
 import { Reveal, SkeletonExit } from "@/components/motion"
 import { Skeleton } from "@/components/ui/skeleton"
 import { requireViewer } from "@/core/auth"
+import { Rolling } from "@/components/motion/rolling"
 import { cn } from "@/lib/utils"
 import { actions } from "../actions"
 import { PlanChart, PlanForm } from "../components/plan"
@@ -103,7 +104,9 @@ function Stat({ label, value, hint, tone }: { label: string; value: string; hint
     <div className="grid min-w-0 content-start gap-1">
       <dt className="text-eyebrow text-muted-foreground">{label}</dt>
       {/* Long amounts step down a size and wrap rather than being cut with "…". */}
-      <dd className={cn("text-metric break-words", value.length > 15 ? "text-sm" : value.length > 13 && "text-base")}>{value}</dd>
+      <dd className={cn("text-metric break-words", value.length > 15 ? "text-sm" : value.length > 13 && "text-base")}>
+        <Rolling value={value} />
+      </dd>
       {hint && (
         <dd className={cn("text-caption tabular-nums text-muted-foreground", tone === "ahead" && "text-text-accent", tone === "behind" && "text-warning-text")}>
           {hint}

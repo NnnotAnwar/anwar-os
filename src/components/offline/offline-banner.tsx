@@ -3,6 +3,7 @@
 import { startTransition, useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { CloudSlash, Refresh } from "@/components/icons"
+import { Collapse } from "@/components/motion/presence"
 import { Button } from "@/components/ui/button"
 import { capturedLabel } from "./outbox-status"
 import { useOnline } from "./use-outbox"
@@ -74,7 +75,7 @@ export function OfflineBanner() {
   }, [served, router])
 
   const saved = served?.fromCache ? (served.savedAt ? capturedLabel(served.savedAt) : null) : undefined
-  if (saved === undefined && online) return null
+  const show = saved !== undefined || !online
 
   let text: string
   if (saved !== undefined) {
@@ -85,19 +86,21 @@ export function OfflineBanner() {
   }
 
   return (
-    <div
-      role="status"
-      className="glass mb-4 flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 md:mb-6 [&_svg]:size-4 [&_svg]:shrink-0"
-      data-offline-banner={saved !== undefined ? "saved-copy" : "offline"}
-    >
-      <CloudSlash className="text-muted-foreground" />
-      <p className="text-meta min-w-0 flex-1">{text}</p>
-      {saved !== undefined && online && (
-        <Button size="lg" variant="ghost" onClick={() => location.reload()} className="text-text-accent">
-          <Refresh />
-          Refresh
-        </Button>
-      )}
-    </div>
+    <Collapse open={show} className="pb-4 md:pb-6">
+      <div
+        role="status"
+        className="glass flex min-h-11 items-center gap-2.5 rounded-xl px-3 py-2 [&_svg]:size-4 [&_svg]:shrink-0"
+        data-offline-banner={saved !== undefined ? "saved-copy" : "offline"}
+      >
+        <CloudSlash className="text-muted-foreground" />
+        <p className="text-meta min-w-0 flex-1">{text}</p>
+        {saved !== undefined && online && (
+          <Button size="lg" variant="ghost" onClick={() => location.reload()} className="text-text-accent">
+            <Refresh />
+            Refresh
+          </Button>
+        )}
+      </div>
+    </Collapse>
   )
 }

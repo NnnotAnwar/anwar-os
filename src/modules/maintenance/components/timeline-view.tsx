@@ -14,7 +14,7 @@ export function TimelineView({ months, today }: { months: TimelineMonth[]; today
   const thisYear = today.slice(0, 4)
   return (
     <div className="grid gap-3">
-      <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="The next 12 months">
+      <ol className="motion-list grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="The next 12 months">
         {months.map((month) => (
           <li key={month.month} className={cn("glass grid content-start gap-2 rounded-xl p-3", month.entries.length === 0 && "opacity-70")}>
             <h3 className="text-small flex items-baseline justify-between gap-2">
@@ -22,7 +22,7 @@ export function TimelineView({ months, today }: { months: TimelineMonth[]; today
               <span className="text-caption text-muted-foreground tabular-nums">{month.entries.length || "—"}</span>
             </h3>
             {month.entries.length > 0 && (
-              <ul className="grid gap-0.5">
+              <ul className="motion-list grid gap-0.5">
                 {month.entries.map((entry) => {
                   const Icon = CATEGORY_ICONS[entry.category]
                   return (

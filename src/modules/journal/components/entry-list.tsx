@@ -52,7 +52,7 @@ export function EntryList({ entries, year, dayHref }: { entries: JournalEntry[];
   const shown = entries.filter((e) => !hidden.has(e.day))
   if (!shown.length) return null
   return (
-    <ul className="grid gap-px overflow-hidden rounded-lg" aria-label="Entries">
+    <ul className="motion-list grid gap-px overflow-hidden rounded-lg" aria-label="Entries">
       {shown.map((entry) => {
         const mood = moodOf(entry.mood)
         const label = formatDayShort(entry.day, year)

@@ -97,6 +97,9 @@ Everything private stays private; what's public is chosen item by item.
 
 **Everywhere:** ⌘K palette (jump, search every module, create; every search ignores accents and case, so "najemni" finds "Nájemní"), light, dark or scheduled theme (fixed hours or sunset to sunrise, no flash on load),
 passkeys and two-factor sign-in, an offline page, and the same UI on desktop and phone.
+One set of motion throughout: sheets follow the finger, rows glide to their new place, the
+chosen tab slides over, ticks and charts draw themselves, key figures roll to their new
+value and a refused field shakes its head once; all of it off with the system's "reduce motion".
 
 **Telegram bots** (`bots/`, Python + aiogram)
 

@@ -31,11 +31,12 @@ export function CreateMenu({ items }: { items: CreateItem[] }) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={cn(buttonVariants(), "gap-1.5 max-sm:size-10 max-sm:px-0 [&_svg]:max-sm:size-5")} aria-label="Create something new">
-        <Plus />
+      <DropdownMenuTrigger className={cn(buttonVariants(), "group gap-1.5 max-sm:size-10 max-sm:px-0 [&_svg]:max-sm:size-5")} aria-label="Create something new">
+        {/* Turns into a cross while the menu is open. */}
+        <Plus className="transition-transform duration-(--duration-move) ease-(--ease-spring) group-data-popup-open:rotate-45" />
         <span className="hidden sm:inline">New</span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56 max-w-[calc(100vw-1.5rem)]">
+      <DropdownMenuContent align="end" className="menu-cascade w-56 max-w-[calc(100vw-1.5rem)]">
         {items.map((item) => (
           <DropdownMenuItem key={item.href} render={<Link href={item.href} />}>
             {item.icon}

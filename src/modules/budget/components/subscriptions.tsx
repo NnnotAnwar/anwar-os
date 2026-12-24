@@ -114,7 +114,7 @@ export function SubscriptionsBoard({
               Subscriptions
             </h2>
             {subscriptions.length ? (
-              <ul className="glass divide-y divide-hairline overflow-hidden rounded-xl">{subscriptions.map(row)}</ul>
+              <ul className="motion-list glass divide-y divide-hairline overflow-hidden rounded-xl">{subscriptions.map(row)}</ul>
             ) : (
               <p className="text-meta glass rounded-xl p-4 text-muted-foreground">
                 None marked yet. Tap “Subscription” on a payment below, or add a new one.
@@ -129,7 +129,7 @@ export function SubscriptionsBoard({
                 </h2>
                 <p className="text-caption text-muted-foreground">Rent, bills, savings: not counted as subscriptions.</p>
               </div>
-              <ul className="glass divide-y divide-hairline overflow-hidden rounded-xl">{others.map(row)}</ul>
+              <ul className="motion-list glass divide-y divide-hairline overflow-hidden rounded-xl">{others.map(row)}</ul>
             </section>
           )}
         </>

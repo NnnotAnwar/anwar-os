@@ -168,7 +168,7 @@ function Processor({
 
     if (choice === "delete") {
       setLeaving({ id: item.id, dir: "down" })
-      await new Promise((r) => setTimeout(r, 180))
+      await new Promise((r) => setTimeout(r, 140))
       setLeaving(null)
       setCurrentId(next?.id ?? null)
       removeWithUndo({
@@ -195,7 +195,7 @@ function Processor({
       return
     }
     setLeaving({ id: item.id, dir: "left" })
-    await new Promise((r) => setTimeout(r, 180))
+    await new Promise((r) => setTimeout(r, 140))
     setLeaving(null)
     setHide(item.id, true)
     setCurrentId(next?.id ?? null)
@@ -269,7 +269,7 @@ function Processor({
       />
 
       {!current ? (
-        <div className="glass grid justify-items-center gap-2 rounded-xl px-6 py-10 text-center">
+        <div className="arrive glass grid justify-items-center gap-2 rounded-xl px-6 py-10 text-center">
           <p className="text-card-title">Inbox zero</p>
           <p className="text-meta max-w-sm text-muted-foreground max-md:hidden">
             Nothing waiting. Press <Kbd>C</Kbd> anywhere in the app to capture a thought before it slips away.
@@ -283,8 +283,8 @@ function Processor({
           <article
             key={current.id}
             className={cn(
-              "glass grid gap-3 rounded-xl p-4 [--glass-shadow:var(--shadow-glass-lg)] duration-200 animate-in fade-in-0 slide-in-from-right-3 md:p-5",
-              leaving?.id === current.id && "translate-x-[-24px] opacity-0 transition-[translate,opacity] duration-150",
+              "deal-in glass grid gap-3 rounded-xl p-4 [--glass-shadow:var(--shadow-glass-lg)] md:p-5",
+              leaving?.id === current.id && "translate-x-[-32px] opacity-0 transition-[translate,opacity] duration-(--duration-exit) ease-(--ease-out)",
               leaving?.id === current.id && leaving.dir === "down" && "translate-x-0 translate-y-3",
             )}
           >
@@ -380,7 +380,7 @@ function Processor({
               <h2 id="up-next" className="text-heading px-1">
                 Up next
               </h2>
-              <ul className="glass divide-y divide-hairline overflow-hidden rounded-xl">
+              <ul className="motion-list glass divide-y divide-hairline overflow-hidden rounded-xl">
                 {rest.map((item) => (
                   <li key={item.id}>
                     <button
@@ -443,7 +443,7 @@ function Processed({ items, now, locale }: { items: InboxItem[]; now: string; lo
           <p className="text-meta text-muted-foreground">Items you sort show up here, so you can find where they went.</p>
         </div>
       ) : (
-        <ul className="glass divide-y divide-hairline overflow-hidden rounded-xl">
+        <ul className="motion-list glass divide-y divide-hairline overflow-hidden rounded-xl">
           {visible.map((item) => {
             const outcome = item.processedAs!
             const href = item.processedRef ? hrefFor(outcome, item.processedRef) : null

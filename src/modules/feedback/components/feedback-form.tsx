@@ -427,7 +427,7 @@ function ProofStatus({ proof }: { proof: Proof }) {
             strokeLinecap="round"
             strokeDasharray={c}
             strokeDashoffset={c * (1 - Math.max(0.04, share))}
-            className={cn("stroke-accent-500 transition-[stroke-dashoffset] duration-300", proof.state === "failed" && "stroke-destructive")}
+            className={cn("stroke-accent-500 transition-[stroke-dashoffset] duration-(--duration-move)", proof.state === "failed" && "stroke-destructive")}
           />
         </svg>
       )}

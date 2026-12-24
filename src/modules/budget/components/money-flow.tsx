@@ -214,7 +214,8 @@ function Chart({ flow, locale, title, width }: { flow: MoneyFlow; locale: string
             if (e.target === e.currentTarget) setActive(null)
           }}
         >
-          <g aria-hidden>
+          {/* The money flows in from the left (globals.css). */}
+          <g aria-hidden className="chart-wipe">
             {layout.links.map((l, i) => {
               const target = byId.get(l.target)
               const source = byId.get(l.source)
@@ -226,7 +227,7 @@ function Chart({ flow, locale, title, width }: { flow: MoneyFlow; locale: string
                   d={l.path}
                   className={cn(
                     fillClass(colorNode?.color ?? null),
-                    "cursor-pointer transition-opacity duration-150 motion-reduce:transition-none",
+                    "cursor-pointer transition-opacity motion-reduce:transition-none",
                     lit ? (lit.has(i) ? "opacity-60" : "opacity-10") : "opacity-30",
                   )}
                   onPointerEnter={hoverOnly(() => setActive({ kind: "link", index: i }))}
@@ -256,7 +257,7 @@ function Chart({ flow, locale, title, width }: { flow: MoneyFlow; locale: string
                 role="img"
                 tabIndex={0}
                 aria-label={nodeText(n)}
-                className={cn("cursor-pointer outline-none", dim && "opacity-40", "transition-opacity duration-150 motion-reduce:transition-none")}
+                className={cn("cursor-pointer outline-none", dim && "opacity-40", "transition-opacity motion-reduce:transition-none")}
                 onPointerEnter={hoverOnly(() => setActive({ kind: "node", id: n.id }))}
                 onClick={(e) => {
                   e.stopPropagation()

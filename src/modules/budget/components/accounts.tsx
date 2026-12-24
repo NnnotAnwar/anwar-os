@@ -127,7 +127,7 @@ export function AccountsBoard({ accounts, locale, today, openNew }: { accounts: 
           <p className="text-meta text-muted-foreground">Add your bank account, cash, savings — each keeps its own currency and balance.</p>
         </div>
       ) : (
-        <ul className="glass divide-y divide-hairline overflow-hidden rounded-xl">{open.map(row)}</ul>
+        <ul className="motion-list glass divide-y divide-hairline overflow-hidden rounded-xl">{open.map(row)}</ul>
       )}
       <RatesFootnote accounts={accounts} today={today} locale={locale} />
       {archived.length > 0 && (
@@ -135,7 +135,7 @@ export function AccountsBoard({ accounts, locale, today, openNew }: { accounts: 
           <h2 id="archived-title" className="text-eyebrow px-1 text-muted-foreground">
             Archived
           </h2>
-          <ul className="glass divide-y divide-hairline overflow-hidden rounded-xl opacity-80">{archived.map(row)}</ul>
+          <ul className="motion-list glass divide-y divide-hairline overflow-hidden rounded-xl opacity-80">{archived.map(row)}</ul>
         </section>
       )}
       <Sheet open={editing !== null} onOpenChange={(o) => !o && close()} title={editing?.mode === "edit" ? "Edit account" : "New account"}>

@@ -125,7 +125,7 @@ function Section({ id, title, count, children }: { id: string; title: string; co
 
 function List({ items, receiptLabel }: { items: WarrantyItem[]; receiptLabel?: boolean }) {
   return (
-    <ul className="grid grid-cols-1 gap-2">
+    <ul className="motion-list grid grid-cols-1 gap-2">
       {items.map((item) => (
         <ItemRow key={item.id} item={item} receiptLabel={receiptLabel} />
       ))}

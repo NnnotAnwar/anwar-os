@@ -16,6 +16,7 @@ import {
   ShareIos,
   UserFocus,
 } from "@/components/icons"
+import { Fill } from "@/components/motion"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import {
@@ -345,7 +346,7 @@ export function BackgroundRemover() {
             aria-valuenow={pct}
             className="h-1.5 overflow-hidden rounded-full bg-muted"
           >
-            <div className="h-full rounded-full bg-accent-500 transition-[width] duration-200" style={{ width: `${pct}%` }} />
+            <Fill percent={pct} className="bg-accent-500" />
           </div>
         )}
 

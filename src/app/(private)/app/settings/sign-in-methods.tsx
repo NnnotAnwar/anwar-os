@@ -262,7 +262,7 @@ function PasskeysRow({ passkeys, timeZone, locked, settle, onStale }: RowProps &
       }
     >
       {passkeys.length > 0 && (
-        <ul className="grid gap-1" aria-label="Your passkeys">
+        <ul className="motion-list grid gap-1" aria-label="Your passkeys">
           {passkeys.map((p) => (
             <PasskeyRow key={p.id} passkey={p} timeZone={timeZone} locked={locked} settle={settle} />
           ))}

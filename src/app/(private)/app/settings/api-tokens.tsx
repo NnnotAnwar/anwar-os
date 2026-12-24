@@ -76,7 +76,7 @@ export function ApiTokens({
   return (
     <div className="grid gap-4">
       {tokens.length ? (
-        <ul className="grid" aria-label="API tokens">
+        <ul className="motion-list grid" aria-label="API tokens">
           {tokens.map((token) => (
             <TokenRow key={token.id} token={token} timeZone={timeZone} now={now} />
           ))}

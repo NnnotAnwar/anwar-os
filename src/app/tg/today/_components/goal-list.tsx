@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
 import { Plus } from "@/components/icons"
+import { Fill } from "@/components/motion"
 import { haptic } from "@/components/telegram/web-app"
 import { safeAction } from "@/lib/optimistic"
 import { cn } from "@/lib/utils"
@@ -55,7 +56,7 @@ export function GoalList({ goals: initial, locale }: { goals: Goal[]; locale: st
   if (goals.length === 0) return <Empty>No active goals this year. Set some in the full app.</Empty>
 
   return (
-    <ul className="grid gap-2.5">
+    <ul className="motion-list grid gap-2.5">
       {goals.map((goal) => {
         const pct = percent(goal.progress)
         const stepper = canStep(goal)
@@ -64,10 +65,7 @@ export function GoalList({ goals: initial, locale }: { goals: Goal[]; locale: st
             <div className="grid min-w-0 flex-1 gap-1.5">
               <p className="text-body-strong break-words">{goal.title}</p>
               <span aria-hidden className="block h-1.5 w-full overflow-hidden rounded-full bg-track">
-                <span
-                  className="block h-full rounded-full bg-accent-500 transition-[width] duration-300"
-                  style={{ width: `${pct ?? 0}%` }}
-                />
+                <Fill percent={pct ?? 0} className="bg-accent-500" />
               </span>
               <p className="text-caption flex justify-between gap-2 text-muted-foreground tabular-nums">
                 <span>{progressLabel(goal.progress, locale)}</span>

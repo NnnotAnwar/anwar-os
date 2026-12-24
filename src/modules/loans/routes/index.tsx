@@ -116,7 +116,7 @@ function Section({ id, title, count, children, tone }: { id: string; title: stri
 
 function Rows({ loans }: { loans: LoanItem[] }) {
   return (
-    <ul className="grid grid-cols-1 gap-2">
+    <ul className="motion-list grid grid-cols-1 gap-2">
       {loans.map((loan) => (
         <LoanRow key={loan.id} loan={loan} />
       ))}
@@ -170,7 +170,7 @@ function Balances({ balances }: { balances: Balance[] }) {
         <Coins className="size-4" />
         Money between you
       </h2>
-      <ul className="grid gap-1">
+      <ul className="motion-list grid gap-1">
         {balances.map((b) => (
           <li key={`${b.personId ?? b.name}|${b.currency}`} className="text-body flex items-center gap-2 tabular-nums">
             <span aria-hidden className={cn("size-2 shrink-0 rounded-full", b.netMinor > 0 ? "bg-accent-500" : "bg-warning-text")} />
