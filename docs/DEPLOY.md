@@ -1111,10 +1111,9 @@ continues; at most one per owner); the `migrate` job applies it on deploy.
 ### Voice messages to osbot (ElevenLabs)
 
 A voice message to osbot is transcribed by ElevenLabs Speech-to-Text (Scribe) and then
-handled like typed text: the bot replies with `🎙 Heard` and the transcript, and saves it to
-the Inbox (↩ Undo offers the other places). Captioned `/ask`, sent as the answer to the
-`/ask` prompt, or with 🤖 Ask the assistant instead under the transcript, it goes to the
-assistant. The language is detected (Russian, Czech, English all work).
+goes to the assistant like `/ask`: the bot replies with `🎙 Heard` and the transcript, then
+the answer. Nothing is saved by itself; 📥 Save instead under the transcript offers the
+Inbox, a task, a note and the other places. The language is detected (Russian, Czech, English all work).
 
 How it runs: the bot downloads the recording from Telegram and posts it to web
 (`POST /api/internal/osbot/voice`, signed like every osbot call); web sends it to

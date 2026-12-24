@@ -99,18 +99,20 @@ async def _show(message: types.Message, reply: dict[str, Any]) -> None:
         await answer_html(message, text, confirm_keyboard(cards, reply.get("url"), all_shown=all_shown))
 
 
-async def ask(message: types.Message, question: str, api: OsbotApi, asking: asyncio.Lock, image: bytes | None = None) -> None:
+async def ask(message: types.Message, question: str, api: OsbotApi, asking: asyncio.Lock, image: bytes | None = None) -> bool:
+    """Asks and shows the answer; False when there was none (busy, off, failed), which it says."""
     if asking.locked():
         await message.answer(texts.ASK_BUSY)
-        return
+        return False
     async with asking:
         try:
             async with keep_typing(message):
                 reply = await (api.assistant(question) if image is None else api.assistant(question, image=image))
         except Exception as error:
             await message.answer(_refusal(error) or describe(error, action="assistant").html())
-            return
+            return False
         await _show(message, reply)
+    return True
 
 
 async def cmd_ask(message: types.Message, command: CommandObject, api: OsbotApi, asking: asyncio.Lock) -> None:

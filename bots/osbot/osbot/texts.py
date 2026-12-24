@@ -47,7 +47,7 @@ HELP = (
     "<b>osbot</b> · what I can do\n\n"
     "<b>Capture</b>\n"
     "Send or forward anything (text, a link, a captioned photo) and tap where it goes.\n"
-    "🎙 A voice message is turned into text and saved to the Inbox (up to 5 minutes); ↩ Undo offers the other places.\n"
+    "🎙 A voice message goes to the AI assistant as text (up to 5 minutes); 📥 Save instead offers the places to save it.\n"
     "/task <i>text</i> · add a task; dates work: <code>/task Call the bank tomorrow 10:00 !high</code>\n"
     "/event <i>text</i> · add to the calendar: <code>/event Dentist tue 14-15:30</code>\n"
     "/note, /idea, /link <i>text</i> · save straight there\n"
@@ -61,7 +61,7 @@ HELP = (
     "<b>Ask</b>\n"
     "/ask <i>question</i> · ask the AI assistant about your tasks, calendar, money and notes, or have it add things; "
     "every change waits for your ✅ Confirm. Same chat as in the app; /new starts a fresh one. "
-    "Plain messages still go to capture. A voice message captioned /ask, or sent as the answer to /ask, goes to the assistant. "
+    "Plain messages still go to capture; voice messages go to the assistant. "
     "So does a photo (a receipt, a screenshot), with its caption as the question; it isn't kept.\n\n"
     "<b>Find</b>\n"
     "/find <i>text</i> · search notes, tasks, links, files, ideas and the rest; a number opens the result in the app\n\n"
@@ -116,16 +116,17 @@ VOICE_MAX_SECONDS = 5 * 60  # keep in step with VOICE_MAX_SECONDS in src/lib/ele
 VOICE_HEADER = "🎙 Heard"
 VOICE_TOO_LONG = "🎙 <b>That's too long</b>\nVoice messages can be up to 5 minutes."
 VOICE_EMPTY = "🎙 <b>I couldn't make out any words</b>\nTry again a little closer to the phone."
-VOICE_ASK_BUTTON = "🤖 Ask the assistant instead"
+VOICE_ASK_BUTTON = "🤖 Ask again"
+VOICE_SAVE_BUTTON = "📥 Save instead"
 
 
 # Telegram allows 4096 characters a message; five minutes of fast speech can run
-# past that. The card shows the start, the Inbox and the assistant get it all.
+# past that. The card shows the start; the assistant and a save get it all.
 HEARD_MAX = 3900
 
 
 def heard_text(transcript: str) -> str:
-    """What was heard, shown under the voice message (the save card replies to it)."""
+    """What was heard, shown under the voice message ("Save this to…" replies to it)."""
     if len(transcript) > HEARD_MAX:
         transcript = transcript[:HEARD_MAX].rstrip() + "…"
     return f"<b>{VOICE_HEADER}</b>\n{esc(transcript)}"

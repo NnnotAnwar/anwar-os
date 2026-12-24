@@ -41,21 +41,18 @@ def voice_tg(text: str = "Buy milk tomorrow", **overrides) -> Tg:
     return Tg(fake_api(**{**defaults, **overrides}))
 
 
-async def test_a_voice_message_is_transcribed_shown_and_saved_to_the_inbox(downloads: AsyncMock):
-    tg = voice_tg()
+async def test_a_voice_message_goes_straight_to_the_assistant_and_saves_nothing(downloads: AsyncMock):
+    tg = voice_tg("Is rent due?")
     await tg.send(**voice_message())
     downloads.assert_awaited_once()
     tg.api.transcribe.assert_awaited_once_with(AUDIO, 7, "audio/ogg")
-    tg.api.capture.assert_awaited_once_with("inbox", "Buy milk tomorrow")
-    heard, saved = tg.session.of("SendMessage")[-2:]
-    assert heard.text == "<b>🎙 Heard</b>\nBuy milk tomorrow"
+    tg.api.assistant.assert_awaited_once_with("Is rent due?")
+    tg.api.capture.assert_not_awaited()
+    heard, answer = tg.session.of("SendMessage")
+    assert heard.text == "<b>🎙 Heard</b>\nIs rent due?"
     assert heard.reply_parameters.message_id == 1  # under the voice message
-    assert buttons(heard.reply_markup) == [(texts.VOICE_ASK_BUTTON, "vc:ask")]
-    assert saved.text == "📥 <b>Saved to Inbox</b>\nBuy milk tomorrow"
-    assert saved.reply_parameters.message_id == HEARD_ID  # under the transcript, for Undo / Try again
-    assert ("↗ Open", INBOX_SAVED["url"]) in buttons(saved.reply_markup)
-    assert saved.reply_markup.inline_keyboard[-1][0].web_app.url == "https://os.example/tg?startapp=inbox"
-    tg.api.assistant.assert_not_awaited()
+    assert buttons(heard.reply_markup) == [(texts.VOICE_SAVE_BUTTON, "vc:save")]
+    assert answer.text == "Rent is due."
 
 
 async def test_the_transcript_is_escaped(downloads: AsyncMock):
@@ -101,13 +98,28 @@ async def test_nothing_heard(downloads: AsyncMock):
     tg.api.capture.assert_not_awaited()
 
 
-async def test_a_failed_save_offers_try_again_under_the_transcript(downloads: AsyncMock):
-    tg = voice_tg(capture=AsyncMock(side_effect=ApiUnreachable("down")))
+async def test_save_instead_offers_the_destinations_under_the_transcript():
+    tg = voice_tg()
+    heard = bot_message("🎙 Heard\nBuy milk tomorrow", message_id=HEARD_ID)
+    await tg.press("vc:save", message=heard)
+    tg.api.capture.assert_not_awaited()
+    offer = tg.session.last("SendMessage")
+    assert offer.text == texts.ASK_TARGET
+    assert offer.reply_parameters.message_id == HEARD_ID
+    assert ("✅ Task", "cap:task") in buttons(offer.reply_markup)
+
+    await tg.press("cap:inbox", message=bot_message("Save this to…", reply_to=heard))
+    tg.api.capture.assert_awaited_once_with("inbox", "Buy milk tomorrow", None)
+
+
+async def test_no_answer_from_the_assistant_keeps_the_words_and_offers_both(downloads: AsyncMock):
+    tg = voice_tg(assistant=AsyncMock(side_effect=ApiUnreachable("down")))
     await tg.send(**voice_message())
-    failed = tg.session.last("SendMessage")
-    assert "anwar.os isn't answering" in failed.text
-    assert failed.reply_parameters.message_id == HEARD_ID
-    assert ("🔄 Try again", "rt:cap:inbox") in buttons(failed.reply_markup)
+    assert "anwar.os isn't answering" in tg.session.last("SendMessage").text
+    edited = tg.session.last("EditMessageReplyMarkup")
+    assert edited.message_id == HEARD_ID
+    assert buttons(edited.reply_markup) == [(texts.VOICE_ASK_BUTTON, "vc:ask"), (texts.VOICE_SAVE_BUTTON, "vc:save")]
+    tg.api.capture.assert_not_awaited()
 
 
 async def test_try_again_and_undo_read_the_transcript(downloads: AsyncMock):
@@ -154,31 +166,31 @@ async def test_a_voice_answer_to_the_ask_prompt_goes_to_the_assistant(downloads:
     tg.api.capture.assert_not_awaited()
 
 
-async def test_ask_instead_sends_the_transcript_to_the_assistant():
+async def test_ask_again_sends_the_transcript_to_the_assistant():
     tg = voice_tg()
-    heard = bot_message("🎙 Heard\nIs rent due?", message_id=1000, reply_markup={"inline_keyboard": [[{"text": texts.VOICE_ASK_BUTTON, "callback_data": "vc:ask"}]]})
-    await tg.press("vc:ask", message=heard)
+    await tg.press("vc:ask", message=bot_message("🎙 Heard\nIs rent due?", message_id=HEARD_ID))
     tg.api.assistant.assert_awaited_once_with("Is rent due?")
-    assert tg.session.last("EditMessageReplyMarkup").reply_markup is None
+    assert buttons(tg.session.last("EditMessageReplyMarkup").reply_markup) == [(texts.VOICE_SAVE_BUTTON, "vc:save")]
     assert tg.session.last("SendMessage").text == "Rent is due."
 
 
-async def test_ask_instead_sends_the_whole_of_a_long_transcript(downloads: AsyncMock):
+async def test_a_long_transcript_reaches_the_assistant_whole(downloads: AsyncMock):
     long = "word " * 1000 + "the end"
     tg = voice_tg(long)
     await tg.send(**voice_message())
-    shown = tg.session.of("SendMessage")[-2].text
+    shown = tg.session.of("SendMessage")[0].text
     assert "the end" not in shown  # the card shows only the start
-    tg.api.capture.assert_awaited_once_with("inbox", long.strip())
-    plain = shown.replace("<b>", "").replace("</b>", "")
-    heard = bot_message(plain, message_id=HEARD_ID, reply_markup={"inline_keyboard": [[{"text": texts.VOICE_ASK_BUTTON, "callback_data": "vc:ask"}]]})
-    await tg.press("vc:ask", message=heard)
+    tg.api.assistant.assert_awaited_once_with(long.strip())
+    # 🤖 Ask again too.
+    tg.api.assistant.reset_mock()
+    await tg.press("vc:ask", message=bot_message(shown.replace("<b>", "").replace("</b>", ""), message_id=HEARD_ID))
     tg.api.assistant.assert_awaited_once_with(long.strip())
 
 
-async def test_ask_instead_on_something_else_is_gone():
+@pytest.mark.parametrize("action", ["ask", "save"])
+async def test_a_button_on_something_else_is_gone(action: str):
     tg = voice_tg()
-    await tg.press("vc:ask", message=bot_message("card"))
+    await tg.press(f"vc:{action}", message=bot_message("card"))
     tg.api.assistant.assert_not_awaited()
     assert tg.toast().text == texts.GONE
 
@@ -211,10 +223,9 @@ async def test_saving_a_long_transcript_elsewhere_keeps_all_of_it(downloads: Asy
     long = "word " * 1000 + "the end"
     tg = voice_tg(long)
     await tg.send(**voice_message())
-    shown = tg.session.of("SendMessage")[-2].text.replace("<b>", "").replace("</b>", "")
+    shown = tg.session.of("SendMessage")[0].text.replace("<b>", "").replace("</b>", "")
     heard = bot_message(shown, message_id=HEARD_ID, reply_to=user_message("", message_id=1))
-    # ↩ Undo on the Inbox card, then 📝 Note: the note gets the whole transcript, not the card's start.
-    tg.api.capture.reset_mock()
+    # 📥 Save instead, then 📝 Note: the note gets the whole transcript, not the card's start.
     tg.api.capture.return_value = SAVED
-    await tg.press("cap:note", message=bot_message(texts.removed_text(offer_again=True), reply_to=heard))
+    await tg.press("cap:note", message=bot_message("Save this to…", reply_to=heard))
     tg.api.capture.assert_awaited_once_with("note", long.strip(), None)

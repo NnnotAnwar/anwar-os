@@ -102,9 +102,9 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
 
 - **osbot**: forward anything to save it as a task, note, link, idea, calendar event, book or film
   (`/event Dentist tue 14-15:30`, with ↩ Undo); voice messages
-  (up to 5 minutes, Russian, Czech or English) are transcribed by ElevenLabs and saved to
-  the Inbox with the transcript shown, or go to the assistant when captioned `/ask`, and so
-  does a photo captioned `/ask` (seen for that answer only, never stored); `/ask` the AI
+  (up to 5 minutes, Russian, Czech or English) are transcribed by ElevenLabs and go straight
+  to the assistant, with the transcript shown and 📥 Save instead to keep it as a task, note
+  or anything else; a photo goes there when captioned `/ask` (seen for that answer only, never stored); `/ask` the AI
   assistant (one ongoing chat, shared with the app; every change waits for ✅ Confirm,
   `/new` starts over); `/find` searches the whole app (a number opens the result); inline mode, owner only: `@osbot coffee` in any chat shares a link, a published note, a public project, `/cv` or `/now` as its URL, or a private note, idea or task as text (never documents, maintenance, trips, price watches, warranties, parcels, files, budget, journal, inbox, feedback, people or lent & borrowed); `/today`;
   `/habits` with one-tap check-offs and habit reminders; `/goals` with progress bars and
@@ -116,7 +116,7 @@ passkeys and two-factor sign-in, an offline page, and the same UI on desktop and
   when it drops, falls below the target or is back in stock (↗ Open, ⏸ Stop watching); parcels (a tracking number or a forwarded shipping SMS → 📦 Parcel, `/parcel`, `/parcels`, and `📦 Headphones · Ready for pickup at Z-BOX Anděl · until 28 Dec` when a status changes, with ↗ Track and ✓ Picked up); lent & borrowed:
   `/lent Petr drill` and `/borrowed Anna 500 czk` (the first words are matched against People,
   the rest is what; an amount with a currency is money), the same as 🤝 Lent / ↩ Borrowed under
-  "Save this to…" (also for a voice transcript, after ↩ Undo of its Inbox save), a reminder at
+  "Save this to…" (also for a voice message, after 📥 Save instead), a reminder at
   10:00 when something should be back (✓ Returned with ↩ Undo, ⏰ 1 week, ↗ Open) and a
   "🤝 3 things lent out (1 overdue)" line in the weekly review; calendar reminders with
   snooze; a reminder at a task's time (✓ Done, ⏭ Tomorrow, 💤 snooze, each with ↩ Undo); new-feedback and contact-form alerts; `/week` and the Sunday

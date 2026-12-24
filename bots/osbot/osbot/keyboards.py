@@ -104,7 +104,7 @@ class MenuCb(CallbackData, prefix="m"):
 
 
 class VoiceCb(CallbackData, prefix="vc"):
-    """On a "🎙 Heard" message: ask = send the transcript to the assistant."""
+    """On a "🎙 Heard" message: save = offer the destinations; ask = send it to the assistant (again)."""
 
     action: str
 
@@ -361,8 +361,10 @@ def error_keyboard(error_id: str, url: str | None, status: str = "open") -> Inli
 # --- the AI assistant -------------------------------------------------------------------
 
 
-def heard_keyboard() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[[_button(texts.VOICE_ASK_BUTTON, VoiceCb(action="ask"))]])
+def heard_keyboard(*, ask: bool = False) -> InlineKeyboardMarkup:
+    """Under a transcript: 📥 Save instead, and 🤖 Ask again when the assistant couldn't answer."""
+    again = [_button(texts.VOICE_ASK_BUTTON, VoiceCb(action="ask"))] if ask else []
+    return InlineKeyboardMarkup(inline_keyboard=[[*again, _button(texts.VOICE_SAVE_BUTTON, VoiceCb(action="save"))]])
 
 
 def ask_prompt_reply() -> ForceReply:

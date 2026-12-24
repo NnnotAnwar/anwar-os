@@ -1,19 +1,19 @@
-"""Voice messages: transcribed on the web app (ElevenLabs), then handled like text.
+"""Voice messages: transcribed on the web app (ElevenLabs), then sent to the assistant.
 
-    voice message                     → "🎙 Heard" + the transcript, replying to it,
-                                        and the text saved to the default place
-                                        (the Inbox): the usual result card with
-                                        ↗ Open · ↩ Undo, replying to the transcript
-    captioned /ask, or the answer to
-    the /ask prompt, or "/ask …"      → the transcript goes to the assistant
-    🤖 Ask the assistant instead      → (on the transcript) the same text to the
-                                        assistant; the Inbox item stays (↩ Undo)
+    voice message       → "🎙 Heard" + the transcript, replying to it, and the
+                          assistant's answer; nothing is saved by itself (what
+                          the assistant wants to add waits for ✅ Confirm)
+    📥 Save instead     → (on the transcript) "Save this to…" with every
+                          destination, replying to the transcript
+    the assistant can't
+    answer (off, busy,
+    down)               → the transcript also gets 🤖 Ask again
 
 The bot only downloads the recording from Telegram and posts it to the signed
 internal API (POST voice); the ElevenLabs key lives on the web app, which keeps
 nothing but the seconds used. Recordings over 5 minutes are refused before
 they are downloaded. Because the transcript is a message of its own, the
-capture buttons (Undo → other places, Try again) read it like any other text.
+capture buttons (Save this to…, Undo, Try again) read it like any other text.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from aiogram.types import ReplyParameters
 from .. import texts
 from ..api import ApiError, OsbotApi
 from ..errors import describe
-from ..keyboards import RetryCb, VoiceCb, heard_keyboard, retry_keyboard, saved_keyboard
+from ..keyboards import VoiceCb, capture_keyboard, heard_keyboard
 from ..targets import CaptureTargets
 from ..tg import accessible, edit_markup, typing
 from . import assistant
@@ -41,8 +41,8 @@ log = logging.getLogger(__name__)
 MAX_BYTES = 4 * 1024 * 1024
 ASK_PREFIX = re.compile(r"^\s*/ask(?:@\w+)?\b[\s,.:;!-]*", re.IGNORECASE)
 # The whole transcript behind each recent "🎙 Heard" card, by (chat, message): the
-# card shows only the start of a long one (texts.HEARD_MAX), and "Ask the
-# assistant instead" should send all of it. Kept in memory, the last few only;
+# card shows only the start of a long one (texts.HEARD_MAX), and "Save instead"
+# and "Ask again" should use all of it. Kept in memory, the last few only;
 # after a restart the button falls back to the text on the card.
 FULL_TEXT: OrderedDict[tuple[int, int], str] = OrderedDict()
 FULL_TEXT_KEEP = 50
@@ -75,18 +75,7 @@ def _refusal(error: BaseException) -> str:
     return describe(error, action="voice").html()
 
 
-def _question(message: types.Message, transcript: str) -> str | None:
-    """The question for the assistant when the voice message is meant for it, else None."""
-    if ASK_PREFIX.match(message.caption or "") or assistant.ask_prompt_answer(message):
-        return transcript
-    if ASK_PREFIX.match(transcript):
-        return ASK_PREFIX.sub("", transcript, count=1).strip() or None
-    return None
-
-
-async def on_voice(
-    message: types.Message, bot: Bot, api: OsbotApi, targets: CaptureTargets, asking: asyncio.Lock, app_url: str | None = None
-) -> None:
+async def on_voice(message: types.Message, bot: Bot, api: OsbotApi, asking: asyncio.Lock) -> None:
     voice = message.voice
     if voice is None:
         return
@@ -105,51 +94,54 @@ async def on_voice(
         await message.reply(texts.VOICE_EMPTY)
         return
 
-    question = _question(message, transcript)
-    if question is not None:
-        await message.reply(texts.heard_text(transcript))
-        await assistant.ask(message, question, api, asking)
-        return
-
     shown = await bot.send_message(
         message.chat.id, texts.heard_text(transcript), reply_parameters=ReplyParameters(message_id=message.message_id), reply_markup=heard_keyboard()
     )
     _remember(message.chat.id, shown.message_id, transcript)
-    # Replies to the transcript, so Undo and Try again find the text (capture._original).
-    under = ReplyParameters(message_id=shown.message_id)
-    await targets.get()  # refreshes the default if it's stale
-    kind = targets.default
-    try:
-        result = await api.capture(kind, transcript)
-    except Exception as error:
-        problem = describe(error, action="capture")
-        retry = retry_keyboard(RetryCb(what="cap", kind=kind)) if problem.retry else None
-        await bot.send_message(message.chat.id, problem.html(), reply_parameters=under, reply_markup=retry)
-        return
-    target = targets.find(str(result.get("kind") or ""))
-    await bot.send_message(
-        message.chat.id, texts.saved_text(result, target.label if target else None), reply_parameters=under, reply_markup=saved_keyboard(result, app_url=app_url)
-    )
+    # "/ask …" said aloud: the question without the command.
+    question = ASK_PREFIX.sub("", transcript, count=1).strip() or transcript
+    if not await assistant.ask(message, question, api, asking):
+        await edit_markup(shown.as_(bot), heard_keyboard(ask=True))
 
 
-async def ask_instead(callback: types.CallbackQuery, api: OsbotApi, asking: asyncio.Lock) -> None:
+def _heard(callback: types.CallbackQuery) -> tuple[types.Message, str] | None:
+    """The "🎙 Heard" card a button is on, with its whole transcript."""
     card = accessible(callback)
     transcript = texts.voice_transcript(card.text) if card is not None else None
-    if card is not None and transcript is not None:
-        transcript = full_transcript(card.chat.id, card.message_id, transcript)
     if card is None or transcript is None:
+        return None
+    return card, full_transcript(card.chat.id, card.message_id, transcript)
+
+
+async def save_instead(callback: types.CallbackQuery, targets: CaptureTargets) -> None:
+    heard = _heard(callback)
+    if heard is None:
+        await callback.answer(texts.GONE, show_alert=True)
+        return
+    card, transcript = heard
+    # Replies to the transcript, so the destination buttons find the text (capture._original).
+    await card.reply(texts.ASK_TARGET, reply_markup=capture_keyboard(await targets.get(), has_url=False, text=transcript))
+    await callback.answer()
+
+
+async def ask_again(callback: types.CallbackQuery, api: OsbotApi, asking: asyncio.Lock) -> None:
+    heard = _heard(callback)
+    if heard is None:
         await callback.answer(texts.GONE, show_alert=True)
         return
     if asking.locked():
         await callback.answer(texts.ASK_BUSY)
         return
+    card, transcript = heard
     await callback.answer("Asking the assistant…")
-    await edit_markup(card, None)
-    await assistant.ask(card, transcript, api, asking)
+    await edit_markup(card, heard_keyboard())
+    if not await assistant.ask(card, transcript, api, asking):
+        await edit_markup(card, heard_keyboard(ask=True))
 
 
 def make_router() -> Router:
     router = Router(name="voice")
     router.message.register(on_voice, F.voice)
-    router.callback_query.register(ask_instead, VoiceCb.filter(F.action == "ask"))
+    router.callback_query.register(ask_again, VoiceCb.filter(F.action == "ask"))
+    router.callback_query.register(save_instead, VoiceCb.filter(F.action == "save"))
     return router
