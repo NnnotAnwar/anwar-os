@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
+import { Rolling } from "@/components/motion/rolling"
 import { cn } from "@/lib/utils"
 import { formatMonth } from "../lib/dates"
 import { limitBarClass } from "../lib/limits"
@@ -89,7 +90,7 @@ export function LimitsBoard({ data, current, locale }: { data: LimitsData; curre
                         limit.status === "near" && "text-warning-text",
                       )}
                     >
-                      {limit.percent} %
+                      <Rolling value={`${limit.percent} %`} />
                     </span>
                   </span>
                   <Bar value={limit.spentMinor / limit.limitMinor} className={limitBarClass(limit.status)} />

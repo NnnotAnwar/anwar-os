@@ -85,6 +85,7 @@ test("habits: add, tick off here and on Today, fix a day, edit, archive, restore
   await edit.getByRole("button", { name: "No reminder" }).click()
   await edit.getByRole("button", { name: "Save" }).click()
   await expect(page.getByText("Habit saved")).toBeVisible()
+  await expect(edit).toBeHidden()
   await expect(page.getByText("Weekdays", { exact: true })).toBeVisible()
 
   // Archive with Undo, then archive for real and restore from the list.

@@ -8,6 +8,7 @@ import { ArrowRight, History, Loader2Icon, Search, X } from "@/components/icons"
 import { NAV_FORWARD } from "@/components/motion"
 import type { SearchGroup } from "@/core/search-rank"
 import { cn } from "@/lib/utils"
+import { Skeleton } from "@/components/ui/skeleton"
 import { listenFor, OPEN_SEARCH_EVENT } from "@/components/shell/command-events"
 import { clearRecentSearches, forgetSearch, rememberSearch, useRecentSearches } from "./recent-searches"
 import {
@@ -262,8 +263,8 @@ function ResultsSkeleton() {
       {[0, 1, 2].map((i) => (
         <Fragment key={i}>
           <div className="grid gap-1.5">
-            <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
-            <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
+            <Skeleton className="h-4 w-2/3 rounded" />
+            <Skeleton className="h-3 w-1/2 rounded" />
           </div>
         </Fragment>
       ))}

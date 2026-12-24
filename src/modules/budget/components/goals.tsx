@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { safeAction } from "@/lib/optimistic"
 import { removeWithUndo } from "@/lib/undo-toast"
+import { Rolling } from "@/components/motion/rolling"
 import { cn } from "@/lib/utils"
 import { formatDay } from "../lib/dates"
 import { monthlyNeeded } from "../lib/goals"
@@ -79,7 +80,9 @@ export function GoalsBoard({ goals, accounts, today, locale }: { goals: Goal[]; 
                         {goal.deadline && ` · by ${formatDay(goal.deadline, locale, today)}`}
                       </span>
                     </span>
-                    <span className="text-metric-sm">{Math.min(999, Math.floor(ratio * 100))} %</span>
+                    <span className="text-metric-sm">
+                      <Rolling value={`${Math.min(999, Math.floor(ratio * 100))} %`} />
+                    </span>
                   </span>
                   <Bar value={ratio} />
                   <span className="text-meta flex flex-wrap justify-between gap-x-3 tabular-nums">

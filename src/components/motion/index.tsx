@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils"
  *   arrive (class)          one block fading up as it streams in   ./list-motion
  *   <Presence>, <Collapse>  things React shows and hides           ./presence
  *   <RoundCheck>, <Swap>    a box just ticked, a value just changed ./feedback
+ *   <Rolling>               a key figure whose digits roll         ./rolling
  *   <Fill>                  meters and progress bars
  *
  * Durations, curves and the rest of the CSS live in globals.css ("Motion").

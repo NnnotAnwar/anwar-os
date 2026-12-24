@@ -5,6 +5,7 @@ import { NAV_FORWARD, Reveal, SkeletonExit } from "@/components/motion"
 import { PendingItems } from "@/components/offline/pending-items"
 import { Skeleton } from "@/components/ui/skeleton"
 import { requireViewer } from "@/core/auth"
+import { Rolling } from "@/components/motion/rolling"
 import { cn } from "@/lib/utils"
 import { actions } from "../actions"
 import { Bar, CategoryDot } from "../components/bits"
@@ -118,7 +119,7 @@ function Metric({ label, value, hint, accent }: { label: string; value: string; 
       <dt className="text-eyebrow text-muted-foreground">{label}</dt>
       {/* Long amounts step down a size and wrap rather than being cut with "…". */}
       <dd className={cn("text-metric break-words", value.length > 15 ? "text-sm" : value.length > 13 && "text-base", accent && "text-text-accent")}>
-        {value}
+        <Rolling value={value} />
       </dd>
       {hint && <dd className="text-caption text-muted-foreground">{hint}</dd>}
     </div>

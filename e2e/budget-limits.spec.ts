@@ -53,7 +53,7 @@ test("limits: set, see what's left, change, Today, remove with Undo", async ({ p
   await expect(card).toContainText("95 %")
   await expect(card).toContainText(/50 left/)
   // Amber from 90 %.
-  await expect(card.getByText("95 %")).toHaveClass(/text-warning-text/)
+  await expect(card.locator(".text-warning-text", { hasText: "95 %" })).toBeVisible()
   await expectNoHorizontalScroll(page)
 
   // Lower it below what's spent: over, in red.
@@ -63,7 +63,7 @@ test("limits: set, see what's left, change, Today, remove with Undo", async ({ p
   await sheet.getByRole("button", { name: "Save" }).click()
   await expect(page.getByText("Limit saved")).toBeVisible()
   await expect(card).toContainText(/Over by .*50/)
-  await expect(card.getByText("105 %")).toHaveClass(/text-destructive/)
+  await expect(card.locator(".text-destructive", { hasText: "105 %" })).toBeVisible()
 
   // Today: the "Budget limits" widget.
   await page.goto("/app")

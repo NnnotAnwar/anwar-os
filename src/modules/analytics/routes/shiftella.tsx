@@ -3,6 +3,7 @@ import NextLink from "next/link"
 import { ChartBar } from "@/components/icons"
 import { EmptyState } from "@/components/list/shortcut-hint"
 import { Page, Reveal, SkeletonExit, Fill } from "@/components/motion"
+import { Rolling } from "@/components/motion/rolling"
 import { PageHeader } from "@/components/shell/page-header"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
@@ -139,7 +140,9 @@ function Overview({ s, span }: { s: ShiftellaSummary; span: ShiftellaSpan }) {
               Devices today
             </h2>
             <p className="flex flex-wrap items-baseline gap-x-2">
-              <span className="text-metric tabular-nums">{num(s.today.devices)}</span>
+              <span className="text-metric tabular-nums">
+                <Rolling value={num(s.today.devices)} />
+              </span>
               {s.today.devices > 0 && <span className="text-meta tabular-nums text-muted-foreground">{split(s.today.byPlatform)}</span>}
             </p>
           </div>
@@ -194,7 +197,9 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   return (
     <div className="grid gap-0.5">
       <p className="text-caption text-muted-foreground">{label}</p>
-      <p className="text-body-strong tabular-nums">{value}</p>
+      <p className="text-body-strong tabular-nums">
+        <Rolling value={value} />
+      </p>
       {hint && <p className="text-caption text-muted-foreground">{hint}</p>}
     </div>
   )

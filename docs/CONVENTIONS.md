@@ -106,6 +106,12 @@ these before writing a keyframe or a duration:
 - **Shown/hidden in place**: `<Presence>`; **expand/collapse**: `<Collapse>`.
 - **Round ticks**: `<RoundCheck>`; a count that changes: `<Swap>`. They move only
   when the value changes on screen, never on load.
+- **Key figures** (`text-metric`): `<Rolling value={money(…)} />` rolls the digits
+  that changed. The text is in the page once; it wraps like plain text, so don't
+  cut it with `truncate`.
+- **Refused fields**: `aria-invalid` is enough. `FieldShake` (root layout) shakes
+  the field once per try, never while typing.
+- **Placeholders**: `<Skeleton>` (a slow sheen). No hand-made `animate-pulse`.
 - **Chosen option**: `segment-active` inside `.segmented`, or inside any positioned
   box marked `glide`: the chip slides to it.
 - **Meters**: `<Fill percent>`. **Charts**: `chart-bar`, `chart-row`, `chart-line`,
@@ -119,7 +125,7 @@ Pages:
   bar already do this).
 - Streamed content: `<Reveal>` around the content, `<SkeletonExit>` around its
   skeleton. Shared elements across screens: `<Morph name="project-123">` on both.
-- Pressable cards/tiles: add `press`. A starred item: `animate-pop`, only when it was just starred.
+- Pressable cards/tiles: add `press` (buttons included: it replaces their own). A starred item: `animate-pop`, only when it was just starred.
 - Bottom sheets on phones: `<Sheet>`, or `DialogContent` (a sheet by default). It
   has the grab handle and follows the finger.
 - No bounces on layout, no parallax. `prefers-reduced-motion` turns movement off
