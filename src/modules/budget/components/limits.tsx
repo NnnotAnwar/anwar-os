@@ -68,7 +68,7 @@ export function LimitsBoard({ data, current, locale }: { data: LimitsData; curre
           </p>
         </div>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2" aria-label={`Limits for ${formatMonth(data.month, locale)}`}>
+        <ul className="motion-list grid gap-3 md:grid-cols-2" aria-label={`Limits for ${formatMonth(data.month, locale)}`}>
           {visible.map((limit) => {
             const pacing = current && limit.status === "ok" && limit.paceMinor !== null && limit.paceMinor > limit.limitMinor
             return (

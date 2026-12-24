@@ -114,7 +114,7 @@ export function SubscriptionsDialog({ initial }: { initial: Subscription[] }) {
         </DialogHeader>
 
         {list.length > 0 && (
-          <ul className="grid gap-2" aria-label="Subscribed calendars">
+          <ul className="motion-list grid gap-2" aria-label="Subscribed calendars">
             {list.map((sub) => {
               const busy = busyId === sub.id
               return (

@@ -1,6 +1,6 @@
 "use client"
 
-import { useLayoutEffect, useState, useTransition } from "react"
+import { useLayoutEffect, useState, useTransition, type CSSProperties } from "react"
 import NextLink from "next/link"
 import { toast } from "sonner"
 import { ArrowUpRight, MoreHorizontal, Pencil, Plus, Robot, TelegramLogo, Trash2 } from "@/components/icons"
@@ -88,7 +88,7 @@ export function BotsApp({
         </EmptyState>
       ) : (
         <>
-          <ul className="grid gap-3 lg:grid-cols-2">
+          <ul className="motion-list grid gap-3 lg:grid-cols-2">
             {shown.map((b) => (
               <BotCard
                 key={b.id}
@@ -271,12 +271,12 @@ function Sparkline({ points }: { points: DailyPoint[] }) {
   return (
     <figure className="grid gap-1.5">
       <div className="flex h-10 items-end gap-[3px]" role="img" aria-label={`${total} messages in the last ${points.length} days`}>
-        {points.map((p) => (
+        {points.map((p, i) => (
           <span
             key={p.day}
             title={`${p.day}: ${p.messages} messages, ${p.activeUsers} users`}
-            className={cn("min-h-[2px] flex-1 rounded-sm", p.messages ? "bg-accent-500/70" : "bg-track")}
-            style={{ height: `${Math.max(5, (p.messages / max) * 100)}%` }}
+            className={cn("chart-bar min-h-[2px] flex-1 rounded-sm", p.messages ? "bg-accent-500/70" : "bg-track")}
+            style={{ height: `${Math.max(5, (p.messages / max) * 100)}%`, "--i": i } as CSSProperties}
           />
         ))}
       </div>

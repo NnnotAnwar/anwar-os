@@ -37,7 +37,7 @@ export function TripsList({ trips, showPast }: { trips: TripSummary[]; showPast:
           <h2 id={`trips-${group.key}`} className="text-eyebrow text-muted-foreground">
             {group.title}
           </h2>
-          <ul className="grid gap-2">
+          <ul className="motion-list grid gap-2">
             {group.trips.map((trip) => (
               <li key={trip.id}>
                 <TripRow trip={trip} />

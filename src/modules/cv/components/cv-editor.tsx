@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react"
 import { toast } from "sonner"
+import { settleRows } from "@/components/motion/list-motion"
 import { actionFailed, safeAction } from "@/lib/optimistic"
 import { Eye, EyeSlash, FileText, GripVertical, Plus, SidebarIcon, Trash2, X } from "@/components/icons"
 import { Field, fieldClass, SaveStatus, Toggle } from "@/components/editor-fields"
@@ -214,7 +215,7 @@ function ProfileCard({ profile, ctx }: { profile: Profile | null; ctx: Ctx }) {
         {value.contacts.length === 0 && (
           <p className="text-caption text-muted-foreground">Add email, phone or profiles. Links make them clickable on /cv.</p>
         )}
-        <ul className="grid gap-2">
+        <ul className="motion-list grid gap-2">
           {value.contacts.map((contact, index) => (
             <li key={index} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[8rem_minmax(0,1fr)_minmax(0,1fr)_auto]">
               <input
@@ -462,6 +463,7 @@ function EntrySection({ kind, entries, ctx }: { kind: EntryKind; entries: Entry[
 
   function endDrag(label: string) {
     if (!drag) return
+    settleRows(listRef.current)
     if (drag.to !== drag.from) {
       commit(arrayMove(items, drag.from, drag.to), def.title.toLowerCase())
       setAnnouncement(`${label} moved to position ${drag.to + 1} of ${items.length}.`)
@@ -528,7 +530,7 @@ function EntrySection({ kind, entries, ctx }: { kind: EntryKind; entries: Entry[
       </header>
       {items.length === 0 && <p className="text-meta text-muted-foreground">{def.empty}</p>}
       {items.length > 0 && (
-        <ol ref={listRef} className={cn("grid", def.compact ? "gap-2" : "gap-3", drag && "select-none")}>
+        <ol ref={listRef} className={cn("motion-list grid", def.compact ? "gap-2" : "gap-3", drag && "select-none")}>
           {items.map((item, index) => (
             <EntryRow
               key={item.key}
@@ -545,7 +547,10 @@ function EntrySection({ kind, entries, ctx }: { kind: EntryKind; entries: Entry[
                 onPointerDown: (e) => startDrag(e, index),
                 onPointerMove: moveDrag,
                 onPointerUp: () => endDrag(label),
-                onPointerCancel: () => setDrag(null),
+                onPointerCancel: () => {
+                  settleRows(listRef.current)
+                  setDrag(null)
+                },
                 onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => {
                   if (e.key === "ArrowUp" || e.key === "ArrowDown") {
                     e.preventDefault()
@@ -664,7 +669,7 @@ function EntryRow({
   // The dragged row follows the pointer; the others glide out of its way.
   const rowMotion: CSSProperties = {
     ...style,
-    transition: dragging ? "box-shadow 200ms ease" : animating ? "transform 200ms var(--ease-out)" : undefined,
+    transition: dragging ? "box-shadow var(--duration-enter) ease" : animating ? "transform var(--duration-enter) var(--ease-out)" : undefined,
   }
   const rowClass = cn(
     "relative rounded-lg border border-hairline bg-field",

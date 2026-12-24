@@ -2,7 +2,7 @@ import { Suspense } from "react"
 import NextLink from "next/link"
 import { ChartBar } from "@/components/icons"
 import { EmptyState } from "@/components/list/shortcut-hint"
-import { Page, Reveal, SkeletonExit } from "@/components/motion"
+import { Page, Reveal, SkeletonExit, Fill } from "@/components/motion"
 import { PageHeader } from "@/components/shell/page-header"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
@@ -161,7 +161,7 @@ function Overview({ s, span }: { s: ShiftellaSummary; span: ShiftellaSpan }) {
                     </span>
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-track" aria-hidden>
-                    <div className="h-full rounded-full bg-accent-500/80" style={{ width: `${share}%` }} />
+                    <Fill percent={share} className="bg-accent-500/80" />
                   </div>
                 </li>
               )

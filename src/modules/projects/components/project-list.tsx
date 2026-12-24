@@ -75,7 +75,7 @@ export function ProjectList({
   const nowDate = new Date(now)
 
   return (
-    <ol className="glass divide-y divide-hairline overflow-hidden rounded-xl" aria-busy={pending}>
+    <ol className="motion-list glass divide-y divide-hairline overflow-hidden rounded-xl" aria-busy={pending}>
       {optimistic.map((project, index) => (
         <li key={project.id} className="flex items-center gap-2 px-2 py-2 sm:px-3">
           {/* Stacked 24px arrows with a pointer; on touch, one row of two 44px buttons that are hard to mis-tap. */}

@@ -20,7 +20,7 @@ export async function IdeasInProgress() {
     )
   }
   return (
-    <ul className="grid gap-0.5">
+    <ul className="motion-list grid gap-0.5">
       {ideas.map((idea) => (
         <li key={idea.id}>
           <Link href={`/app/ideas/${idea.id}`} className={rowClass}>

@@ -83,7 +83,7 @@ async function Body() {
           <h2 id="limits-heading" className="text-body-strong">
             Limits
           </h2>
-          <ul className="grid gap-3">
+          <ul className="motion-list grid gap-3">
             {limits.items.map((item) => (
               <li key={item.categoryId} className="grid gap-1.5">
                 <div className="flex items-center gap-2">
@@ -120,7 +120,7 @@ async function Body() {
         {spending.length === 0 ? (
           <p className="text-small text-muted-foreground">No spending yet this month.</p>
         ) : (
-          <ul className="grid gap-3">
+          <ul className="motion-list grid gap-3">
             {spending.map((s) => (
               <li key={s.id ?? "none"} className="grid gap-1.5">
                 <div className="flex items-center gap-2">

@@ -26,7 +26,7 @@ export async function UpcomingPayments({ ctx }: { ctx: { locale: string; timezon
   for (const p of payments) totals.set(p.currency, (totals.get(p.currency) ?? 0) + p.amountMinor)
   return (
     <div className="grid gap-2">
-      <ul className="grid gap-1.5">
+      <ul className="motion-list grid gap-1.5">
         {payments.slice(0, SHOWN).map((p) => {
           const when = relativeDay(p.date, today) ?? formatDay(p.date, ctx.locale, today)
           const soon = p.date <= today || when === "Tomorrow"

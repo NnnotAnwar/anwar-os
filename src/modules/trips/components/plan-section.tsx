@@ -72,7 +72,7 @@ export function PlanSection({
           Flights and trains, where you stay, what you&apos;ll do: add them to their day, with times, addresses and booking references.
         </p>
       )}
-      <ol className="grid gap-4">
+      <ol className="motion-list grid gap-4">
         {plan.days.map((day) => (
           <li key={day.day} id={`plan-${day.day}`} className="grid gap-1.5">
             <div className="flex items-center gap-2">
@@ -93,7 +93,7 @@ export function PlanSection({
             </div>
             {day.items.length === 0 && day.continuing.length === 0 && !empty && <p className="text-caption text-muted-foreground">Nothing planned.</p>}
             {day.continuing.length > 0 && (
-              <ul className="grid gap-1">
+              <ul className="motion-list grid gap-1">
                 {day.continuing.map((item) => (
                   <li key={item.id} className="text-caption flex items-center gap-2 text-muted-foreground">
                     <KindIcon kind={item.kind} className="size-3.5 shrink-0" />
@@ -106,7 +106,7 @@ export function PlanSection({
               </ul>
             )}
             {day.items.length > 0 && (
-              <ul className="grid gap-1.5">
+              <ul className="motion-list grid gap-1.5">
                 {day.items.map((item) => (
                   <li key={item.id}>
                     <PlanRow item={item} onOpen={() => setEditor({ mode: "edit", item })} />
@@ -120,7 +120,7 @@ export function PlanSection({
       {plan.outside.length > 0 && (
         <div className="grid gap-1.5 border-t border-hairline pt-4">
           <h3 className="text-eyebrow text-warning-text">Outside the trip&apos;s dates</h3>
-          <ul className="grid gap-1.5">
+          <ul className="motion-list grid gap-1.5">
             {plan.outside.map((item) => (
               <li key={item.id}>
                 <PlanRow item={item} onOpen={() => setEditor({ mode: "edit", item })} showDay />

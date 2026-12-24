@@ -19,7 +19,7 @@ export function DocumentsList({ documents }: { documents: DocumentItem[] }) {
   const removed = usePendingRemovals()
   const shown = documents.filter((doc) => !removed.has(doc.id))
   return (
-    <ul className="grid gap-2" aria-label="Documents by expiry date">
+    <ul className="motion-list grid gap-2" aria-label="Documents by expiry date">
       {shown.map((doc) => (
         <li key={doc.id}>
           <Link

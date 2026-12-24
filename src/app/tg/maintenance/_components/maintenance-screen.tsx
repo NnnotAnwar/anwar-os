@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { Alarm, Check, ChevronDown, ExternalLink } from "@/components/icons"
+import { Collapse } from "@/components/motion/presence"
 import { OpenFullApp } from "@/components/telegram/mini-app-frame"
 import { OutboundLink } from "@/components/telegram/outbound-link"
 import { haptic } from "@/components/telegram/web-app"
@@ -54,7 +55,7 @@ export function MaintenanceScreen({ items, later }: { items: MaintenanceItem[]; 
 
 function ItemList({ items }: { items: MaintenanceItem[] }) {
   return (
-    <ul className="grid gap-2">
+    <ul className="motion-list grid gap-2">
       {items.map((item) => (
         <ItemCard key={item.id} item={item} />
       ))}
@@ -94,11 +95,11 @@ function ItemCard({ item }: { item: MaintenanceItem }) {
             {item.status.detail}
           </span>
         </span>
-        <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none", open && "rotate-180")} />
+        <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-(--duration-enter)", open && "rotate-180")} />
       </button>
 
-      {open && (
-        <dl id={detailsId} className="text-small mx-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 rounded-lg bg-track px-3 py-2.5">
+      <Collapse id={detailsId} open={open}>
+        <dl className="text-small mx-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 rounded-lg bg-track px-3 py-2.5">
           <dt className="text-muted-foreground">Repeats</dt>
           <dd className="min-w-0">{item.scheduleLabel}</dd>
           <dt className="text-muted-foreground">Last done</dt>
@@ -130,7 +131,7 @@ function ItemCard({ item }: { item: MaintenanceItem }) {
             <OpenFullApp href={`/app/maintenance/${item.id}`} label="History in anwar.os" />
           </dd>
         </dl>
-      )}
+      </Collapse>
 
       <div className="grid grid-cols-[1.2fr_1fr_1fr] gap-1.5">
         <button

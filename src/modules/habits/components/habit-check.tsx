@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
 import { Flame } from "@/components/icons"
+import { RoundCheck, Swap } from "@/components/motion/feedback"
 import { cn } from "@/lib/utils"
 import { keepBusy } from "@/lib/optimistic"
 import { setHabitDone } from "../server-actions"
@@ -41,19 +42,14 @@ export function HabitCheck({
         className,
       )}
     >
-      <span
-        key={checked ? "on" : "off"}
+      <RoundCheck
+        checked={checked}
         className={cn(
-          "flex size-6 items-center justify-center rounded-full border-[1.5px] transition-colors duration-150",
-          checked
-            ? "animate-pop border-primary bg-primary text-primary-foreground"
-            : "border-muted-foreground/45 group-hover/check:border-accent-500 group-hover/check:bg-accent-500/10",
+          "size-6 border-[1.5px]",
+          !checked && "border-muted-foreground/45 group-hover/check:border-accent-500 group-hover/check:bg-accent-500/10",
         )}
-      >
-        <svg viewBox="0 0 16 16" aria-hidden className={cn("size-3.5", !checked && "opacity-0 group-hover/check:opacity-40")}>
-          <path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </span>
+        tickClassName="size-3.5"
+      />
     </button>
   )
 }
@@ -67,7 +63,7 @@ export function StreakBadge({ value, className }: { value: number; className?: s
       title={`${value} day streak`}
     >
       <Flame className="size-3.5" />
-      {value}
+      <Swap value={value} />
     </span>
   )
 }

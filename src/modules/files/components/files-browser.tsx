@@ -349,7 +349,7 @@ export function FilesBrowser({
               : "Write a document or make a folder to start."}
           </EmptyState>
         ) : (
-          <ul className="glass divide-y divide-hairline overflow-hidden rounded-xl" aria-label={`Contents of ${folderName}`}>
+          <ul className="motion-list glass divide-y divide-hairline overflow-hidden rounded-xl" aria-label={`Contents of ${folderName}`}>
             {rows.map((row) => {
               const key = keyOf(row)
               const actions = actionsFor(row)

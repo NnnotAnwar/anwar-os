@@ -158,7 +158,7 @@ export function GoalsList({
           {active} active goals. Fewer goals tend to get done: consider dropping or merging some.
         </p>
       )}
-      <ul className="grid gap-3 md:grid-cols-2">
+      <ul className="motion-list grid gap-3 md:grid-cols-2">
         {goals.map((goal) => {
           const same = goals.filter((g) => g.status === goal.status)
           const index = same.findIndex((g) => g.id === goal.id)

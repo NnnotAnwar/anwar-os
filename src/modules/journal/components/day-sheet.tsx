@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useTransition } from "react"
+import { useEffect, useRef, useState, useTransition } from "react"
 import { toast } from "sonner"
 import { Trash2 } from "@/components/icons"
 import { Sheet } from "@/components/sheet"
@@ -27,10 +27,30 @@ export function DaySheet({
 }) {
   const router = useRouter()
   const [pending, start] = useTransition()
-  const close = () => router.replace(closeHref, { scroll: false })
+  // The address (?day=) opens it. The sheet comes up after that, and leaves
+  // before the address changes back, so it moves both ways.
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setOpen(true))
+    return () => {
+      cancelAnimationFrame(frame)
+      setOpen(false)
+    }
+  }, [day])
+  // Leaving the page hides the sheet too; only closing it changes the address.
+  const closed = useRef(false)
+  const close = () => {
+    closed.current = true
+    setOpen(false)
+  }
+  const onClosed = () => {
+    if (!closed.current) return
+    closed.current = false
+    router.replace(closeHref, { scroll: false })
+  }
 
   return (
-    <Sheet open onOpenChange={(open) => !open && close()} title={label} description={future ? "This day hasn't come yet." : "A face and one line. Each saves on its own."}>
+    <Sheet open={open} onOpenChange={(next) => !next && close()} onClosed={onClosed} title={label} description={future ? "This day hasn't come yet." : "A face and one line. Each saves on its own."}>
       <div className="grid gap-4 p-4">
         {future ? (
           <p className="text-meta text-muted-foreground">Come back that evening.</p>

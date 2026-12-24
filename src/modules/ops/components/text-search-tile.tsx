@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { FileText, Refresh } from "@/components/icons"
+import { Fill } from "@/components/motion"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { textProgress, type TextOverview } from "@/modules/files/lib/text-search"
@@ -85,7 +86,7 @@ export function TextSearchTile({ initial }: { initial: TextOverview }) {
                 aria-valuenow={Math.round(progress * 100)}
                 className="h-1.5 overflow-hidden rounded-full bg-track"
               >
-                <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${progress * 100}%` }} />
+                <Fill percent={progress * 100} />
               </div>
             )}
             <dl className="text-caption grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-muted-foreground">

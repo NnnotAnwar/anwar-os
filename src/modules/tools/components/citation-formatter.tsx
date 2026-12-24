@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type Componen
 import { toast } from "sonner"
 import { ChevronDown, Copy, Loader2Icon, Pencil, Plus, X } from "@/components/icons"
 import { scrollBehavior } from "@/components/motion"
+import { Collapse } from "@/components/motion/presence"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
@@ -712,15 +713,15 @@ function MoreFields({ open, onToggle, summary, children }: { open: boolean; onTo
         onClick={onToggle}
         className="-mx-1.5 flex min-h-11 items-center gap-2 rounded-md px-1.5 text-left text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-8"
       >
-        <ChevronDown className={cn("size-4 shrink-0 transition-transform", !open && "-rotate-90")} />
+        <ChevronDown className={cn("size-4 shrink-0 transition-transform duration-(--duration-enter)", !open && "-rotate-90")} />
         <span className="min-w-0">
           More fields
           <span className="block text-xs font-normal text-muted-foreground">{summary}</span>
         </span>
       </button>
-      <div id={id} hidden={!open} className="grid min-w-0 gap-5">
+      <Collapse id={id} open={open} className="grid min-w-0 gap-5">
         {children}
-      </div>
+      </Collapse>
     </div>
   )
 }

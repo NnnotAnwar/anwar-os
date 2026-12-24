@@ -20,7 +20,7 @@ export async function ReadLater() {
     )
   }
   return (
-    <ul className="grid grid-cols-[minmax(0,1fr)] gap-0.5">
+    <ul className="motion-list grid grid-cols-[minmax(0,1fr)] gap-0.5">
       {links.map((link) => (
         <li key={link.id}>
           <a href={link.url} target="_blank" rel="noopener noreferrer" className={rowClass}>

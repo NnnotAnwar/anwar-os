@@ -1,6 +1,6 @@
 "use client"
 
-import { Check } from "@/components/icons"
+import { RoundCheck } from "@/components/motion/feedback"
 import { haptic } from "@/components/telegram/web-app"
 import { cn } from "@/lib/utils"
 import { StreakBadge, useHabitToggle } from "@/modules/habits/components/habit-check"
@@ -26,7 +26,7 @@ export function HabitButtons({ habits, date }: { habits: TodayHabit[]; date: str
       <p className="text-small px-1 text-muted-foreground tabular-nums" aria-live="polite">
         {done === habits.length ? "All done for today." : `${done} of ${habits.length} done`}
       </p>
-      <ul className="grid grid-cols-2 gap-2.5" aria-label="Today's habits">
+      <ul className="motion-list grid grid-cols-2 gap-2.5" aria-label="Today's habits">
         {habits.map((habit) => {
           const state = stateOf(habit, date)
           return (
@@ -41,7 +41,7 @@ export function HabitButtons({ habits, date }: { habits: TodayHabit[]; date: str
                   toggle(habit, date)
                 }}
                 className={cn(
-                  "grid min-h-24 w-full content-between gap-2 rounded-xl border p-3 text-left outline-none transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 motion-safe:active:scale-[0.98]",
+                  "grid min-h-24 w-full content-between gap-2 rounded-xl border p-3 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 motion-safe:active:scale-[0.98]",
                   state.done
                     ? "border-primary bg-primary text-primary-foreground"
                     : "glass border-transparent",
@@ -51,15 +51,11 @@ export function HabitButtons({ habits, date }: { habits: TodayHabit[]; date: str
                   <span className="text-2xl leading-none" aria-hidden>
                     {habit.emoji || "•"}
                   </span>
-                  <span
-                    className={cn(
-                      "grid size-6 shrink-0 place-items-center rounded-full border-[1.5px]",
-                      state.done ? "border-primary-foreground/70" : "border-muted-foreground/45",
-                    )}
-                    aria-hidden
-                  >
-                    {state.done && <Check className="size-3.5" />}
-                  </span>
+                  <RoundCheck
+                    checked={state.done}
+                    className={cn("size-6 border-[1.5px]", state.done ? "border-primary-foreground/70" : "border-muted-foreground/45")}
+                    tickClassName="size-3.5"
+                  />
                 </span>
                 <span className="grid gap-0.5">
                   <span className="text-body-strong line-clamp-2 break-words">{habit.name}</span>

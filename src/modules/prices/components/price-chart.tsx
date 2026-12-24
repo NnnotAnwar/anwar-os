@@ -114,11 +114,11 @@ export function PriceChart({
           {targetMinor !== null && targetMinor >= min && targetMinor <= max && (
             <line x1={PAD.left} x2={W - PAD.right} y1={y(targetMinor)} y2={y(targetMinor)} className={TARGET} strokeWidth="1.5" strokeDasharray="6 4" />
           )}
-          <path d={path} fill="none" className={LINE} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+          <path d={path} pathLength="1" fill="none" className={cn(LINE, "chart-line")} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
           {series.length > 1 && (
-            <circle cx={x(new Date(lowest.at).getTime())} cy={y(lowest.minor)} r="4" className={cn(FILL, "stroke-background")} strokeWidth="2" />
+            <circle cx={x(new Date(lowest.at).getTime())} cy={y(lowest.minor)} r="4" className={cn(FILL, "chart-late stroke-background")} strokeWidth="2" />
           )}
-          <circle cx={x(end)} cy={y(last.minor)} r="4" className={cn(FILL, "stroke-background")} strokeWidth="2" />
+          <circle cx={x(end)} cy={y(last.minor)} r="4" className={cn(FILL, "chart-late stroke-background")} strokeWidth="2" />
           {h && (
             <g aria-hidden>
               <line x1={x(new Date(h.at).getTime())} x2={x(new Date(h.at).getTime())} y1={PAD.top} y2={H - PAD.bottom} className="stroke-muted-foreground/50" strokeWidth="1" />

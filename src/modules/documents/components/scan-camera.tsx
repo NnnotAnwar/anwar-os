@@ -204,7 +204,7 @@ export function ScanCamera({
             />
           </svg>
         )}
-        <div className={cn("pointer-events-none absolute inset-0 bg-white transition-opacity duration-150", flash ? "opacity-70" : "opacity-0")} />
+        <div className={cn("pointer-events-none absolute inset-0 bg-white transition-opacity", flash ? "opacity-70" : "opacity-0")} />
         <p className="text-caption absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 pt-6 pb-2 text-center text-white" aria-live="polite">
           {hint}
         </p>

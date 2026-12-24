@@ -83,7 +83,7 @@ export function HabitsBoard({
           </Button>
         </div>
       ) : (
-        <ul className="glass grid gap-px overflow-hidden rounded-xl" aria-label="Habits">
+        <ul className="motion-list glass grid gap-px overflow-hidden rounded-xl" aria-label="Habits">
           {data.habits.map((habit) => (
             <HabitRow
               key={habit.id}
@@ -197,7 +197,7 @@ function ArchivedList({ habits, open }: { habits: Habit[]; open: boolean }) {
         Archived
         <span className="text-caption text-muted-foreground tabular-nums">{habits.length}</span>
       </summary>
-      <ul className="grid gap-px border-t border-border/60">
+      <ul className="motion-list grid gap-px border-t border-border/60">
         {habits.map((habit) => (
           <li key={habit.id} className="flex items-center gap-3 px-4 py-2">
             <Link href={`/app/habits/${habit.id}`} className="text-body min-w-0 flex-1 truncate rounded outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
 import { Check, FolderOpen, Search, Ticket, TriangleAlertIcon, Upload, X } from "@/components/icons"
+import { Fill } from "@/components/motion"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -79,7 +80,7 @@ export function TicketsSection({ tripId, files, folderId }: { tripId: string; fi
         <p className="text-meta text-muted-foreground">Boarding passes, train tickets, booking confirmations: PDFs or photos, kept privately in Files.</p>
       )}
       {shown.length > 0 && (
-        <ul className="grid gap-1" aria-label="Attached files">
+        <ul className="motion-list grid gap-1" aria-label="Attached files">
           {shown.map((file) => (
             <li key={file.id} className="flex min-h-11 items-center gap-1 rounded-lg bg-field pr-1">
               <a
@@ -109,7 +110,7 @@ export function TicketsSection({ tripId, files, folderId }: { tripId: string; fi
         </ul>
       )}
       {uploads.length > 0 && (
-        <ul className="grid grid-cols-1 gap-1.5" aria-live="polite" aria-label="Uploads">
+        <ul className="motion-list grid grid-cols-1 gap-1.5" aria-live="polite" aria-label="Uploads">
           {uploads.map((u) => {
             const pct = filePercent(u.loaded, u.size)
             return (
@@ -140,7 +141,7 @@ export function TicketsSection({ tripId, files, folderId }: { tripId: string; fi
                     aria-valuemin={0}
                     aria-valuemax={100}
                   >
-                    <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${pct}%` }} />
+                    <Fill percent={pct} />
                   </div>
                 )}
               </li>

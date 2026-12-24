@@ -210,7 +210,7 @@ export function PdfThumbnail({
           src={state.url}
           alt=""
           draggable={false}
-          className="size-full object-contain transition-transform duration-200 motion-reduce:transition-none"
+          className="size-full object-contain transition-transform duration-(--duration-enter)"
           style={rotation ? { transform: `rotate(${rotation}deg)` } : undefined}
         />
       ) : (

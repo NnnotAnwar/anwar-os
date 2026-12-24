@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { Certificate, CloudCheck, Cube, Gauge, HardDrive, MemoryIcon, TriangleAlertIcon, type AppIcon } from "@/components/icons"
+import { Fill } from "@/components/motion"
 import { cn } from "@/lib/utils"
 import type { ServerStatus } from "../host"
 import {
@@ -117,7 +118,7 @@ export function ServerPanel({
         </p>
       )}
 
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Server">
+      <ul className="motion-list grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Server">
         {host && (
           <>
             <DiskTile host={host} />
@@ -175,7 +176,7 @@ function Meter({ value, level, label }: { value: number; level: Level; label: st
   const v = Math.max(0, Math.min(100, value))
   return (
     <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v)} className="h-1.5 overflow-hidden rounded-full bg-track">
-      <div className={cn("h-full rounded-full", meterFill[level])} style={{ width: `${v}%` }} />
+      <Fill percent={v} className={meterFill[level]} />
     </div>
   )
 }
@@ -345,7 +346,7 @@ function CertTile({ status, now }: { status: ServerStatus; now: Date }) {
           {status.host?.errors.sites ? `No site list: ${status.host.errors.sites}.` : "No HTTPS sites to check here."}
         </p>
       ) : (
-        <ul className="grid gap-1" aria-label="Certificates">
+        <ul className="motion-list grid gap-1" aria-label="Certificates">
           {certs.map((c, i) => {
             const days = certDaysLeft(c, now)
             return (

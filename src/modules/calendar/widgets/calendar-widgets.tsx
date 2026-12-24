@@ -37,7 +37,7 @@ export async function Upcoming({ ctx }: { ctx: ViewerContext }) {
   }
 
   return (
-    <ol className="grid gap-2">
+    <ol className="motion-list grid gap-2">
       {days.map(({ date, iso, events }, i) => (
         <li key={iso} className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-2">
           <Link href={calendarHref({ date })} className="relative grid content-start rounded-md outline-none touch-target focus-visible:ring-3 focus-visible:ring-ring/50">
@@ -49,7 +49,7 @@ export async function Upcoming({ ctx }: { ctx: ViewerContext }) {
           {events.length === 0 ? (
             <p className="text-meta pt-2 text-muted-foreground">Nothing today.</p>
           ) : (
-            <ul className="grid gap-0.5">
+            <ul className="motion-list grid gap-0.5">
               {events.slice(0, 4).map((o) => {
                 const Icon = o.category === "birthday" ? Gift : o.category === "deadline" ? Flag : null
                 const past = !o.allDay && new Date(o.end) < now

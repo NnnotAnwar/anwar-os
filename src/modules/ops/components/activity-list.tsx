@@ -31,7 +31,7 @@ export function ActivityList({ events, now, locale }: { events: OpsEvent[]; now:
     )
   }
   return (
-    <ul className="glass divide-y divide-hairline overflow-hidden rounded-xl">
+    <ul className="motion-list glass divide-y divide-hairline overflow-hidden rounded-xl">
       {events.map((e) => {
         const Icon = icons[e.action]
         return (

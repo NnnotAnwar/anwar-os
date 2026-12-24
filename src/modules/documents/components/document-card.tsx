@@ -71,7 +71,7 @@ export function DocumentCard({ document }: { document: DocumentDetail }) {
         >
           <div
             className={cn(
-              "absolute inset-0 transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)] [transform-style:preserve-3d] motion-reduce:transition-none",
+              "absolute inset-0 transition-transform duration-(--duration-draw) ease-(--ease-sheet) [transform-style:preserve-3d]",
               flipped && "[transform:rotateY(180deg)]",
             )}
           >
@@ -200,9 +200,9 @@ function FullScreen({
   return (
     <DialogPrimitive.Root open={Boolean(file)} onOpenChange={(open) => !open && onSide(null)}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black duration-150 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
+        <DialogPrimitive.Backdrop className="motion-backdrop fixed inset-0 z-50 bg-black" />
         <DialogPrimitive.Popup
-          className="fixed inset-0 z-50 flex flex-col text-white outline-none duration-150 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
+          className="motion-dialog fixed inset-0 z-50 flex flex-col text-white outline-none"
           onKeyDown={(e) => {
             if (both && (e.key === "ArrowLeft" || e.key === "ArrowRight")) onSide(side === "front" ? "back" : "front")
           }}

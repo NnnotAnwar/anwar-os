@@ -48,7 +48,7 @@ export function SpellNote({ spell }: { spell: Spell | null }) {
 export function NextDays({ days, locale }: { days: WeatherToday["next"]; locale: string }) {
   if (!days.length) return null
   return (
-    <ol className="grid grid-cols-4 gap-1.5" aria-label="Next days">
+    <ol className="motion-list grid grid-cols-4 gap-1.5" aria-label="Next days">
       {days.map((d) => (
         <li key={d.date} className="grid justify-items-center gap-1 rounded-lg bg-track/60 px-1 py-2 text-center">
           <span className="text-caption text-muted-foreground">{weekday(d.date, locale)}</span>

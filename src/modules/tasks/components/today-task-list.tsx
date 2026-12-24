@@ -19,7 +19,7 @@ export function TodayTaskList({ tasks, total, today, locale }: { tasks: Task[]; 
 
   return (
     <div className="grid gap-1">
-      <ul className="-mx-1 grid">
+      <ul className="motion-list -mx-1 grid">
         {visible.map((task) => {
           const state = m.stateOf(task.id)
           const checked = state !== "idle"
@@ -28,7 +28,7 @@ export function TodayTaskList({ tasks, total, today, locale }: { tasks: Task[]; 
             <li
               key={task.id}
               className={cn(
-                "grid transition-[grid-template-rows,opacity] duration-200 ease-out",
+                "grid transition-[grid-template-rows,opacity] duration-(--duration-enter)",
                 state === "leaving" ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr]",
               )}
             >
@@ -44,11 +44,15 @@ export function TodayTaskList({ tasks, total, today, locale }: { tasks: Task[]; 
                   href={`/app/tasks?task=${task.id}`}
                   className={cn(
                     "text-body relative flex min-w-0 flex-1 items-baseline gap-1.5 rounded outline-none touch-target hover:underline focus-visible:ring-3 focus-visible:ring-ring/50",
-                    checked && "text-muted-foreground line-through",
+                    checked && "text-muted-foreground",
                   )}
                 >
                   <PriorityMark priority={task.priority} />
-                  <span className="truncate">{task.title}</span>
+                  <span className="truncate">
+                    <span className="strike" data-struck={checked || undefined}>
+                      {task.title}
+                    </span>
+                  </span>
                 </Link>
                 <span className={cn("text-caption shrink-0 tabular-nums", overdue ? "font-semibold text-warning-text" : "text-muted-foreground")}>
                   {overdue ? dueLabel(task.dueDate!, today, locale).text : task.dueTime}

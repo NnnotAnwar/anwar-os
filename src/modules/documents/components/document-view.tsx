@@ -319,7 +319,7 @@ function FilesCard({ files, documentId }: { files: AttachedFile[]; documentId: s
           to have it at hand when you renew.
         </p>
       ) : (
-        <ul className="grid gap-1 sm:grid-cols-2">
+        <ul className="motion-list grid gap-1 sm:grid-cols-2">
           {files.map((file) => (
             <li key={file.id}>
               <Link
@@ -353,7 +353,7 @@ function HistoryCard({ document }: { document: DocumentDetail }) {
         <History className="size-4 text-text-accent" />
         Earlier renewals
       </h2>
-      <ul className="grid gap-1.5">
+      <ul className="motion-list grid gap-1.5">
         {document.history.map((entry, i) => (
           <li key={`${entry.expiresOn}-${i}`} className="text-meta flex flex-wrap justify-between gap-x-3 tabular-nums">
             <span>

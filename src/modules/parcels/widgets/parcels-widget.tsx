@@ -16,7 +16,7 @@ export async function ActiveParcels() {
   const more = parcels.length - SHOWN
   return (
     <div className="grid gap-1">
-      <ul className="grid gap-1">
+      <ul className="motion-list grid gap-1">
         {parcels.slice(0, SHOWN).map((parcel) => (
           <li key={parcel.id}>
             <Link

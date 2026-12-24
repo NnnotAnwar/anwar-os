@@ -27,7 +27,7 @@ export function WeatherSection({ weather }: { weather: TripWeather | null }) {
           <div key={`${place.latitude},${place.longitude}`} className="grid gap-2">
             {weather.length > 1 && <h3 className="text-eyebrow text-muted-foreground">{place.name}</h3>}
             {forecast.state === "forecast" ? (
-              <ol className="grid grid-cols-3 gap-1.5 sm:grid-cols-6" aria-label={`Forecast for ${place.name}`}>
+              <ol className="motion-list grid grid-cols-3 gap-1.5 sm:grid-cols-6" aria-label={`Forecast for ${place.name}`}>
                 {forecast.days.map((d) => (
                   <li key={d.date} className="grid justify-items-center gap-1 rounded-lg bg-track/60 px-1 py-2 text-center">
                     <span className="text-caption text-muted-foreground">{formatDay(d.date).replace(/ \S+$/, "")}</span>

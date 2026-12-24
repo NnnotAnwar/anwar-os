@@ -81,7 +81,7 @@ export function PeopleList({ people, today, tags }: { people: PersonItem[]; toda
       {shown.length === 0 ? (
         <p className="text-meta text-muted-foreground">Nobody matches. Try another name or tag.</p>
       ) : (
-        <ul className="grid gap-2" aria-label="People A to Z">
+        <ul className="motion-list grid gap-2" aria-label="People A to Z">
           {shown.map((person) => {
             const lines = facts(person, today)
             return (

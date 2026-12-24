@@ -4,6 +4,8 @@ import Link from "next/link"
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
 import { Backpack, Check, Copy, ExternalLink, Loader2Icon, MapPin, Ticket, TriangleAlertIcon } from "@/components/icons"
+import { Fill } from "@/components/motion"
+import { RoundCheck } from "@/components/motion/feedback"
 import { OutboundLink } from "@/components/telegram/outbound-link"
 import { haptic, useWebApp } from "@/components/telegram/web-app"
 import { cn } from "@/lib/utils"
@@ -48,7 +50,7 @@ export function TripScreen({ trip, choices }: { trip: TripDetail; choices: TripC
           {trip.destinations.length > 0 && ` · ${trip.destinations.map((d) => d.name).join(" · ")}`}
         </p>
         {warnings.length > 0 && (
-          <ul className="mt-2 grid gap-1.5" aria-label="Documents">
+          <ul className="motion-list mt-2 grid gap-1.5" aria-label="Documents">
             {warnings.map((doc) => (
               <li
                 key={doc.id}
@@ -71,7 +73,7 @@ export function TripScreen({ trip, choices }: { trip: TripDetail; choices: TripC
         {plan.length === 0 ? (
           <Empty>Nothing on the plan for this day.</Empty>
         ) : (
-          <ul className="glass divide-y divide-border/60 rounded-xl">
+          <ul className="motion-list glass divide-y divide-border/60 rounded-xl">
             {plan.map(({ item, ending }) => (
               <PlanRow key={`${item.id}-${ending}`} item={item} ending={ending} />
             ))}
@@ -220,7 +222,7 @@ function CopyRef({ value }: { value: string }) {
 
 function TicketList({ files }: { files: AttachedFile[] }) {
   return (
-    <ul className="glass divide-y divide-border/60 rounded-xl" aria-label="Tickets">
+    <ul className="motion-list glass divide-y divide-border/60 rounded-xl" aria-label="Tickets">
       {files.map((file) => (
         <li key={file.id}>
           <TicketRow file={file} />
@@ -332,9 +334,9 @@ function Packing({ items, open }: { items: PackingItem[]; open: boolean }) {
         aria-valuemin={0}
         aria-valuemax={items.length}
       >
-        <div className="h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none" style={{ width: `${(packed / items.length) * 100}%` }} />
+        <Fill percent={(packed / items.length) * 100} />
       </div>
-      <ul className="glass divide-y divide-border/60 rounded-xl">
+      <ul className="motion-list glass divide-y divide-border/60 rounded-xl">
         {items.map((item) => {
           const on = checked(item)
           return (
@@ -346,17 +348,11 @@ function Packing({ items, open }: { items: PackingItem[]; open: boolean }) {
                 onClick={() => toggle(item)}
                 className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 py-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               >
-                <span
-                  aria-hidden
-                  className={cn(
-                    "grid size-6 shrink-0 place-items-center rounded-md border-2 transition-colors motion-reduce:transition-none",
-                    on ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/45",
-                  )}
-                >
-                  {on && <Check className="size-3.5" />}
-                </span>
-                <span className={cn("text-body min-w-0 flex-1 break-words", on && "text-muted-foreground line-through decoration-muted-foreground/60")}>
-                  {item.text}
+                <RoundCheck checked={on} className={cn("size-6 rounded-md border-2", !on && "border-muted-foreground/45")} tickClassName="size-3.5" />
+                <span className={cn("text-body min-w-0 flex-1 break-words transition-colors", on && "text-muted-foreground")}>
+                  <span className="strike" data-struck={on || undefined}>
+                    {item.text}
+                  </span>
                 </span>
               </button>
             </li>

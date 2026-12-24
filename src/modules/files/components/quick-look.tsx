@@ -77,7 +77,7 @@ export function QuickLook({
                   src={rawHref(file.id, "inline")}
                   alt={file.description || file.name}
                   mime={file.mime}
-                  className="max-h-[65svh] w-auto animate-in object-contain duration-200 fade-in-0 motion-reduce:animate-none"
+                  className="max-h-[65svh] w-auto object-contain [animation:fade-in_var(--duration-enter)_ease]"
                 />
               ) : (
                 <iframe key={file.id} src={rawHref(file.id, "inline")} title={`Preview of ${file.name}`} className="h-[65svh] w-full bg-white" />

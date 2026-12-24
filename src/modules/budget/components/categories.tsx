@@ -65,7 +65,7 @@ export function CategoriesBoard({ categories }: { categories: Category[] }) {
             Add
           </Button>
         </header>
-        <ul className="glass divide-y divide-hairline overflow-hidden rounded-xl">
+        <ul className="motion-list glass divide-y divide-hairline overflow-hidden rounded-xl">
           {[...parents, ...orphans].map((p) => (
             <li key={p.id}>
               <Row category={p} onEdit={() => setEditing({ mode: "edit", category: p })} />
@@ -94,7 +94,7 @@ export function CategoriesBoard({ categories }: { categories: Category[] }) {
           <h2 id="cat-archived" className="text-eyebrow px-1 text-muted-foreground">
             Archived
           </h2>
-          <ul className="glass divide-y divide-hairline overflow-hidden rounded-xl">
+          <ul className="motion-list glass divide-y divide-hairline overflow-hidden rounded-xl">
             {archived.map((c) => (
               <li key={c.id} className="flex items-center gap-2 pr-2">
                 <div className="min-w-0 flex-1">

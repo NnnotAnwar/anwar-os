@@ -137,6 +137,8 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
 function MonthGrid({ detail, locale, disabled }: { detail: HabitDetail; locale: string; disabled: boolean }) {
   const { habit, month, days, today } = detail
   const { stateOf, toggle } = useHabitToggle(detail)
+  // The day ticked just now pops; days done earlier just sit there.
+  const [tapped, setTapped] = useState<string | null>(null)
   const lead = weekdayOf(days[0]!.day)
   const prev = shiftMonth(month, -1)
   const next = shiftMonth(month, 1)
@@ -182,11 +184,14 @@ function MonthGrid({ detail, locale, disabled }: { detail: HabitDetail; locale: 
                   aria-current={isToday ? "date" : undefined}
                   aria-label={`${formatShortDay(d.day, locale)}${d.scheduled ? "" : " (not scheduled)"}`}
                   disabled={d.future || disabled}
-                  onClick={() => toggle({ id: habit.id, name: habit.name, done: d.done, current: 0 }, d.day)}
+                  onClick={() => {
+                    setTapped(d.day)
+                    toggle({ id: habit.id, name: habit.name, done: d.done, current: 0 }, d.day)
+                  }}
                   className={cn(
                     "text-small flex h-11 w-full max-w-11 items-center justify-center rounded-lg tabular-nums outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-12 sm:max-w-12",
                     state.done
-                      ? "animate-pop bg-primary text-primary-foreground"
+                      ? cn("bg-primary text-primary-foreground", tapped === d.day && "animate-pop")
                       : d.scheduled
                         ? "border border-field-border bg-field hover:border-accent-500"
                         : "text-muted-foreground/70 hover:bg-accent-500/10",

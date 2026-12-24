@@ -54,7 +54,7 @@ export function GoalsBoard({ goals, accounts, today, locale }: { goals: Goal[]; 
           </p>
         </div>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
+        <ul className="motion-list grid gap-3 md:grid-cols-2">
           {visible.map((goal) => {
             const ratio = goal.progressMinor / goal.targetMinor
             const reached = ratio >= 1
@@ -69,7 +69,7 @@ export function GoalsBoard({ goals, accounts, today, locale }: { goals: Goal[]; 
                   aria-label={`Edit goal ${goal.name}`}
                 >
                   <span className="flex items-start gap-3">
-                    <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground [&_svg]:size-4", reached && "animate-pop")}>
+                    <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground [&_svg]:size-4")}>
                       <Target />
                     </span>
                     <span className="grid min-w-0 flex-1 gap-0.5">

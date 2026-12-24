@@ -82,7 +82,7 @@ export function RecurringBoard({
           </p>
         </div>
       ) : (
-        <ul className="glass divide-y divide-hairline overflow-hidden rounded-xl">
+        <ul className="motion-list glass divide-y divide-hairline overflow-hidden rounded-xl">
           {visible.map((item) => {
             const isDue = item.active && item.nextDue <= today
             return (

@@ -23,7 +23,7 @@ export async function RecentlyAdded({ ctx }: { ctx: ViewerContext }) {
   }
   const now = new Date()
   return (
-    <ul className="grid gap-0.5">
+    <ul className="motion-list grid gap-0.5">
       {items.map((item) => (
         <li key={`${item.kind}:${item.id}`}>
           <Link href={itemHref(item)} className={rowClass}>

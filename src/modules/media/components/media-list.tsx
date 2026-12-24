@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { CheckCircle, Hourglass, MoreHorizontal, Play, Plus, Star, StarFill, Trash2, X } from "@/components/icons"
 import { usePendingRemovals } from "@/components/list/pending"
-import { NAV_FORWARD } from "@/components/motion"
+import { NAV_FORWARD, Fill } from "@/components/motion"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -77,8 +77,8 @@ export function MediaList({
     </li>
   )
 
-  if (!grouped) return <ul className="grid gap-3 md:grid-cols-2">{items.map(card)}</ul>
-  if (sort === "rating") return <ul className="grid gap-3 md:grid-cols-2">{byRating(items).map(card)}</ul>
+  if (!grouped) return <ul className="motion-list grid gap-3 md:grid-cols-2">{items.map(card)}</ul>
+  if (sort === "rating") return <ul className="motion-list grid gap-3 md:grid-cols-2">{byRating(items).map(card)}</ul>
 
   return (
     <div className="grid gap-6">
@@ -96,7 +96,7 @@ export function MediaList({
                 {rating && <span className="text-text-accent">{` · ${rating}`}</span>}
               </p>
             </div>
-            <ul className="grid gap-3 md:grid-cols-2">{group.items.map(card)}</ul>
+            <ul className="motion-list grid gap-3 md:grid-cols-2">{group.items.map(card)}</ul>
           </section>
         )
       })}
@@ -243,7 +243,7 @@ function MediaCard({
             aria-valuenow={Math.round(progress.ratio * 100)}
             className="mt-1 h-1.5 overflow-hidden rounded-full bg-track"
           >
-            <div className="h-full rounded-full bg-primary" style={{ width: `${progress.ratio * 100}%` }} />
+            <Fill percent={progress.ratio * 100} />
           </div>
         )}
         {(label || item.kind === "series") && item.status === "in_progress" && (

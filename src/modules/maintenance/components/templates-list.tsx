@@ -24,7 +24,7 @@ export type TemplateRow = Template & { added: boolean }
  */
 export function TemplatesList({ templates }: { templates: TemplateRow[] }) {
   return (
-    <ul className="grid gap-2 md:grid-cols-2" aria-label="Starter templates">
+    <ul className="motion-list grid gap-2 md:grid-cols-2" aria-label="Starter templates">
       {templates.map((t) => (
         <TemplateCard key={t.id} template={t} />
       ))}

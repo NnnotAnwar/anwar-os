@@ -221,7 +221,7 @@ function ClaimsCard({ item }: { item: WarrantyDetail }) {
       {claims.length === 0 ? (
         <p className="text-meta text-muted-foreground">Something broke? Log the claim here: when you took it back, what happened and how it ended.</p>
       ) : (
-        <ul className="grid divide-y divide-hairline">
+        <ul className="motion-list grid divide-y divide-hairline">
           {claims.map((claim) => (
             <li key={claim.id} className="grid gap-1 py-2.5 first:pt-0 last:pb-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

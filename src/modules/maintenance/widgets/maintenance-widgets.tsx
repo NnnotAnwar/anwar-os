@@ -16,7 +16,7 @@ export async function DueMaintenance() {
   const more = items.length - SHOWN
   return (
     <div className="grid gap-1">
-      <ul className="grid gap-1">
+      <ul className="motion-list grid gap-1">
         {items.slice(0, SHOWN).map((item) => (
           <li key={item.id}>
             <Link

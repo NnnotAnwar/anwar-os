@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react"
 import { Camera, Check, Crop, FolderOpen, Search, TriangleAlertIcon, X } from "@/components/icons"
+import { Fill } from "@/components/motion"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -64,7 +65,7 @@ export function Attachments({
     <fieldset className="grid gap-2">
       <legend className="text-small mb-1.5 text-muted-foreground">{label}</legend>
       {files.length > 0 && (
-        <ul className="grid gap-1" aria-label="Attached files">
+        <ul className="motion-list grid gap-1" aria-label="Attached files">
           {files.map((file) => (
             <li key={file.id} className="flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-lg bg-field px-2 py-1.5">
               {isCardPhoto(file.mime) ? (
@@ -112,7 +113,7 @@ export function Attachments({
         </ul>
       )}
       {uploads.length > 0 && (
-        <ul className="grid grid-cols-1 gap-1.5" aria-live="polite" aria-label="Uploads">
+        <ul className="motion-list grid grid-cols-1 gap-1.5" aria-live="polite" aria-label="Uploads">
           {uploads.map((u) => {
             const pct = filePercent(u.loaded, u.size)
             return (
@@ -143,7 +144,7 @@ export function Attachments({
                     aria-valuemin={0}
                     aria-valuemax={100}
                   >
-                    <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${pct}%` }} />
+                    <Fill percent={pct} />
                   </div>
                 )}
               </li>

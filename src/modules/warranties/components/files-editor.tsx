@@ -89,7 +89,7 @@ export function FilesEditor({
     <fieldset className="grid gap-2">
       <legend className="text-small mb-1.5 text-muted-foreground">{label}</legend>
       {files.length > 0 && (
-        <ul className="grid gap-1.5" aria-label="Linked files">
+        <ul className="motion-list grid gap-1.5" aria-label="Linked files">
           {files.map((file) => (
             <li key={file.id} className="flex min-h-11 flex-wrap items-center gap-1 rounded-lg bg-field py-1 pr-1 sm:flex-nowrap">
               <a
@@ -133,7 +133,7 @@ export function FilesEditor({
         </ul>
       )}
       {uploads.length > 0 && (
-        <ul className="grid grid-cols-1 gap-1.5" aria-live="polite" aria-label="Uploads">
+        <ul className="motion-list grid grid-cols-1 gap-1.5" aria-live="polite" aria-label="Uploads">
           {uploads.map((u) => {
             const pct = filePercent(u.loaded, u.size)
             return (

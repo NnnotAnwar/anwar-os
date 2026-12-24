@@ -7,7 +7,7 @@ import { KindBadge, StatusBadge } from "./badges"
 /** Inbox rows: unread ones carry an accent dot and a stronger weight. */
 export function FeedbackList({ items, locale, now }: { items: FeedbackItem[]; locale: string; now: Date }) {
   return (
-    <ul className="glass divide-y divide-hairline overflow-hidden rounded-xl">
+    <ul className="motion-list glass divide-y divide-hairline overflow-hidden rounded-xl">
       {items.map((item) => {
         const unread = item.status === "new"
         return (

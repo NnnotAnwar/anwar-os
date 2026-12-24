@@ -152,7 +152,7 @@ function DueView({ items, others }: { items: MaintenanceItem[]; others: OtherSou
     <div className="grid grid-cols-1 gap-5">
       {by.overdue.length > 0 && (
         <Section id="group-overdue" title={groupLabels.overdue} count={by.overdue.length} tone="danger">
-          <ul className="grid grid-cols-1 gap-2">
+          <ul className="motion-list grid grid-cols-1 gap-2">
             {by.overdue.map((item) => (
               <ItemRow key={item.id} item={item} />
             ))}
@@ -161,7 +161,7 @@ function DueView({ items, others }: { items: MaintenanceItem[]; others: OtherSou
       )}
       <Section id="group-soon" title={`${groupLabels.soon} · next ${SOON_DAYS} days`} count={by.soon.length}>
         {by.soon.length > 0 ? (
-          <ul className="grid grid-cols-1 gap-2">
+          <ul className="motion-list grid grid-cols-1 gap-2">
             {by.soon.map((item) => (
               <ItemRow key={item.id} item={item} />
             ))}
@@ -173,7 +173,7 @@ function DueView({ items, others }: { items: MaintenanceItem[]; others: OtherSou
       </Section>
       {by.later.length > 0 && (
         <Section id="group-later" title={groupLabels.later} count={by.later.length}>
-          <ul className="grid grid-cols-1 gap-2">
+          <ul className="motion-list grid grid-cols-1 gap-2">
             {by.later.map((item) => (
               <ItemRow key={item.id} item={item} />
             ))}
@@ -185,7 +185,7 @@ function DueView({ items, others }: { items: MaintenanceItem[]; others: OtherSou
           <summary className="text-eyebrow flex min-h-11 cursor-pointer list-none items-center gap-2 text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-8">
             Finished one-offs <span className="tabular-nums">{by.done.length}</span>
           </summary>
-          <ul className="mt-2 grid gap-2">
+          <ul className="motion-list mt-2 grid gap-2">
             {by.done.map((item) => (
               <ItemRow key={item.id} item={item} />
             ))}
@@ -203,7 +203,7 @@ function OtherSources({ others }: { others: OtherSource[] }) {
   return (
     <div className="grid gap-1.5 pt-1" aria-label="From other modules">
       <p className="text-caption text-muted-foreground">Also coming up elsewhere</p>
-      <ul className="glass grid grid-cols-1 rounded-xl p-1.5">
+      <ul className="motion-list glass grid grid-cols-1 rounded-xl p-1.5">
         {others.map((o) => {
           const Icon = o.source === "documents" ? Stamp : Receipt
           return (
@@ -238,7 +238,7 @@ function CategoryView({ items }: { items: MaintenanceItem[] }) {
         const list = items.filter((i) => i.category === category)
         return (
           <Section key={category} id={`category-${category}`} title={categoryLabels[category]} count={list.length}>
-            <ul className="grid grid-cols-1 gap-2">
+            <ul className="motion-list grid grid-cols-1 gap-2">
               {list.map((item) => (
                 <ItemRow key={item.id} item={item} showCategory={false} />
               ))}

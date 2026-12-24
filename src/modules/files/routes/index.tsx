@@ -123,7 +123,7 @@ async function SearchResults({ query, locale, timezone }: { query: string; local
           : `${results.length} ${results.length === 1 ? "result" : "results"} for “${query}”`}
       </p>
       {results.length > 0 && (
-        <ul className="glass divide-y divide-hairline overflow-hidden rounded-xl">
+        <ul className="motion-list glass divide-y divide-hairline overflow-hidden rounded-xl">
           {results.map((r) => (
             <li key={`${r.kind}:${r.id}`}>
               <Link

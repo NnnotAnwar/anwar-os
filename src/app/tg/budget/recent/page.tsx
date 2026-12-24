@@ -43,7 +43,7 @@ async function Body() {
           <h2 id={`day-${group.day}`} className="text-caption px-1 text-muted-foreground">
             {dayLabel(group.day, today, locale)}
           </h2>
-          <ul className="glass divide-y divide-border/60 overflow-hidden rounded-xl">
+          <ul className="motion-list glass divide-y divide-border/60 overflow-hidden rounded-xl">
             {group.rows.map((t) => {
               const transfer = Boolean(t.transferId)
               const title = transfer ? "Transfer" : (t.categoryName ?? "Uncategorised")

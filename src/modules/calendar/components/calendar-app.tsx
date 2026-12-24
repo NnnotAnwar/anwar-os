@@ -424,7 +424,7 @@ export function CalendarApp(props: Props) {
                 </p>
               </>
             ) : (
-              <ul className="grid gap-0.5">
+              <ul className="motion-list grid gap-0.5">
                 {dayEvents.map((o, i) => {
                   const showNow = selectedIsToday && !o.allDay && new Date(o.start) > now && (i === 0 || new Date(dayEvents[i - 1]!.start) <= now || dayEvents[i - 1]!.allDay)
                   return (

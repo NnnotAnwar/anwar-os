@@ -226,7 +226,7 @@ export function InboxTriage({ items, total, now, locale }: { items: InboxItem[];
 
   if (!current) {
     return (
-      <div className="glass grid justify-items-center gap-2 rounded-xl px-6 py-10 text-center">
+      <div className="arrive glass grid justify-items-center gap-2 rounded-xl px-6 py-10 text-center">
         <p className="text-card-title">Inbox zero</p>
         <p className="text-small max-w-xs text-muted-foreground">
           Nothing waiting. Send osbot anything to capture it, and sort it here later.
@@ -298,7 +298,7 @@ export function InboxTriage({ items, total, now, locale }: { items: InboxItem[];
           style={{ transform: `translateX(${offset}) rotate(${tilt}deg)` }}
           className={cn(
             "glass relative grid touch-pan-y gap-3 rounded-xl p-4 select-none [--glass-shadow:var(--shadow-glass-lg)]",
-            !dragging && "transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none",
+            !dragging && "transition-[transform,opacity] duration-(--duration-enter)",
             isLeaving && "opacity-0",
             busy && "opacity-70",
           )}

@@ -1,6 +1,7 @@
 "use client"
 
 import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react"
+import { settleRows } from "@/components/motion/list-motion"
 
 type Drag = { id: string; from: number; to: number; dy: number; height: number }
 
@@ -47,6 +48,7 @@ export function useDragReorder(ids: string[], onDrop: (ids: string[]) => void) {
       window.removeEventListener("pointermove", onMove)
       window.removeEventListener("pointerup", onUp)
       window.removeEventListener("pointercancel", onUp)
+      settleRows(containerRef.current)
       setDrag(null)
       if (current.to !== current.from) {
         const next = [...ids]
@@ -66,7 +68,7 @@ export function useDragReorder(ids: string[], onDrop: (ids: string[]) => void) {
     let shift = 0
     if (drag.from < drag.to && i > drag.from && i <= drag.to) shift = -drag.height
     if (drag.from > drag.to && i >= drag.to && i < drag.from) shift = drag.height
-    return { transform: `translateY(${shift}px)`, transition: "transform 180ms var(--ease-out)" }
+    return { transform: `translateY(${shift}px)`, transition: "transform var(--duration-enter) var(--ease-out)" }
   }
 
   return { containerRef, start, styleFor, draggingId: drag?.id ?? null }

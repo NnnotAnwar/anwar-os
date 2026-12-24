@@ -30,7 +30,7 @@ export async function TodayGoals({ today }: { today: CalendarDate }) {
           All goals
         </Link>
       </div>
-      <ul className="grid grid-cols-1 gap-x-6 gap-y-0.5 md:grid-cols-2">
+      <ul className="motion-list grid grid-cols-1 gap-x-6 gap-y-0.5 md:grid-cols-2">
         {goals.map((goal) => {
           const pct = percent(goal.progress)
           const p = pace(goal.progress, goal.status, elapsed)

@@ -37,7 +37,7 @@ export async function Systems() {
           of {res.services.length} {bad.length === 1 ? "needs" : "need"} attention
         </span>
       </p>
-      <ul className="grid grid-cols-[minmax(0,1fr)] gap-0.5">
+      <ul className="motion-list grid grid-cols-[minmax(0,1fr)] gap-0.5">
         {bad.slice(0, 4).map((s) => {
           const status = serviceStatus(s)
           return (

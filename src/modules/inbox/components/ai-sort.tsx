@@ -169,7 +169,7 @@ function Review({ proposal, items, onDone }: { proposal: SortProposal; items: In
           {proposal.remaining > 0 && ` · ${proposal.remaining} newer left for the next round`}
         </p>
         {/* shrink-0: a clipped (overflow-hidden) list would otherwise be squeezed to fit instead of scrolling. */}
-        <ul className="glass shrink-0 divide-y divide-hairline overflow-hidden rounded-xl">
+        <ul className="motion-list glass shrink-0 divide-y divide-hairline overflow-hidden rounded-xl">
           {ids.map((id) => (
             <ReviewRow key={id} item={byId.get(id)!} row={rows[id]!} proposal={proposal} onChange={(patch) => update(id, patch)} />
           ))}

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type PointerEvent } from "react"
+import { useState, type CSSProperties, type PointerEvent } from "react"
 import { cn } from "@/lib/utils"
 import { dailyBars, formatDay, formatDayLong, weeklyBars, type Bar } from "../lib/bars"
 import type { DailyViews } from "../schema"
@@ -110,11 +110,11 @@ function Bars({
               >
                 <span
                   className={cn(
-                    "w-full rounded-t-[4px] transition-colors duration-150",
+                    "chart-bar w-full rounded-t-[4px] transition-colors",
                     b.views ? "bg-accent-500/80 group-hover:bg-accent-600" : "bg-track",
                     b.views && i === active && "bg-accent-600",
                   )}
-                  style={{ height: b.views ? `${Math.max(4, (b.views / max) * 100)}%` : "2px" }}
+                  style={{ height: b.views ? `${Math.max(4, (b.views / max) * 100)}%` : "2px", "--i": i } as CSSProperties}
                 />
               </span>
             ))}

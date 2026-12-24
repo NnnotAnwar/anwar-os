@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, type DragEvent, type React
 import { toast } from "sonner"
 import { CheckCircle, Copy, FileIcon, Refresh, Upload, WarningCircle, X } from "@/components/icons"
 import { Toggle } from "@/components/editor-fields"
+import { Fill } from "@/components/motion"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -679,7 +680,7 @@ function HashSection() {
               aria-valuenow={Math.round((progress.done / progress.total) * 100)}
               className="h-1.5 overflow-hidden rounded-full bg-muted"
             >
-              <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${(progress.done / progress.total) * 100}%` }} />
+              <Fill percent={(progress.done / progress.total) * 100} />
             </div>
           </div>
         )}

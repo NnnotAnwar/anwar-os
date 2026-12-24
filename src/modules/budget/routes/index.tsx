@@ -146,7 +146,7 @@ function SpendingCard({ overview, locale, month }: { overview: Overview; locale:
       {overview.spending.length === 0 ? (
         <p className="text-meta text-muted-foreground">No spending recorded for this month yet.</p>
       ) : (
-        <ul className="grid gap-1">
+        <ul className="motion-list grid gap-1">
           {overview.spending.map((s) => {
             const q = new URLSearchParams()
             if (month !== monthOf(overview.today)) q.set("month", month)
@@ -205,7 +205,7 @@ function AccountsCard({ overview, locale }: { overview: Overview; locale: string
           <ArrowUpRight className="size-3" />
         </Link>
       </header>
-      <ul className="grid grid-cols-1 gap-0.5">
+      <ul className="motion-list grid grid-cols-1 gap-0.5">
         {overview.accounts.map((a) => {
           const Icon = kindIcon[a.kind]
           return (

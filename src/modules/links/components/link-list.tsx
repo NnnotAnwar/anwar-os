@@ -187,7 +187,7 @@ export function LinkList({ links }: { links: Link[] }) {
       <div className="-mt-1 -mb-1 flex justify-end">
         <SelectButton selection={selection} disabled={items.length === 0} />
       </div>
-      <ul className="glass divide-y divide-hairline overflow-hidden rounded-xl">
+      <ul className="motion-list glass divide-y divide-hairline overflow-hidden rounded-xl">
         {items.map((link) => {
           const actions = actionsFor(link)
           const checked = selection.has(link.id)

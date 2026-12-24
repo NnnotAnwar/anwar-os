@@ -210,7 +210,7 @@ function ReachCard({ person }: { person: PersonDetail }) {
           .
         </p>
       ) : (
-        <ul className="grid gap-1 sm:grid-cols-2">
+        <ul className="motion-list grid gap-1 sm:grid-cols-2">
           {person.contacts.map((c, index) => {
             const href = contactHref(c)
             const body = (
@@ -266,7 +266,7 @@ function GiftsCard({ person, watches }: { person: PersonDetail; watches: GiftPri
         <p className="text-meta text-muted-foreground">Heard them mention something they&apos;d like? Note it here; osbot lists it before their birthday.</p>
       )}
       {ideas.length > 0 && (
-        <ul className="grid gap-1">
+        <ul className="motion-list grid gap-1">
           {ideas.map((gift) => (
             <GiftRow key={gift.id} gift={gift} today={person.today} watch={watches ? (watches.find((w) => w.giftId === gift.id) ?? null) : undefined} />
           ))}
@@ -278,7 +278,7 @@ function GiftsCard({ person, watches }: { person: PersonDetail; watches: GiftPri
           <summary className="text-small flex min-h-11 cursor-pointer list-none items-center gap-1 text-muted-foreground md:min-h-8">
             Given · <span className="tabular-nums">{given.length}</span>
           </summary>
-          <ul className="mt-1 grid gap-1">
+          <ul className="motion-list mt-1 grid gap-1">
             {given.map((gift) => (
               <GiftRow key={gift.id} gift={gift} today={person.today} />
             ))}
@@ -519,7 +519,7 @@ function TimelineCard({ person }: { person: PersonDetail }) {
       {person.timeline.length === 0 ? (
         <p className="text-meta text-muted-foreground">Each “Talked today” lands here, with its note.</p>
       ) : (
-        <ol className={cn("grid gap-0.5", pending && "opacity-60")}>
+        <ol className={cn("motion-list grid gap-0.5", pending && "opacity-60")}>
           {person.timeline.map((entry) => (
             <li key={entry.id} className="group flex items-start gap-3 rounded-lg py-1">
               <span className="text-small w-20 shrink-0 pt-0.5 text-muted-foreground tabular-nums">{formatDay(entry.day, person.today)}</span>
