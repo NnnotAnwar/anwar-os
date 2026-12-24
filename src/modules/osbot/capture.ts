@@ -248,7 +248,7 @@ export const captureTargets: CaptureTarget[] = [
  */
 async function saveWatch(text: string, given?: string): Promise<CaptureResult> {
   const url = given || URL_IN_TEXT.exec(text)?.[0]
-  if (!url) throw new CaptureError("No link found. Send the product's page, e.g. /watch https://www.alza.cz/… 7500")
+  if (!url) throw new CaptureError("No link found. Send the product's page, e.g. /watch https://www.datart.cz/… 7500")
   const targetMinor = targetFromText(text.replace(url, " "))
   const { watch, duplicate } = await run<AddResult>("prices", "create", { url, alertMode: targetMinor ? "target" : "drop", targetMinor })
   const price =

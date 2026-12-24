@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { redirect } from "next/navigation"
-import { ACTION_THREW, actionFailed, createInFlight, keepBusy, keepBusyIds, safeAction } from "./optimistic"
+import { UnrecognizedActionError } from "next/dist/client/components/unrecognized-action-error"
+import { ACTION_STALE, ACTION_THREW, actionFailed, createInFlight, keepBusy, keepBusyIds, safeAction } from "./optimistic"
+import { isStale } from "./stale-page"
 
 describe("keepBusy", () => {
   it("drops entries whose write has finished", () => {
@@ -64,6 +66,15 @@ describe("safeAction", () => {
       throw new TypeError("Failed to fetch")
     })
     expect(result).toEqual({ ok: false, error: ACTION_THREW })
+  })
+
+  it("says to reload, not to check the connection, when the server doesn't know the action after a deploy", async () => {
+    expect(isStale()).toBe(false)
+    const result = await safeAction(async (): Promise<{ ok: true }> => {
+      throw new UnrecognizedActionError('Server Action "40a2" was not found on the server.')
+    })
+    expect(result).toEqual({ ok: false, error: ACTION_STALE })
+    expect(isStale()).toBe(true)
   })
 
   it("lets an action's redirect() reach the router instead of reporting a failure", async () => {

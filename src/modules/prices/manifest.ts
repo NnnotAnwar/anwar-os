@@ -1,7 +1,7 @@
 import { Gift, Tag } from "@/components/icons"
 import { defineModule } from "@/core/module"
 
-// Price watch: product pages from Alza, Mall, CZC, IKEA… whose price is read
+// Price watch: product pages from Datart and other shops whose price is read
 // from the page's structured data a few times a day (politely: robots.txt, an
 // honest User-Agent, nothing that gets around a bot wall), with a history
 // chart and Telegram alerts from osbot when it drops. People's gift ideas can
@@ -10,7 +10,7 @@ import { defineModule } from "@/core/module"
 export const prices = defineModule({
   id: "prices",
   name: "Price watch",
-  description: "Watch product prices on Alza, Mall, IKEA and other shops: price history, the lowest price, and a Telegram alert when it drops.",
+  description: "Watch product prices on Datart and other shops that let bots in: price history, the lowest price, and a Telegram alert when it drops.",
   icon: Tag,
   nav: [{ label: "Price watch", href: "/app/prices" }],
   tagline: "Tell me when it drops",

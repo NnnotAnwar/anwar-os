@@ -56,7 +56,7 @@ HELP = (
     "/parcel <i>number label</i> · track a parcel: <code>/parcel Z 123 4567 890 Headphones</code>; "
     "a forwarded shipping email or SMS offers 📦 Parcel too\n"
     "/watch <i>link</i> [<i>price</i>] · watch a product's price; with a price, only alert at or below it: "
-    "<code>/watch https://www.alza.cz/… 7500</code>\n"
+    "<code>/watch https://www.datart.cz/… 7500</code>\n"
     "<i>Any of these without text asks for it.</i>\n\n"
     "<b>Ask</b>\n"
     "/ask <i>question</i> · ask the AI assistant about your tasks, calendar, money and notes, or have it add things; "
@@ -202,7 +202,7 @@ PROMPTS: dict[str, tuple[str, str, str]] = {
     "lent": ("🤝 Lent", "To whom, and what? “Petr drill”, “Anna 500 czk”.", "Petr drill"),
     "borrowed": ("↩ Borrowed", "From whom, and what? “Anna 500 czk”, “Petr ladder”.", "Anna 500 czk"),
     "parcel": ("📦 New parcel", "Send the tracking number, and what's inside if you like: “Z 123 4567 890 Headphones”.", "Tracking number"),
-    "watch": ("🏷 Watch a price", "Send the product's link, with your target price after it if you like: “https://www.alza.cz/… 7500”.", "https://…"),
+    "watch": ("🏷 Watch a price", "Send the product's link, with your target price after it if you like: “https://www.datart.cz/… 7500”.", "https://…"),
 }
 
 

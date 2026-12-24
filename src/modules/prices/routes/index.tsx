@@ -113,8 +113,8 @@ function Empty() {
       </span>
       <h2 className="text-card-title">Hear about it when the price drops</h2>
       <p className="text-meta max-w-prose text-muted-foreground">
-        Paste a product link from Alza, Mall, CZC, Datart, IKEA or any shop that publishes its price as structured data. The price is checked a
-        few times a day, with a chart of its history and the lowest it has been; osbot sends a Telegram message when it drops, falls below your
+        Paste a product link from Datart or any other shop that lets bots in and publishes its price as structured data. Alza, IKEA and Allegro
+        (with Mall and CZC) block automated requests. The price is checked a few times a day, with a chart of its history and the lowest it has been; osbot sends a Telegram message when it drops, falls below your
         price or is back in stock. From Telegram: send a link and tap 🏷 Watch price, or /watch &lt;link&gt; 7500.
       </p>
       <p className="text-caption text-muted-foreground">

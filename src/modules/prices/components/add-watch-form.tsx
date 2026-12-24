@@ -36,7 +36,7 @@ export function AddWatchForm({ asked, autoFocus, full }: { asked: boolean; autoF
   function submit(e: FormEvent) {
     e.preventDefault()
     if (!url.trim()) {
-      setError("Paste the product's link first, e.g. https://www.alza.cz/…")
+      setError("Paste the product's link first, e.g. https://www.datart.cz/…")
       return input.current?.focus()
     }
     const parsed = mode === "target" ? parseAmount(target) : null
@@ -73,7 +73,7 @@ export function AddWatchForm({ asked, autoFocus, full }: { asked: boolean; autoF
             setUrl(e.target.value)
             if (error) setError(null)
           }}
-          placeholder="Paste a product link, e.g. https://www.alza.cz/…"
+          placeholder="Paste a product link, e.g. https://www.datart.cz/…"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "watch-error" : undefined}
           disabled={full}

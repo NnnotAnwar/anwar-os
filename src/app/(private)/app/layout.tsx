@@ -8,6 +8,7 @@ import { KeyboardShortcuts } from "@/components/shell/keyboard-shortcuts"
 import { OfflineBanner } from "@/components/offline/offline-banner"
 import { OfflineSync } from "@/components/offline/offline-sync"
 import { OutboxStatus } from "@/components/offline/outbox-status"
+import { StaleBanner } from "@/components/shell/stale-banner"
 import { ServiceWorker } from "@/components/pwa/service-worker"
 import { RadioGroupKeys } from "@/components/radio-group-keys"
 import { ThemeSync } from "@/components/theme/theme-sync"
@@ -91,6 +92,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
         </header>
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-3 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] md:px-6 md:pt-6 md:pb-12">
           <OfflineBanner />
+          <StaleBanner />
           {children}
         </main>
       </div>

@@ -1,5 +1,6 @@
-import { unstable_rethrow } from "next/navigation"
+import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation"
 import { toast } from "sonner"
+import { markStale } from "./stale-page"
 
 /**
  * Keeps only the local (optimistic) entries whose write is still under way.
@@ -25,6 +26,20 @@ export type ActionFailure = { ok: false; error: string }
 export const ACTION_THREW = "That didn't go through. Check your connection and try again."
 
 /**
+ * What a server action says when the server doesn't know it: the page was
+ * loaded before a deploy, and trying again from it can never work. The app
+ * shell shows a Reload button (StaleBanner), as an installed app has none.
+ */
+export const ACTION_STALE = "anwar.os was just updated. Reload the page and try again."
+
+/** The message for a server action that threw. */
+export function threwMessage(error: unknown) {
+  if (!unstable_isUnrecognizedActionError(error)) return ACTION_THREW
+  markStale()
+  return ACTION_STALE
+}
+
+/**
  * Runs a server action so that a throw comes back as a failed result. An
  * action awaited inside startTransition that throws (no network, a 500, a
  * stale action after a deploy) is rethrown by React to the nearest error
@@ -38,7 +53,7 @@ export async function safeAction<T>(call: () => Promise<T>): Promise<T | ActionF
     return await call()
   } catch (error) {
     unstable_rethrow(error)
-    return { ok: false, error: ACTION_THREW }
+    return { ok: false, error: threwMessage(error) }
   }
 }
 

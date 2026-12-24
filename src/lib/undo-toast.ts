@@ -1,6 +1,7 @@
 "use client"
 
 import { toast } from "sonner"
+import { threwMessage } from "./optimistic"
 
 /**
  * One-tap removal with Undo (Planuj Glass): the item disappears at once, a
@@ -54,8 +55,8 @@ export function removeWithUndo({
     let result: { ok: boolean; error?: string } | void
     try {
       result = await commit()
-    } catch {
-      result = { ok: false, error: "That didn't go through. Reload the page and try again." }
+    } catch (error) {
+      result = { ok: false, error: threwMessage(error) }
     }
     if (result && !result.ok) {
       restore()
