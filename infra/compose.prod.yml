@@ -56,7 +56,9 @@ services:
     image: ghcr.io/nnnotanwar/anwar-os-web:${WEB_TAG:-latest}
     restart: unless-stopped
     init: true # reap zombies, forward SIGTERM so Next drains in-flight requests
-    stop_grace_period: 30s
+    # The site is down while the old container finishes, so not longer than
+    # this. Caddy holds new requests meanwhile (lb_try_duration, 20 s).
+    stop_grace_period: 10s
     <<: *hardening
     cap_drop:
       - ALL

@@ -31,9 +31,9 @@ __DOMAIN__ {
 
 	# `anwar-os-web` is web's alias on the shared edge network (compose.prod.yml).
 	reverse_proxy anwar-os-web:3000 {
-		# Next drains in-flight requests on SIGTERM; give Caddy a few retries
-		# while a container is being recreated during a deploy.
-		lb_try_duration 10s
+		# While web's container is recreated (a deploy), requests wait here
+		# instead of failing. Longer than its stop_grace_period plus a start.
+		lb_try_duration 20s
 		lb_try_interval 250ms
 	}
 

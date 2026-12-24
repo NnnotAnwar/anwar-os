@@ -7,6 +7,7 @@ import { requireViewer } from "@/core/auth"
 import { modulesFor } from "@/core/module"
 import { readBodyText } from "@/lib/read-body"
 import { modules } from "@/modules/_registry"
+import { closeOnStop, opensListenStream } from "./listen"
 import { callsTool, finishReply } from "./reply"
 import { generateTools, resultText, type ToolSource, type ToolSpec } from "./tools"
 
@@ -88,11 +89,15 @@ export async function buildMcpServer(authInfo: AuthInfo | undefined): Promise<Mc
 
 const MAX_BODY_BYTES = 1024 * 1024
 
-const handler = createMcpHandler(({ authInfo }) => buildMcpServer(authInfo), {
-  legacy: "stateless",
-  maxRequestBodySize: MAX_BODY_BYTES,
-  onerror: (error) => console.warn("mcp:", error.message),
-})
+const newHandler = () =>
+  createMcpHandler(({ authInfo }) => buildMcpServer(authInfo), {
+    legacy: "stateless",
+    maxRequestBodySize: MAX_BODY_BYTES,
+    onerror: (error) => console.warn("mcp:", error.message),
+  })
+const handler = newHandler()
+/** Only for listen streams, which end when the server stops (listen.ts). */
+const listenHandler = newHandler()
 
 async function serve({ request: received, token }: ApiContext): Promise<Response> {
   // Read once, capped: callsTool() below would otherwise buffer a body of any
@@ -109,6 +114,13 @@ async function serve({ request: received, token }: ApiContext): Promise<Response
     clientId: token.id,
     scopes: token.scopes,
     expiresAt: token.expiresAt ? Math.floor(token.expiresAt.getTime() / 1000) : undefined,
+  }
+  if (await opensListenStream(request)) {
+    closeOnStop(listenHandler)
+    const reply = await finishReply(await listenHandler.fetch(request, { authInfo }), false)
+    // Not kept for reuse: once the stream ends, Next would wait 5 s more for the idle connection.
+    reply.headers.set("Connection", "close")
+    return reply
   }
   const toolCall = await callsTool(request)
   return finishReply(await handler.fetch(request, { authInfo }), toolCall)
