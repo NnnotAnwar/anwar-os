@@ -2,7 +2,7 @@
 // (and not at all with reduced motion), and a rolling figure is in the page
 // once, as text, for screen readers. One inbox item is added and removed.
 import { devices, expect, test, type Page } from "@playwright/test"
-import { adminDb, OWNER, ownerCredentials } from "./support"
+import { adminDb, expectNoHorizontalScroll, OWNER, ownerCredentials } from "./support"
 
 test.use({ storageState: OWNER })
 
@@ -61,10 +61,18 @@ test("an arriving inbox card never widens the page on a phone", async ({ browser
   const context = await browser.newContext({ ...devices["Galaxy S24"], viewport: { width: 360, height: 780 }, storageState: OWNER })
   const page = await context.newPage()
   await page.addInitScript(() => {
-    const seen = window as Window & { widest?: number }
+    const seen = window as Window & { wide?: string[] }
+    seen.wide = []
     const look = () => {
+      const width = Math.max(window.innerWidth, document.documentElement.scrollWidth)
       // Before the page is there, the width is the browser's own default.
-      if (document.querySelector("main")) seen.widest = Math.max(seen.widest ?? 0, window.innerWidth, document.documentElement.scrollWidth)
+      if (document.querySelector("main") && width > 360) {
+        // Says what did it: what reaches past the edge, and what is moving.
+        const past = [...document.querySelectorAll("body *")].filter((el) => el.getBoundingClientRect().right > 360.01)
+        const moving = document.getAnimations().map((a) => a.effect as KeyframeEffect)
+        const name = (el: Element | null) => `${el?.tagName}.${el?.getAttribute("class")?.slice(0, 80)} to ${el?.getBoundingClientRect().right}`
+        seen.wide!.push(`${width}px wide; past the edge: ${past.map(name).join(", ")}; moving: ${moving.map((e) => `${name(e.target)}${e.pseudoElement ?? ""}`).join(", ")}`)
+      }
       requestAnimationFrame(look)
     }
     look()
@@ -72,7 +80,11 @@ test("an arriving inbox card never widens the page on a phone", async ({ browser
   await page.goto("/app/inbox")
   await expect(page.getByRole("region", { name: "Process the next item" })).toBeVisible()
   await page.waitForTimeout(500)
-  expect(await page.evaluate(() => (window as Window & { widest?: number }).widest)).toBe(360)
+  expect(await page.evaluate(() => (window as Window & { wide?: string[] }).wide)).toEqual([])
+  // With room to spare: the capture box once kept its default 20 characters'
+  // width, which fits or not depending on the system's fonts.
+  await page.setViewportSize({ width: 320, height: 780 })
+  await expectNoHorizontalScroll(page)
   await context.close()
   await admin`delete from inbox_items where id = ${item!.id}`
   await admin.end()

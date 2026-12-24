@@ -6,7 +6,8 @@
 import { expect, test } from "@playwright/test"
 import { OWNER } from "./support"
 
-test.use({ storageState: OWNER })
+// No service worker: once it runs the page, requests can go past page.route.
+test.use({ storageState: OWNER, serviceWorkers: "block" })
 
 for (const [name, viewport] of Object.entries({ "iPhone 17": { width: 402, height: 874 }, "Samsung S24": { width: 360, height: 780 } })) {
   test(`saving from a page older than the server offers Reload (${name})`, async ({ page }) => {

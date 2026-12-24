@@ -373,7 +373,7 @@ export function Chat(props: Props) {
             maxLength={MAX_MESSAGE_CHARS}
             placeholder={cards.length ? "Or type something else…" : "Ask anything…"}
             enterKeyHint="send"
-            className="min-h-11 flex-1 resize-none bg-transparent px-1 py-2.5 text-base outline-none placeholder:text-muted-foreground md:min-h-9 md:py-1.5 md:text-sm"
+            className="min-h-11 w-0 flex-1 resize-none bg-transparent px-1 py-2.5 text-base outline-none placeholder:text-muted-foreground md:min-h-9 md:py-1.5 md:text-sm"
           />
           {streaming ? (
             <Button type="button" size="icon-lg" className="size-11 shrink-0 md:size-9" onClick={() => abort.current?.abort()} aria-label="Stop">
