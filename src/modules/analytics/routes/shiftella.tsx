@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { AnalyticsNav } from "../components/analytics-nav"
 import { DailyBars, formatDay, RankedList } from "../components/charts"
+import { ShiftellaNav } from "../components/shiftella-nav"
 import {
   parseSpan,
   platformLabels,
@@ -29,7 +30,10 @@ export default function ShiftellaPage({ searchParams }: PageProps<"/app/analytic
           title="Analytics"
           description="How many devices open the Shiftella app each day. Anonymous counts from Shiftella itself: no account, no IP address, nothing that links a device across days."
         />
-        <AnalyticsNav current="/app/analytics/shiftella" />
+        <div className="flex flex-wrap gap-2">
+          <AnalyticsNav current="/app/analytics/shiftella" />
+          <ShiftellaNav current="/app/analytics/shiftella" />
+        </div>
         <Suspense
           fallback={
             <SkeletonExit>
