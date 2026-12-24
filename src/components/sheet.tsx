@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 export function Sheet({
   open,
   onOpenChange,
+  onClosed,
   title,
   description,
   hideTitle,
@@ -16,6 +17,8 @@ export function Sheet({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Once it has left the screen: for a sheet that an address keeps open. */
+  onClosed?: () => void
   title: string
   description?: ReactNode
   hideTitle?: boolean
@@ -23,7 +26,7 @@ export function Sheet({
   children: ReactNode
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange} onOpenChangeComplete={(next) => !next && onClosed?.()}>
       <DialogContent
         className={cn(
           "glass glass-menu max-h-[calc(100svh-2rem)] gap-0 overflow-y-auto p-0 sm:max-w-md max-sm:pb-[env(safe-area-inset-bottom)]",

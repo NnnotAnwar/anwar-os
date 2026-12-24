@@ -21,7 +21,7 @@ export function PendingItems({ kinds, className }: { kinds: readonly OutboxKind[
         <CloudArrowUp />
         On this device · waiting to sync
       </h2>
-      <ul className="glass grid gap-px overflow-hidden rounded-xl">
+      <ul className="motion-list glass grid gap-px overflow-hidden rounded-xl">
         {items.map((item) => (
           <li key={item.id} className="flex items-start gap-3 px-4 py-3" data-outbox-item={item.id}>
             <span

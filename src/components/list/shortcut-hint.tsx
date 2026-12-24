@@ -45,8 +45,8 @@ export function EmptyState({
   className?: string
 }) {
   return (
-    <div className={cn("glass grid justify-items-center gap-3 rounded-xl px-6 py-10 text-center", className)}>
-      <span className="flex size-14 items-center justify-center rounded-xl bg-secondary text-text-accent">
+    <div className={cn("arrive glass grid justify-items-center gap-3 rounded-xl px-6 py-10 text-center", className)}>
+      <span data-arrive-pop className="flex size-14 items-center justify-center rounded-xl bg-secondary text-text-accent">
         <Icon className="size-8" />
       </span>
       <div className="grid max-w-sm gap-1">

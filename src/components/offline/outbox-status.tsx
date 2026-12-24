@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
 import { CloudArrowUp, CloudSlash, Refresh, Trash2, WarningCircle } from "@/components/icons"
+import { Swap } from "@/components/motion/feedback"
 import { Sheet } from "@/components/sheet"
 import { Button } from "@/components/ui/button"
 import { discardItem, restoreItem, retryItem, syncNow } from "@/lib/offline/client"
@@ -41,12 +42,12 @@ export function OutboxStatus() {
         onClick={() => setOpen(true)}
         aria-label={summary ?? "Sync status"}
         className={cn(
-          "press flex h-9 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-caption font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11 [&_svg]:size-4",
+          "arrive press flex h-9 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-caption font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:h-11 [&_svg]:size-4",
           failed ? "bg-destructive/10 text-destructive" : "bg-accent-500/10 text-text-accent",
         )}
       >
         {failed ? <WarningCircle /> : <CloudArrowUp />}
-        <span className="tabular-nums md:hidden">{items.length}</span>
+        <Swap value={items.length} className="tabular-nums md:hidden" />
         <span className="max-md:hidden">{summary}</span>
       </button>
       <OutboxSheet open={open} onOpenChange={setOpen} items={items} />
@@ -84,7 +85,7 @@ function OutboxSheet({ open, onOpenChange, items }: { open: boolean; onOpenChang
         {items.length === 0 ? (
           <p className="text-meta text-muted-foreground">Everything captured on this device has reached anwar.os.</p>
         ) : (
-          <ul className="grid gap-2" aria-label="Captures on this device">
+          <ul className="motion-list grid gap-2" aria-label="Captures on this device">
             {items.map((item) => (
               <li key={item.id} className="grid gap-1 rounded-lg border border-hairline bg-field p-3">
                 <div className="flex items-baseline gap-2">

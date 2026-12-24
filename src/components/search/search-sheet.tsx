@@ -90,7 +90,7 @@ export function SearchSheet({ modules }: { modules: SearchModule[] }) {
           className={cn(
             "fixed inset-x-0 top-0 z-50 flex h-dvh flex-col bg-background text-foreground outline-none",
             "pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]",
-            "duration-200 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-4 data-closed:animate-out data-closed:fade-out-0",
+            "motion-rise [--rise:24px]",
           )}
         >
           <DialogPrimitive.Title className="sr-only">Search</DialogPrimitive.Title>

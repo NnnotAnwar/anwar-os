@@ -49,7 +49,7 @@ export async function ServiceGrid({
     <ul
       style={variant === "tile" ? tiles : undefined}
       className={cn(
-        "grid gap-2.5",
+        "motion-list grid gap-2.5",
         variant === "tile"
           ? "grid-cols-[repeat(var(--tiles-sm),minmax(0,1fr))] sm:grid-cols-[repeat(var(--tiles),minmax(0,1fr))]"
           : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4",

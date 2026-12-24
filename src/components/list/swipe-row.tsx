@@ -169,7 +169,9 @@ export function SwipeRow({
       window.setTimeout(() => {
         action?.onSelect()
         state.current = "closed"
-        paint(0, false)
+        // The list takes the row away on its next render, still slid out. If it's
+        // still here after that (a pin, a failed save), it comes back in.
+        requestAnimationFrame(() => requestAnimationFrame(() => content.current?.isConnected && paint(0, true)))
       }, 180)
       return
     }
@@ -225,7 +227,7 @@ export function SwipeRow({
           "relative",
           // Opaque while moved, so the actions don't show through the glass.
           shown !== "none" && "bg-popover",
-          animating && "transition-transform duration-220 ease-(--ease-out) motion-reduce:transition-none",
+          animating && "transition-transform duration-(--duration-move) ease-(--ease-sheet)",
         )}
         onTransitionEnd={() => setAnimating(false)}
       >
@@ -244,7 +246,7 @@ function SwipeFill({ action, side, armed }: { action: RowAction; side: "leading"
   return (
     <span
       className={cn(
-        "absolute inset-0 z-10 transition-transform duration-200 ease-(--ease-out) motion-reduce:transition-none",
+        "absolute inset-0 z-10 transition-transform duration-(--duration-enter)",
         toneClass[action.tone ?? "neutral"],
         side === "trailing" ? "origin-right" : "origin-left",
         armed ? "scale-x-100" : "scale-x-0",
@@ -278,7 +280,7 @@ function SwipeButton({
       tabIndex={-1}
       onClick={() => onRun(action)}
       className={cn(
-        "text-caption relative flex w-[74px] shrink-0 flex-col items-center justify-center gap-1 font-medium transition-opacity duration-200 ease-(--ease-out) motion-reduce:transition-none",
+        "text-caption relative flex w-[74px] shrink-0 flex-col items-center justify-center gap-1 font-medium transition-opacity duration-(--duration-enter)",
         toneClass[action.tone ?? "neutral"],
         grow !== undefined && "z-20",
         hide && "opacity-0",
@@ -286,7 +288,7 @@ function SwipeButton({
     >
       <span
         className={cn(
-          "flex flex-col items-center gap-1 transition-transform duration-200 ease-(--ease-out) motion-reduce:transition-none",
+          "flex flex-col items-center gap-1 transition-transform duration-(--duration-enter)",
           // 37px is half the button: its centre moves to the row's centre.
           grow && side === "trailing" && "-translate-x-[calc(50cqw-37px)]",
           grow && side === "leading" && "translate-x-[calc(50cqw-37px)]",

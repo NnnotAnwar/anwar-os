@@ -42,7 +42,7 @@ function ActiveItems() {
 export function SiteNav({ className }: { className?: string }) {
   return (
     <nav aria-label="Main" className={className}>
-      <ul className="flex items-center gap-0.5">
+      <ul className="glide relative flex items-center gap-0.5">
         <Suspense fallback={<NavItems pathname={null} />}>
           <ActiveItems />
         </Suspense>

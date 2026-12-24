@@ -13,7 +13,7 @@ export const metadata = { title: "Sign in" }
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className="flex flex-1 items-center justify-center px-4 py-16">
-      <div className="grid w-full max-w-sm gap-8">
+      <div className="enter-cascade grid w-full max-w-sm gap-8">
         <div className="grid gap-2">
           <p className="font-display text-[13px] font-semibold tracking-tight">
             anwar<span className="text-muted-foreground">.os</span>

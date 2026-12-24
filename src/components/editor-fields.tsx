@@ -68,7 +68,7 @@ export function Toggle({
         />
         <span
           aria-hidden
-          className="pointer-events-none absolute top-0.5 left-0.5 z-2 size-4 rounded-full bg-white shadow-sm transition-transform duration-200 ease-(--ease-out) peer-checked:translate-x-4 max-md:size-6 max-md:peer-checked:translate-x-5"
+          className="pointer-events-none absolute top-0.5 left-0.5 z-2 size-4 rounded-full bg-white shadow-sm switch-knob peer-checked:translate-x-4 max-md:size-6 max-md:peer-checked:translate-x-5"
         />
       </label>
       <span className="grid gap-0.5 max-md:pt-0.5">
