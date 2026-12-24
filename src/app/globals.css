@@ -805,7 +805,8 @@
   opacity: 0;
 }
 .motion-backdrop[data-ending-style] {
-  transition: opacity var(--duration-enter) var(--ease-in-out);
+  /* Leaves with its panel, as one. */
+  transition: opacity var(--duration-exit) var(--ease-out);
 }
 .motion-backdrop[data-dragging] {
   transition: none;
@@ -825,8 +826,8 @@
   opacity: 0;
   transform: translateY(4px) scale(0.98);
   transition:
-    opacity var(--duration-exit) var(--ease-in-out),
-    transform var(--duration-exit) var(--ease-in-out);
+    opacity var(--duration-exit) var(--ease-out),
+    transform var(--duration-exit) var(--ease-out);
 }
 /* Closing: the page takes taps at once, and nothing in here can be pressed twice. */
 :is(.motion-dialog, .motion-backdrop):is([data-closed], [data-ending-style]) {
@@ -852,8 +853,8 @@
   opacity: 0;
   transform: scale(0.97);
   transition:
-    opacity 120ms var(--ease-in-out),
-    transform 120ms var(--ease-in-out);
+    opacity 120ms var(--ease-out),
+    transform 120ms var(--ease-out);
 }
 .motion-popup[data-side="bottom"] {
   --popup-shift: 0, -6px;

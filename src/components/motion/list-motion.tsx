@@ -182,6 +182,6 @@ function fadeGhost(list: HTMLElement, row: Row, spot: Spot) {
   document.body.append(ghost)
   const remove = () => ghost.remove()
   ghost
-    .animate([{}, { opacity: 0, transform: "scale(0.97)" }], { duration: EXIT, easing: "ease-in", fill: "forwards" })
+    .animate([{}, { opacity: 0, transform: "scale(0.97)" }], { duration: EXIT, easing: EASE_OUT, fill: "forwards" })
     .finished.then(remove, remove)
 }

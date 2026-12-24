@@ -284,7 +284,7 @@ function Processor({
             key={current.id}
             className={cn(
               "deal-in glass grid gap-3 rounded-xl p-4 [--glass-shadow:var(--shadow-glass-lg)] md:p-5",
-              leaving?.id === current.id && "translate-x-[-32px] opacity-0 transition-[translate,opacity] duration-(--duration-exit) ease-(--ease-in)",
+              leaving?.id === current.id && "translate-x-[-32px] opacity-0 transition-[translate,opacity] duration-(--duration-exit) ease-(--ease-out)",
               leaving?.id === current.id && leaving.dir === "down" && "translate-x-0 translate-y-3",
             )}
           >
