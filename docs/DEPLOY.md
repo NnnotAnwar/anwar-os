@@ -1174,6 +1174,14 @@ with a bearer token and caches the answer for 15 minutes; the browser never sees
    the variables are empty; "Shiftella didn't answer" means the function is down, not
    deployed, or the tokens differ (it answers 401).
 
+`/app/analytics/shiftella/health` asks the same function with the same token
+(`?view=health&days=30`) for uptime, app errors, scheduled jobs and the security
+self-check; nothing more to set. The answer is cached for a minute. "Not
+available yet" means Shiftella's production still runs a release from before that view.
+"No fresh data" means Shiftella didn't answer or its last check is older than 15 minutes:
+the monitor runs on Shiftella's Supabase, so it can't report Supabase itself being down.
+Outages come to Telegram from Shiftella; this server sends nothing about them.
+
 ## 22. Telegram Mini Apps
 
 Each bot opens its own small screen inside Telegram (code in `src/app/tg/`):

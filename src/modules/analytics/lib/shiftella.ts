@@ -1,4 +1,7 @@
 import { z } from "zod"
+import { daysBefore } from "./shiftella-days"
+
+export { daysBefore, SHIFTELLA_ZONE } from "./shiftella-days"
 
 // Shiftella's anonymous app opens, read from its `usage-export` function: rows
 // already grouped by day, platform, version, system, country and signed-in, so
@@ -13,9 +16,6 @@ export const SHIFTELLA_SPANS = [7, 14, 30, 90] as const
 export type ShiftellaSpan = (typeof SHIFTELLA_SPANS)[number]
 
 export const platformLabels: Record<ShiftellaPlatform, string> = { android: "Android", ios: "iOS", web: "Web" }
-
-/** Shiftella counts days in Prague, where its users are. */
-export const SHIFTELLA_ZONE = "Europe/Prague"
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const row = z.object({
@@ -40,13 +40,6 @@ export function parseExport(json: unknown): ShiftellaRow[] {
 export function parseSpan(value: unknown): ShiftellaSpan {
   const n = Number(value)
   return (SHIFTELLA_SPANS as readonly number[]).includes(n) ? (n as ShiftellaSpan) : 14
-}
-
-/** YYYY-MM-DD, `n` days before `today` (also YYYY-MM-DD). */
-export function daysBefore(today: string, n: number): string {
-  const d = new Date(`${today}T00:00:00Z`)
-  d.setUTCDate(d.getUTCDate() - n)
-  return d.toISOString().slice(0, 10)
 }
 
 /** "iPhone OS 18" / "CPU OS 18" (iPad) → "iOS 18"; "Mac OS X 10" → "macOS"; "Windows NT 10.0" → "Windows". */
