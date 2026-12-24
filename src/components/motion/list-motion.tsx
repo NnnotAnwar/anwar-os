@@ -89,7 +89,7 @@ export function ListMotion() {
       if (reduced.matches || now.size + before.size === 0 || list.offsetParent === null) return
       const plan = planList(before, now)
       plan.enters.forEach((row, i) =>
-        row.animate([{ opacity: 0, transform: "scale(0.97)" }, {}], { duration: ENTER, delay: i * STAGGER, easing: EASE_OUT, fill: "backwards" }),
+        row.animate([{ opacity: 0, transform: "translateY(8px)" }, {}], { duration: ENTER, delay: i * STAGGER, easing: EASE_OUT, fill: "backwards" }),
       )
       for (const { row, dx, dy } of plan.moves) {
         // Interrupted on its way: carry on from where it is on screen.

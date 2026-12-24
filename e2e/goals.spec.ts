@@ -197,7 +197,8 @@ test.describe("phone", () => {
     const card = await addGoal(page, title)
     await expectNoHorizontalScroll(page)
     const options = card.getByRole("button", { name: `Options for ${title}` })
-    expect((await options.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    // The card is still sliding in: its laid-out size, not the box mid-way (43.9999).
+    expect(await options.evaluate((el) => (el as HTMLElement).offsetHeight)).toBeGreaterThanOrEqual(44)
 
     await card.getByRole("link", { name: title }).click()
     await page.getByRole("radio", { name: "A number" }).click()
